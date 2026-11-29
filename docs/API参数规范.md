@@ -21,6 +21,8 @@
 - 完整列表通过逐页收集获得；不能使用负数、零或超大页大小取消分页。失败保留已加载内容和失败页，重试不能跳页；有明确总数时按总数判断结束，无总数时按空页或短页判断。
 - 分页查询必须具有稳定顺序，业务排序字段相同时追加唯一 ID；偏移使用不会溢出的计算，超末页返回空列表，不构造空 `IN` 查询。
 
+收支明细复用 `GET /income/query` 和 `GET /expense/query`。响应中的 `total` 为匹配笔数，`totalAmount` 为匹配明细的金额合计，以保留两位小数的十进制字符串返回。收入按税前金额 `grossAmount` 汇总，支出按记账金额 `bookkeepingAmount` 汇总。两项汇总及 `items` 共用当前用户和筛选条件。金额排序传 `sort=AMOUNT_ASC` 或 `AMOUNT_DESC`，排序后再分页。超末页保留汇总，筛选无匹配时返回 `0` 和 `"0.00"`。
+
 Web 消息中心通过 `GET /message/conversations` 读取会话摘要，再通过 `GET /message/conversations/{peer}/messages` 读取选中会话。历史按消息 ID 降序返回，下一页传入本页最后一个消息的 `beforeId`，系统会话的 `peer` 为 `system`。会话级已读和删除分别使用 `PUT /message/conversations/{peer}/read` 和 `DELETE /message/conversations/{peer}`。
 
 移动待办使用 `GET /taskDetails/batch` 批量读取清单明细，`taskIds` 为重复的查询参数，每次最多 50 个字符串 ID。空清单在响应中没有明细，客户端按 `taskId` 分组。
