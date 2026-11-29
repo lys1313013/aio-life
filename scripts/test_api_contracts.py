@@ -87,8 +87,10 @@ public class ChildFixture extends ParentFixture {
             contracts.field_rules["GoalUpdateReq"]["id"],
         )
         self.assertTrue(contracts.field_rules["HomePinReq"]["isPinned"]["required"])
-        self.assertFalse(contracts.field_rules["ThoughtSaveReq"]["events"]["required"])
-        self.assertTrue(contracts.field_rules["ThoughtSaveEventReq"]["content"]["required"])
+        self.assertFalse(contracts.field_rules["ExpenseCreateReq"]["newDevice"]["required"])
+        self.assertTrue(contracts.field_rules["DeviceCreateReq"]["name"]["required"])
+        self.assertFalse(contracts.field_rules["ThoughtSaveReq"]["remark"]["required"])
+        self.assertTrue(contracts.field_rules["ThoughtSaveReq"]["content"]["required"])
 
     def test_validated_batch_request_is_not_dropped_from_allowlist(self):
         match = contracts.request_body_type(

@@ -11,7 +11,7 @@
 | `time_record_queryByDateRange` | 读取日期范围时迹，含分类、描述（`description`）和精简运动明细 | `startDate`、`endDate`，日期字符串 |
 | `time_record_save` | 新增一段时迹 | 可选 `categoryId/date/title/description/startMinute/endMinute`；显式起止须成对提供 |
 | `time_record_update` | 修改当前用户已有时迹 | 必填字符串 `id`，另从 `categoryId/date/title/description/startMinute/endMinute` 中至少提供一个非 `null` 值 |
-| `thought_save` | 新增闪念及关联事件 | `content`、`events[].content` |
+| `thought_save` | 新增闪念，可填写备注 | `content` 必填，`remark` 可选 |
 | `time_tracker_category_list` | 当前用户可见时迹分类 | 无参数 |
 | `task_list` | 待办主任务及明细 | 可选 `page/pageSize`，返回 `items/total`，供逐页选择真实 ID |
 | `task_detail_save` | 新增待办明细 | `taskId`、`content`、可选 `priority/isStarred` |

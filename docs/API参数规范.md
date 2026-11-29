@@ -50,6 +50,7 @@ Web 消息中心通过 `GET /message/conversations` 读取会话摘要，再通�
 
 - 人物关系更新和删除均通过 `/relationships/{id}` 定位单条关系，`id` 为详情中的关系 elementId。更新仅写入提交的非 null 字段，可用空字符串清空描述或标签。
 - 设备更新省略 `fileId` 保留图片，传 `null` 解除关联。设备名称、购买价格与购买／结束日期的约束适用于独立创建、随支出新建及后续编辑。
+- 闪念新增和编辑均支持多行备注 `remark`。新增时默认空字符串，编辑时省略该字段保留原备注，传 `""` 或 `null` 清空。列表和首页查询都返回 `remark`。
 - 更新订阅只需提交 `id` 与变更字段。仅修改备注保留现有日期和费用；修改价格或周期且未指定月均金额时，按更新后的价格及周期重新计算。
 - 新增收入必须提交 `grossAmount/incomeDate/incomeTypeId`；新增支出必须提交 `bookkeepingAmount/expenseTime/expenseTypeId`。未记录的原始交易金额 `transactionAmount` 保持为空，更新时显式传 `null` 可清除。
 - 每日运动汇总 `GET /exerciseRecord/dashboardSummary` 使用返回的 `lastDate` 作为下一页游标，`pageSize` 默认 7，范围 1–30。
