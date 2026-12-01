@@ -42,7 +42,9 @@ Web 消息中心通过 `GET /message/conversations` 读取会话摘要，再通�
 - `undefined` 或字段缺失表示未提交，显式 `null` 仅在接口支持清空时使用，空数组表示明确提交空集合。前后端都不能将三者混为一谈。
 - 层级父字段的根节点统一使用显式 `null`，不使用 `0`、`'0'` 等哨兵值；需要同时表达“根”和“继承”时，用独立布尔字段，不能复用父字段的 `null`。
 - 可选数值仍需范围校验。例如运动数量允许不填，但传入值必须非负；关联 ID 必须有效，不能靠数据库异常代替参数检查。
-- 关系图谱人物的学校信息按学段保存为可选字符串 `primarySchool`（小学）、`juniorHighSchool`（初中）、`highSchool`（高中）、`undergraduateSchool`（本科）、`mastersSchool`（硕士）和 `doctoralSchool`（博士）。编辑表单留空该项会清除对应学校。已有 `school` 值通过 [Neo4j 迁移](../aio-life-server/neo4j/migrations/README.md) 归入本科。
+- 关系图谱人物的学校名称按学段返回。小学 `primarySchool`、初中 `juniorHighSchool`、高中 `highSchool` 使用文字。本科 `undergraduateSchool`、硕士 `mastersSchool` 和博士 `doctoralSchool` 可通过对应的 `undergraduateSchoolId`、`mastersSchoolId` 和 `doctoralSchoolId` 关联现有高校目录，ID 使用字符串。有关联时以高校目录的正式名称为准。直接填写名称时，保存会关联在目录中唯一匹配的正式校名，其他名称按文字保存。更新时同时清空该学段的名称和 ID 即清除学校。
+- 人物表单使用 `GET /relationships/universities/search?keyword=...` 搜索现有高校目录。人物详情点击已关联的学校时，通过 `GET /relationships/universities/{id}` 获取学校和当前用户的关联人物。同一个人在同校的多个学段汇总展示。已有学校通过 [Neo4j 增量迁移](../aio-life-server/neo4j/migrations/README.md) 按唯一正式名称建立关联。
+- 人物新增和更新接受 `companies` 数组，人物详情按提交顺序返回该数组。同一公司可记录多段经历。每条经历的 `name` 和布尔值 `ongoing` 必填。`ongoing: true` 表示至今，`endDate` 须省略或传 `null`。`ongoing: false` 时，空的结束日期表示日期未填写。`startDate` 可独立省略或传 `null`。填写日期时使用 `yyyy-MM-dd`，结束日期不得早于开始日期。更新时省略 `companies` 保留原记录，传数组替换全部记录，传空数组清空。
 - 校验必须在 HTTP 入参边界生效；嵌套对象和列表需要级联校验，公共分页也必须检查范围，不能只有未被触发的注解。
 - 参数格式、类型、缺失或范围错误使用参数错误业务码和可读提示，客户端仍须检查业务码，不能仅判断 HTTP 状态。
 
