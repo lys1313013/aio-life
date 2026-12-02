@@ -117,21 +117,21 @@ docker compose -f docker-compose-query.yml up -d --no-build aio-life-query
 
 这仅分开容器启动操作，查询执行仍依赖可用的 Hasura。默认使用同一 Compose 网络中的 `http://hasura:3000/graphql`；另行部署时可用 `AIO_QUERY_HASURA_URL` 覆盖，同时确保 Hasura 能访问元数据中的 Query 鉴权回调地址。
 
-日常仅更新 Query 镜像时，运行 [scripts/update-query.sh](scripts/update-query.sh)：
+运行 [scripts/update-query.sh](scripts/update-query.sh) 一键更新整套 Query 到最新发布版本。
 
 ```bash
 ./scripts/update-query.sh
 ```
 
-脚本自动进入主仓库目录，检查 Compose 配置后，仅执行 `pull aio-life-query` 和 `up -d --no-deps --no-build --pull never aio-life-query`，最后显示该服务状态。镜像或配置变化时 Compose 会重建 Query 容器；未变化时保留现有容器。配置检查或镜像拉取失败时立即停止，不进入更新步骤。已提前导入或在部署主机准备本地镜像时，使用 `./scripts/update-query.sh --no-pull`；缺少本地镜像会明确失败，不会自动拉取。更新过程中不执行 `down`，不拉取、停止或重建 Hasura 和 Connector；若执行整套 `docker compose -f docker-compose-query.yml down`，仍会停止它们。该脚本适用于网关镜像更新，模型、关系或内部密钥变化仍须按下文同步元数据与相关服务。
+脚本沿用当前配置的镜像仓库，将本次更新的镜像标签设为 `latest`、`hasura-latest`、`connector-latest`。标签覆盖仅对本次执行生效，`.env` 中的镜像配置由部署者维护。三张镜像的 Git 版本一致后，脚本按镜像版本检出 `aio-life-query` 源码，必要时从 `origin/main` 获取提交。确认发布需要的数据库授权已就绪，且服务器上的独立 Query 仓库工作区干净。若镜像仍在分批发布导致版本不同，等三个标签更新完毕再重试。
 
-整套升级使用 [scripts/update-query-stack.py](scripts/update-query-stack.py)：先将配套 Query 源码切换到发布 commit，并将 `.env` 中三个镜像填写为该 commit 的 `sha-...`、`hasura-sha-...`、`connector-sha-...` 标签，再执行：
+升级时脚本备份并重新生成查询元数据，重建网关、Hasura 和 Connector，并等待三个组件通过健康检查。`backups/` 下的元数据备份包含内部密钥。使用已拉取的本地 `latest` 系列镜像时可加 `--no-pull`。
+
+需要部署指定版本时，先将三张镜像和 Query 源码配置到同一发布版本，再执行 [scripts/update-query-stack.py](scripts/update-query-stack.py)。
 
 ```bash
 python3 scripts/update-query-stack.py
 ```
-
-脚本先拉取全部镜像并核对三个镜像与源码的 commit，随后备份、重新生成元数据，重建三个 Query 组件并等待健康检查。它从 Compose 解析配置后私下传给生成器，不向终端输出密钥。此脚本适用于模型、Connector 或 Hasura 升级，会重建三个组件；日常网关更新继续使用 `update-query.sh`。`backups/` 中的配置备份含密钥，仅用于回滚，不得提交。
 
 默认挂载 `aio-life-query/.cache/hasura/`，目录缺失时拒绝启动，不会自动创建空配置目录；远端部署可设置 `AIO_QUERY_METADATA_DIRECTORY` 指向受保护的元数据目录；整套更新脚本需要同版本的 Query 源码生成配置。目录须允许 `AIO_QUERY_CONFIG_GID` 读取，生成文件含内部密钥，不能提交。字段、关系或相关密钥变化后须重新生成并部署匹配的配置；本文件与 Query 仓库的 `deploy/compose.yml` 二选一使用，不要同时运行。
 
