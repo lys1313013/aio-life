@@ -62,7 +62,7 @@
 
 ## CODE-01..03
 
-- [x] GitHub `/pages/coding/github`：账号绑定入口、GraphQL贡献/今日/连续/活跃/365天热力信息、最近提交分页外链；仓库搜索/原创Fork/排序、语言/Star/Fork/本人提交/来源Star统计。后端 `/github/recent-commits`；`/userbinds/list?includeToken=true` 仅临时内存凭证，官方REST/GraphQL请求，不写储存或日志。
+- [x] GitHub `/pages/coding/github`：账号绑定入口、GraphQL贡献/今日/连续/活跃/365天热力信息、最近提交分页外链；仓库搜索/原创Fork/排序、语言/Star/Fork/本人提交/来源Star统计。绑定列表提供账号信息，贡献日历、提交和仓库数据通过后端 `/github/*` 接口读取，GitHub 凭证由服务端使用。
 - [x] LeetCode `/pages/coding/leetcode`：账号绑定、档案排名、竞赛分数/全球全国排名/参赛统计、难度解题进度、日历与连续活跃、每日题、近期AC/题目外链。Web沿用官方GraphQL代理 `/leetcode-api/graphql|graphql/noj-go/`，原生直连 `https://leetcode.cn`；Web该页没有可调用的后端同步操作，不造同步API。
 - [x] CSDN `/pages/coding/csdn`：绑定入口、浏览/原创/排名/粉丝/点赞/评论统计、文章内容与外链；`/csdn/stats|articles`。
 - [ ] 外部API真实联调、部署环境LeetCode代理、微信域名白名单与原生外链验证；GitHub详细统计会受官方限流，保留单仓库错误状态。
