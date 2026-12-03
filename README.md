@@ -139,7 +139,7 @@ python3 scripts/update-query-stack.py
 
 ### SkyWalking（Compose 默认启用）
 
-后端两条镜像构建路径均内置固定版本的完整 Java Agent。[docker-compose.yml](docker-compose.yml) 已包含 Agent 启用参数和网络配置，部署只使用这一份文件。先启动 SkyWalking，确保其 Docker 网络和 OAP 已就绪，再发布并拉取包含 Agent 的后端镜像：
+后端两条镜像构建路径均内置固定版本的 Java Agent，构建时裁剪后端未使用的插件。[docker-compose.yml](docker-compose.yml) 已包含 Agent 启用参数和网络配置，部署只使用这一份文件。先启动 SkyWalking，确保其 Docker 网络和 OAP 已就绪，再发布并拉取包含 Agent 的后端镜像：
 
 ```bash
 docker compose pull backend

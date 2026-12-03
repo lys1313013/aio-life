@@ -1,4 +1,4 @@
-# 后端镜像已内置完整 SkyWalking Agent，本文件默认加载 Agent。
+# 后端镜像已内置经过插件裁剪的 SkyWalking Agent，本文件默认加载 Agent。
 # 先启动 SkyWalking，确保外部网络 skywalking_default 和 OAP 已就绪。
 # 常规部署使用 docker compose pull && docker compose up -d，无需叠加配置文件。
 services:
