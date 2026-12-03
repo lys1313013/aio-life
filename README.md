@@ -123,9 +123,9 @@ docker compose -f docker-compose-query.yml up -d --no-build aio-life-query
 ./scripts/update-query.sh
 ```
 
-脚本沿用当前配置的镜像仓库，将本次更新的镜像标签设为 `latest`、`hasura-latest`、`connector-latest`。标签覆盖仅对本次执行生效，`.env` 中的镜像配置由部署者维护。三张镜像的 Git 版本一致后，脚本按镜像版本检出 `aio-life-query` 源码，必要时从 `origin/main` 获取提交。确认发布需要的数据库授权已就绪，且服务器上的独立 Query 仓库工作区干净。若镜像仍在分批发布导致版本不同，等三个标签更新完毕再重试。
+脚本沿用当前配置的镜像仓库，将本次更新的镜像标签设为 `latest`、`hasura-latest`、`connector-latest`。标签覆盖仅对本次执行生效，`.env` 中的镜像配置由部署者维护。脚本校验三张镜像的 Git 版本一致，随后使用已核验的镜像 ID 重建容器。必要时从 `origin/main` 获取对应提交。确认发布需要的数据库授权已就绪，且服务器上的独立 Query 仓库工作区干净。若镜像仍在分批发布导致版本不同，等三个标签更新完毕再重试。
 
-升级时脚本备份并重新生成查询元数据，重建网关、Hasura 和 Connector，并等待三个组件通过健康检查。`backups/` 下的元数据备份包含内部密钥。使用已拉取的本地 `latest` 系列镜像时可加 `--no-pull`。
+脚本先备份现有元数据，并在临时目录生成和校验新版元数据。三个组件通过健康检查后才将 `aio-life-query` 工作区切换到新版。容器启动或健康检查失败时，脚本恢复原元数据，并用原容器的镜像 ID 恢复服务。回滚仍使用当前 Compose 和 `.env` 配置，升级镜像时保持这些部署参数与运行中的服务一致。`backups/` 下的元数据备份包含内部密钥。使用已拉取的本地 `latest` 系列镜像时可加 `--no-pull`。
 
 需要部署指定版本时，先将三张镜像和 Query 源码配置到同一发布版本，再执行 [scripts/update-query-stack.py](scripts/update-query-stack.py)。
 
