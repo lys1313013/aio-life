@@ -1,6 +1,6 @@
 # MCP 接口范围与需求
 
-工具目录更新于 2026-11-26。业务后端 `/api/mcp` 提供读写工具；独立查询服务的 `/mcp` 仅提供只读查询，两者工具、协议响应与权限链路分别维护。连接和调试步骤见[后端接入说明](../../aio-life-server/docs/mcp/streamable-http.md)。
+工具目录盘点于 2026-11-26。业务后端 `/api/mcp` 提供读写工具；独立查询服务的 `/mcp` 仅提供只读查询，两者工具、协议响应与权限链路分别维护。连接和调试步骤见[后端接入说明](../../aio-life-server/docs/mcp/streamable-http.md)。
 
 ## 当前工具目录
 
@@ -28,10 +28,10 @@
 
 ## 参数与结果边界
 
-- 用户身份来自 Bearer 登录态／API Key，不接受工具参数指定所属用户。菜单二级锁仍适用；不能因 AI 发起调用而跳过业务权限。
+- 用户身份来自 Bearer 登录态／API Key，不接受工具参数指定所属用户。服务端继续校验账号状态、业务归属和请求参数。普通业务 MCP 的现有工具锁按本服务规则处理，独立 Query 的 MCP 仅使用凭据和账号归属。
 - 日期使用 `yyyy-MM-dd`。时迹分钟为闭区间，时长为 `endMinute - startMinute + 1`。
 - `time_record_save` 可显式指定闭区间分钟 `startMinute/endMinute`（0–1439，结束不早于开始）。省略两者时，只允许今天，从最后一条结束分钟加一追加到当前分钟；不存在可追加时段时拒绝，不裁剪成重复记录。非今天的记录必须提供起止时间。阅读／观影关联及运动明细使用现有 REST 接口。
-- `time_record_update` 从 `time_record_queryByDateRange` 获取记录 `id`，从 `time_tracker_category_list` 获取可用分类 `categoryId`。省略或传 `null` 保留原字段，标题和描述可传空字符串清空。起止分钟可单独修改，服务端在合并后校验范围并重算时长。已有阅读／观影关联和运动明细保留。日期变更会同步已有运动明细的日期，并检查运动菜单二级锁。成功结果为 `true`。
+- `time_record_update` 从 `time_record_queryByDateRange` 获取记录 `id`，从 `time_tracker_category_list` 获取可用分类 `categoryId`。省略或传 `null` 保留原字段，标题和描述可传空字符串清空。起止分钟可单独修改，服务端在合并后校验范围并重算时长。已有阅读／观影关联和运动明细保留。日期变更会同步移动本人已有运动明细，并按普通业务 MCP 的现有规则检查运动菜单锁。成功结果为 `true`。
 - `task_detail_update` 只更新非 `null` 字段，数字 `0` 仍表示明确修改；须修改已有且属于当前用户的明细，不会隐式新增。
 - 阅读、观影、目标和视频查询的状态筛选使用 `not_started/in_progress/completed/on_hold`。响应展示中文业务标签，各模块文案可不同。
 - 目标类型为 `GoalTypeEnum` 的 1–10；目标进度更新的 `status` 使用 `in_progress/completed/on_hold`，与查询使用同一状态代码。
@@ -44,7 +44,11 @@
 - 阅读、观影、目标和视频查询使用 `page/pageSize`，默认 1／10，最多 100；`task_list` 同样支持分页。旧 `size` 不再接受。
 - `task_list` 返回 `items/total`；阅读、观影、目标和视频工具的分页结果仍为 `records/total`。应根据具体工具结果读取，不混用。
 - `task_detail_update` 至少提供一个非 null 的更新字段，`goal_progress_update` 至少提供 `currentValue/status` 中的一项；这些跨字段规则见工具说明，服务端也会校验。可选字段不能自动填成枚举第一项。
-- MCP `tools/call` 返回 `content` 与 `isError`，业务值在文本内容中，不套用 HTTP `{ code, message, data }`。工具接入与业务 REST 共用 Bearer 用户身份及二级锁。
+- MCP `tools/call` 返回 `content` 与 `isError`，业务值在文本内容中，不套用 HTTP `{ code, message, data }`。工具接入与业务 REST 共用 Bearer 用户身份。
+
+## 普通业务 MCP 密码确认（待实现）
+
+若某项普通业务 MCP 操作需要密码确认，工具向客户端返回待确认结果，引导用户到已登录的 AIO Life 页面输入密码。服务端将短时、一次性确认与当前账号、凭据及具体操作绑定，通过后才可执行。密码只提交到 AIO Life 的验证接口，工具参数及对话均不传密码。独立 Query MCP 沿用只读凭据和账号归属校验。
 
 ## 尚未注册的扩展需求
 

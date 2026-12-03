@@ -27,7 +27,7 @@ Web 消息中心通过 `GET /message/conversations` 读取会话摘要，再通�
 
 移动待办使用 `GET /taskDetails/batch` 批量读取清单明细，`taskIds` 为重复的查询参数，每次最多 50 个字符串 ID。空清单在响应中没有明细，客户端按 `taskId` 分组。
 
-独立 Query 的完整目录依赖业务后端在 `dataset=catalog` 的授权结果中返回 `allowedDatasets`。部署时先更新业务后端，再更新 Query 网关。
+独立 Query 校验 `dataset=catalog` 的凭据和账号后，从当前网关发布的 Schema 生成完整目录。升级时同批部署 Query 网关与业务后端，或先部署新版 Query 网关再部署新版业务后端。随后更新客户端。
 
 ## 日期与时间
 
@@ -59,7 +59,7 @@ Web 消息中心通过 `GET /message/conversations` 读取会话摘要，再通�
 
 ## 契约生成与验证
 
-新增支出 `POST /expense` 可选传入 `deviceId`（已有设备 ID 字符串）或 `newDevice`（`DeviceCreateReq`），两者互斥；均为空时只记账。支出、新设备和关联关系在同一事务保存，失败全部回滚；关联时校验设备归属及设备墙二级锁。批量新增沿用同一字段语义。Web 与移动端新增表单先暂存选择，取消不写入，连续录入成功后清空设备选择；已有支出继续通过 `/expense/{expenseId}/device` 管理关联。
+新增支出 `POST /expense` 可选传入 `deviceId`（已有设备 ID 字符串）或 `newDevice`（`DeviceCreateReq`），两者互斥；均为空时只记账。支出、新设备和关联关系在同一事务保存，失败全部回滚；关联时校验设备归属。批量新增沿用同一字段语义。Web 与移动端新增表单先暂存选择，取消不写入，连续录入成功后清空设备选择；已有支出继续通过 `/expense/{expenseId}/device` 管理关联。
 
 `scripts/generate-api-contracts.py` 从后端请求模型和 Controller 返回类型生成 Web、移动端字段白名单及 TypeScript 类型。请求侧：默认校验组中的 `@NotNull/@NotBlank/@NotEmpty` 对应必填、不可空字段；有默认值的字段可省略但不能显式置空。响应侧：按 `ApiResponse<T>` 生成 `T` 的接口，`PageResp<T>` 与 `List<T>` 只取元素类型；字段使用 `CountSerializer` 时生成数字类型。类上标注 `@JsonInclude(NON_NULL)` 时字段可省略，否则字段始终存在、非原始类型再标注 `| null`；`Void`、标量、`Map` 和 `JsonNode` 不生成模型。无条件必填与仅限特定校验组的限制不能混淆。
 

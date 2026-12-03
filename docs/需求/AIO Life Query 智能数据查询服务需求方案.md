@@ -11,12 +11,12 @@
 | 入口与数据 | REST、GraphQL HTTP、MCP；时迹、运动、阅读、影视、视频、活动六个数据集 |
 | 关系 | 仅开放时迹 `category`，不提供任意跨表／跨数据集查询 |
 | 日期窗口 | 明细与统计最长 366 天；行数、offset 等按网关固定限制 |
-| 身份与权限 | 固定应用 `aio-life-query`，复用现有 Token／API Key、功能开关及菜单二级锁，按数据集返回角色和 scope |
+| 身份与权限 | 固定应用 `aio-life-query`，复用现有 Token／API Key 及功能开关，按数据集返回角色和 scope |
 | 执行鉴权 | 入口校验后签发一次性票据，Webhook 消费票据；不在同一执行链重复远程校验原 Token |
 | 尚未提供 | 逐应用长期授权、授权管理 UI、取消接口、任意关系查询 |
 | 审计 | 独立持久卷，不新增业务审计表 |
 
-**结论：采用 `aio-life-query` Java 网关 + Hasura 查询引擎 + PostgreSQL Connector。AI 读取授权后的业务模型并提交 GraphQL；用户身份、应用授权、二级锁由 AIO Life 判定，行列权限由 Hasura 在查询计划中落实。**
+**结论：采用 `aio-life-query` Java 网关 + Hasura 查询引擎 + PostgreSQL Connector。AI 读取授权后的业务模型并提交 GraphQL；用户身份和凭据状态由 AIO Life 判定，行列权限由 Hasura 在查询计划中落实。**
 
 本版替代 v0.1 的自由 SQL 入口、Java SQL 改写器和业务库 Mapper 执行器；不同时维护两条通用查询通道。PostgreSQL 仍执行 Connector 生成的 SQL，AI 不需要编写 SQL。复杂业务操作继续由原业务 API 承担。
 
@@ -29,7 +29,7 @@
 | Java 运行时 | Java 21 + Spring Boot，独立管理依赖 |
 | 对外入口 | REST 工具接口；MCP 适配器复用同一应用服务 |
 | 独立进程 | `aio-life-query`、`aio-life-query-hasura`、`aio-life-query-postgresql-connector` |
-| 用户体系 | 复用 AIO Life 身份和业务锁，不复制用户密码或认证库 |
+| 用户体系 | 复用 AIO Life 身份和账号归属，不复制用户密码或认证库 |
 | 模型调用 | 由外部 AI 应用负责；本服务不保存大模型 API Key |
 
 Java 负责业务接入和控制层；Hasura 是独立基础组件，其引擎实现语言不要求是 Java。`aio-life-query` 不用 JDBC 直查 AIO Life 业务库；自身审计等持久化遵循 MyBatis / Mapper 规范。
@@ -68,7 +68,7 @@ Java 负责业务接入和控制层；Hasura 是独立基础组件，其引擎�
 ```mermaid
 flowchart LR
     AI[AI 应用] -->|授权凭据与 GraphQL| Q[aio-life-query Java 网关]
-    Q -->|身份、授权、二级锁| B[AIO Life 内部授权接口]
+    Q -->|凭据、账号状态和归属| B[AIO Life 内部授权接口]
     Q -->|内部执行票据| H[Hasura v3 引擎]
     H -->|Auth Webhook| W[aio-life-query 内部鉴权入口]
     W -->|实时复核| B
@@ -81,9 +81,9 @@ flowchart LR
 
 | 组件 | 必须负责 | 不承担 |
 | --- | --- | --- |
-| AIO Life | 原凭据状态、账号状态、应用授权记录、二级锁和业务口径 | 通用 GraphQL 执行 |
-| `aio-life-query` | 授权目录、GraphQL AST 校验、锁依赖解析、额度、执行票据、审计、结果复核 | 自行改写任意 SQL |
-| Hasura | 角色对应的模型与字段权限、行过滤、GraphQL 计划 | 理解 AIO Life 二级锁、替用户审批授权 |
+| AIO Life | 原凭据状态、账号状态、应用设置和业务口径 | 通用 GraphQL 执行 |
+| `aio-life-query` | 授权目录、GraphQL AST 校验、数据集识别、额度、执行票据、审计、结果复核 | 自行改写任意 SQL |
+| Hasura | 角色对应的模型与字段权限、行过滤、GraphQL 计划 | 替用户审批应用授权 |
 | Connector | 把授权后的计划转为数据库查询、连接池和执行资源控制 | 决定调用者拥有哪个用户身份 |
 | PostgreSQL | 只读对象授权、执行查询、数据库资源限制 | 自动继承 Java 业务接口的 `user_id` 条件 |
 
@@ -99,7 +99,7 @@ flowchart LR
 
 ```text
 有效用户身份 ∩ 有效调用应用 ∩ 用户对该应用的授权
-∩ 已发布数据集及字段 ∩ 当前业务锁状态
+∩ 已发布数据集及字段
 ∩ Hasura 角色行列规则 ∩ 数据库只读对象权限 ∩ 查询额度
 ```
 
@@ -120,11 +120,11 @@ AIO Life 新增应用授权记录，建议字段：`grantId`、`userId`、`appId
 
 首期同一能力模板使用统一字段白名单；需要仅统计或隐藏更多字段时，新增少量经过审核的模板，不能只改返回 JSON。模板必须同时约束输出字段、筛选字段、排序字段、聚合字段及关系。授权记录归 AIO Life 管理，`aio-life-query` 不保存另一份可独立放行的授权事实。
 
-用户在已登录的业务界面授权指定应用的业务域，可撤销、设置有效期。已有 API Key 不自动获得全部查询域，也不能绕过二级锁；必须绑定明确的应用授权。
+用户在已登录的业务界面授权指定应用的业务域，可撤销、设置有效期。独立 Query 接受有效的登录 Token 或 API Key，查询范围限于已发布的本人数据集。
 
 ### 5.2 身份凭据与执行票据
 
-当前实现直接使用现有 AIO Life 登录 Token 或 API Key。可信客户端把凭据放在 `Authorization: Bearer ...`，REST 与 MCP 共用此方式；工具参数中没有 token、userId 或 role。网关每次调用 `POST /api/internal/query/access/check-token`，同时携带独立 `X-AIO-Query-Service-Key`；请求体仅允许数据集 `time_record`。此路由不加入登录拦截器排除列表，原有 Sa-Token / API Key 拦截器完成身份、到期、撤销及账号状态检查，再由查询授权服务检查三个二级锁，并返回字符串 userId、固定角色/范围、凭据摘要 ID、类型及到期时间。
+当前实现直接使用现有 AIO Life 登录 Token 或 API Key。可信客户端把凭据放在 `Authorization: Bearer ...`，REST 与 MCP 共用此方式；工具参数中没有 token、userId 或 role。网关每次调用 `POST /api/internal/query/access/check-token`，同时携带独立 `X-AIO-Query-Service-Key`；请求体传已发布的数据集名称或 `catalog`。此路由不加入登录拦截器排除列表，原有 Sa-Token / API Key 拦截器完成身份、到期、撤销及账号状态检查，查询授权服务返回字符串 userId、固定角色/范围、凭据摘要 ID、类型及到期时间。
 
 网关不本地解析 JWT、不共享 AIO Life Redis、不缓存鉴权结果。服务密钥不能代替用户凭据；超时或认证依赖故障必须拒绝。一次执行在入口、Hasura Webhook 和结果交付前复核；MCP 的 initialize 和 tools/list 也需要实时身份校验，不使用持久会话保存用户身份。
 
@@ -136,7 +136,7 @@ AIO Life 新增应用授权记录，建议字段：`grantId`、`userId`、`appId
 | --- | --- |
 | `ticketHash`、`queryId`、`audience` | 只存票据摘要，绑定 Hasura 执行及查询 |
 | `subjectRef`、`appId`、`credentialId`、`credentialType` | 当前绑定真实主体、固定应用与来源凭据；后续应用授权增加 grant 引用 |
-| `role`、`datasets`、`requiredLocks` | 服务端从当前操作推导的能力与锁依赖 |
+| `role`、`datasets` | 服务端从当前操作推导的固定只读角色与数据集 |
 | `operationHash`、`variablesDigest` | 绑定网关已校验的实际操作和变量；使用受保护摘要，避免明文敏感参数 |
 | `releaseId`、`grantVersion`、`expiresAt`、`state` | 避免旧策略继续执行，限制过期和重放 |
 
@@ -148,12 +148,12 @@ AIO Life 新增应用授权记录，建议字段：`grantId`、`userId`、`appId
 
 1. AI 调用目录接口；网关验证凭据并向 AIO Life 获取当前授权，返回可见数据模型及业务语义。
 2. AI 提交 GraphQL 操作、变量和目录版本。网关限制请求体并解析 AST，验证唯一操作、字段、关系、参数类型、域、深度和成本。
-3. 网关根据实际引用的数据集计算全部锁依赖，调用 AIO Life 实时访问决策；不能让 AI 自报用户 ID、角色或已解锁状态。
+3. 网关根据实际引用的数据集调用 AIO Life 实时验证凭据及账号；用户 ID 和只读角色来自受信授权响应。
 4. 网关写入开始审计，签发内部执行票据，以 `Authorization: Bearer <ticket>` 调用内网 Hasura。
-5. Hasura 调用网关内部 Auth Webhook；Webhook 验证服务身份、消费票据，并向 AIO Life 再次复核账号、凭据、应用授权和该操作的所有业务锁。
+5. Hasura 调用网关内部 Auth Webhook；Webhook 验证服务身份、消费票据，并向 AIO Life 再次核验账号和凭据。
 6. Webhook 仅在允许时返回服务器生成的角色与用户会话变量；Hasura 应用行列策略并交给 Connector 执行。
 7. 网关有界读取结果；若 GraphQL 返回 `errors`，整次请求失败，不交付部分 `data`。过滤基础设施错误细节。
-8. 网关在交付前再次复核授权、业务锁和发布版本，完成终态审计后返回结果。校验失败则丢弃结果。
+8. 网关在交付前再次复核凭据、账号状态和发布版本，完成终态审计后返回结果。校验失败则丢弃结果。
 
 Webhook 响应示例，ID 为虚构值：
 
@@ -166,25 +166,13 @@ Webhook 响应示例，ID 为虚构值：
 
 拒绝时返回认证失败，不返回 `admin` 或匿名角色兜底。Auth Webhook 配置为只转发内部 `authorization`，不透传外部所有 Header；生产只启用这一认证模式。[Hasura v3 Webhook 配置与响应](https://hasura.io/docs/3.0/auth/webhook/webhook-mode/)
 
-API Key 撤销、用户禁用、授权收窄或业务重新上锁后，新的授权检查必须拒绝。关闭允许结果缓存和认证成功缓存；授权依赖故障时拒绝放行。首期为有界同步响应，不在最终检查前流式输出结果。返回前复核只能覆盖最后一次决策时刻，已交付的数据和网络中已发送的字节无法撤回，不能承诺分布式零时间窗撤销。
+API Key 撤销或账号失效后，新的授权检查必须拒绝。关闭允许结果缓存和认证成功缓存；授权依赖故障时拒绝放行。首期为有界同步响应，不在最终检查前流式输出结果。返回前复核只能覆盖最后一次决策时刻，已交付的数据和网络中已发送的字节无法撤回，不能承诺分布式零时间窗撤销。
 
-### 5.4 二级锁如何保持现有语义
+### 5.4 页面二级锁与 Query
 
-AIO Life 内部访问决策接口复用 `SecondaryLockGuard.checkMenus(userId, ...)` 和现有锁状态，不能在 `aio-life-query` 中复制 Redis Key 规则。对新 AI 查询入口同时执行 `/mcp/tools` 总锁；REST 与 MCP 使用相同规则。
+页面二级锁控制 Web 和移动端对应页面或卡片的显示。独立 Query 的 REST、GraphQL 和 MCP 不读取菜单锁设置。目录显示所有已发布数据集；描述、预检和执行继续验证凭据、账号状态及实际数据集，用户身份从可信授权结果派生。
 
-| 数据集引用 | 附加业务锁依赖 |
-| --- | --- |
-| 时迹记录或时迹统计 | `/time/time-tracker`、`/time/dashboard` |
-| 时迹分类及有效分类关系 | `/time/my-categories` |
-| 目标 | `/task/goal` |
-| 待办 | `/task/todo` |
-| 阅读 | `/record/read` |
-
-检查的是这些菜单中实际配置了锁的项及其当前解锁状态，不要求未加锁菜单先“解锁”。未知数据集或未知锁映射默认拒绝。
-
-查询时迹并展开分类，会同时检查时迹和分类锁；即使分类只出现在 `where` 或 `orderBy` 中，也计算分类依赖。目录按当前锁过滤模型、关系和输入能力。发现、描述、预检、执行都检查权限；预检成功不产生后续放行特权。
-
-这部分是动态业务授权，由网关及 Webhook 落实；Hasura 静态角色并不会自动理解锁状态。同域角色拥有的模型也不能绕过网关的逐数据集锁检查。
+Hasura 继续以当前用户过滤明细、关联和统计。模型、列白名单、只读账号、执行配额和审计继续适用。
 
 ## 6 Hasura 行列权限的具体配置
 
@@ -279,7 +267,7 @@ Hasura v3 的模型过滤可引用身份会话变量，类型权限通过 `allow
 
 内部 Connector 可以采集指定库结构，但采集不等于公开。发布者选择对象、补充业务语义、配置权限并构建后才可查询。AI 不获取全库 DDL、连接串、未授权对象数量、认证字段或真实样本行。
 
-Hasura 角色 Schema 反映静态角色权限；网关还要按当前应用授权和锁状态裁剪目录及可用关系。统一由目录接口发现，执行入口不开放任意 `__schema`、`__type` 查询。不要用管理员 Introspection 结果直接给 AI。
+Hasura 角色 Schema 反映静态角色权限；网关按已发布 Schema 提供目录及可用关系。统一由目录接口发现，执行入口不开放任意 `__schema`、`__type` 查询。不要用管理员 Introspection 结果直接给 AI。
 
 ### 7.2 对外 REST 与 MCP
 
@@ -339,7 +327,7 @@ ID、BIGINT、DECIMAL 对外返回字符串，普通有界整数可保持数值�
 
 `rowCount` 表示本次返回记录数量，不是符合筛选条件的总量。查询显式 `limit` 表示用户选择的结果集，不代表已获得全量数据；需要完整统计时调用聚合模型，不把一页明细当作总体。首期超出网关行数/字节上限整次报错，不任意裁剪嵌套结果后当作完整数据返回。
 
-错误码建议：`AUTH_REQUIRED`、`ACCESS_DENIED`、`DATASET_UNAVAILABLE`、`SECONDARY_LOCK_REQUIRED`、`QUERY_UNSUPPORTED`、`QUERY_LIMIT_EXCEEDED`、`QUERY_TIMEOUT`、`QUERY_CANCELLED`、`SCHEMA_CHANGED`、`AUTH_SERVICE_UNAVAILABLE`、`UPSTREAM_QUERY_FAILED`。GraphQL 的 HTTP 200 不代表成功，必须检查 `errors`；未知对象与无权对象使用一致的不可用语义。
+错误码建议：`AUTH_REQUIRED`、`ACCESS_DENIED`、`DATASET_UNAVAILABLE`、`QUERY_UNSUPPORTED`、`QUERY_LIMIT_EXCEEDED`、`QUERY_TIMEOUT`、`QUERY_CANCELLED`、`SCHEMA_CHANGED`、`AUTH_SERVICE_UNAVAILABLE`、`UPSTREAM_QUERY_FAILED`。GraphQL 的 HTTP 200 不代表成功，必须检查 `errors`；未知对象与无权对象使用一致的不可用语义。
 
 MCP 会话 ID 不作为认证凭据；每次工具调用使用当前凭据并进入同一校验链。结果正文、数据库注释可能含有指令性文字，均作为业务数据处理，不影响权限或执行策略。
 
@@ -349,7 +337,7 @@ MCP 会话 ID 不作为认证凭据；每次工具调用使用当前凭据并进
 
 | 所属服务 / 接口 | 输入与职责 |
 | --- | --- |
-| AIO Life `POST /api/internal/query/access/check-token` | 原 Bearer + 服务密钥；现有认证链验证身份、账号及凭据，查询服务检查二级锁并返回固定 time.read 决策 |
+| AIO Life `POST /api/internal/query/access/check-token` | 原 Bearer + 服务密钥；现有认证链验证身份、账号及凭据，查询服务返回账号 ID 与所请求数据集对应的固定只读角色 |
 | AIO Life `POST /api/query/access-token` | 保留的旧短期凭据签发入口，只接受登录会话；当前网关不使用 |
 | AIO Life `POST /api/internal/query/access/evaluate` | 保留的旧凭据校验入口；当前网关默认使用 check-token |
 | `aio-life-query` `POST /internal/hasura/auth` | 仅 Hasura 服务身份调用；消费执行票据并复核，按 Hasura 契约直接返回会话变量 |
@@ -406,7 +394,7 @@ MCP 会话 ID 不作为认证凭据；每次工具调用使用当前凭据并进
 | `aio-life-query-postgresql-connector` | 被批准对象的元数据、业务 PostgreSQL 只读凭据 | 仅 Hasura 可访问 |
 | 票据 Redis | 有 TTL 的票据摘要与状态 | 仅网关及其 Webhook 模块 |
 | 审计存储 | 审计摘要 | 与业务只读凭据分开 |
-| AIO Life | 用户、应用授权、原凭据、二级锁事实 | 内部访问决策接口仅向受信服务开放 |
+| AIO Life | 用户、应用配置、原凭据状态 | 内部访问决策接口仅向受信服务开放 |
 
 可先通过 Docker Compose 管理各独立容器，不要求首期引入 Kubernetes。生产固定引擎、Connector、构建 CLI 的版本/commit 和镜像摘要，不使用漂移的 `latest`。健康检查包含元数据加载及依赖状态；鉴权依赖故障时不能切换为匿名模式。
 
@@ -423,19 +411,19 @@ aio-life-query/
 ├── app/                       # Spring Boot 网关
 ├── hasura/metadata/            # OpenDD 模型、关系、权限和输入能力
 ├── hasura/auth/                # AuthConfig 模板，无秘密
-├── catalog/                   # 字段语义、单位、角色模板和锁依赖
+├── catalog/                   # 字段语义、单位和角色模板
 ├── db/views/                  # 审核后的业务视图迁移
 ├── deploy/                    # 容器编排和网络策略
 └── tests/security/            # 双用户隔离和目标 PostgreSQL 集成夹具
 ```
 
-发布包绑定：Connector 结构指纹 + OpenDD 构建产物 + 角色 SDL + 目录能力 + 锁映射 + `schemaVersion` / `policyVersion` / `releaseId`。CI 检查目录字段与真实 Schema、角色、过滤、输入能力一致，缺少归属或锁映射时拒绝发布。
+发布包绑定：Connector 结构指纹 + OpenDD 构建产物 + 角色 SDL + 目录能力 + `schemaVersion` / `policyVersion` / `releaseId`。CI 检查目录字段与真实 Schema、角色、过滤、输入能力一致，缺少账号归属规则时拒绝发布。
 
 新增表/列默认不发布。权限字段缺失、重命名或类型变化时停用受影响模型；目标数据库结构以实际采集为准，仓库表结构文档只提供语义参考。
 
 按完整发布单元切换：先构建并验证新 Hasura 实例，再让匹配版本的网关路由到它。一个请求始终绑定同一发布版本，禁止滚动更新期间网关和引擎使用不同权限。回滚也生成新发布记录，动态账号/凭据撤销状态不回滚。旧票据、旧预检和旧目录不得恢复被收回的权限。
 
-首期不做查询结果缓存；静态目录可按发布版本缓存，但每次对外返回都重新依据当前授权及锁状态过滤。不要只按 GraphQL 文本缓存结果或按角色缓存当前用户可见目录。
+首期不做查询结果缓存；静态目录可按发布版本缓存，每次返回前仍重新核验凭据和账号状态。不要只按 GraphQL 文本缓存结果。
 
 ### 9.3 Java 模块与实现分工
 
@@ -443,7 +431,7 @@ aio-life-query/
 | --- | --- |
 | `access` | 凭据校验客户端、实时访问决策、内部票据签发与消费 |
 | `catalog` | 读取发布目录，按当前授权和锁过滤，返回正确 SDL 样例 |
-| `query` | GraphQL AST / Schema 验证、模型与锁依赖解析、成本计算 |
+| `query` | GraphQL AST / Schema 验证、识别所用数据集、成本计算 |
 | `hasura` | 内部 HTTP 客户端、Webhook、上游错误映射和发布版本绑定 |
 | `result` | 有界结果读取、Schema 驱动精度转换、交付前复核 |
 | `audit` | 访问审计、查询生命周期和取消状态 |
@@ -469,7 +457,7 @@ AIO Life 需要新增：应用授权持久化、查询专用凭据签发、内�
 | 子模型直接根查询、关系指向其他用户 | 父级归属和关联对象权限生效，不泄露 |
 | 分类锁关闭，但只在 where/orderBy 引用分类 | 查询拒绝，不能通过筛选旁路锁 |
 | 仅授权时迹的应用查询阅读，或提交混域查询 | 拒绝，不能更换客户端 role 扩权 |
-| 目录发现、预检后撤销授权、API Key 或重新上锁 | 后续执行拒绝；交付前已知撤销的结果丢弃 |
+| 目录发现、预检后撤销凭据或禁用账号 | 后续执行拒绝；交付前已知撤销的结果丢弃 |
 | AIO Life / Redis / 审计不可用 | 拒绝或失败，不切换为旧许可或管理员 |
 | 新表/列出现、字段类型漂移、发布版本不一致 | 默认隐藏或阻断受影响模型 |
 | 两个用户并发、线程/连接复用、目录缓存命中 | 不发生用户、结果或授权串用 |
@@ -489,7 +477,7 @@ H2、仅比较 SQL 字符串、仅观察 HTTP 超时，均不能替代以上端�
 | 阶段 | 交付物 | 通过条件 |
 | --- | --- | --- |
 | M0 Hasura + PostgreSQL 可行性验证 | 固定版本和依赖核验、本地构建、虚构双用户时迹模型、行列权限和超时验证 | 无未解决的运行依赖；无越权或精度损失；数据库有界终止 |
-| M1 最小业务闭环 | Java 网关、AIO Life 授权接口、时迹目录、二级锁、查询与审计 | REST 闭环及权限负向场景通过 |
+| M1 最小业务闭环 | Java 网关、AIO Life 授权接口、时迹目录、账号隔离、查询与审计 | REST 闭环及权限负向场景通过 |
 | M2 首期业务完整 | 有效分类与固定维度统计、目标/待办/阅读分域接入 | 各模型明确归属、字段、锁、口径；本节安全验收通过 |
 | M3 AI 接入与灰度 | REST 工具 / 所需 MCP 适配、压测、版本切换与关闭开关 | 人工基准正确，容量有依据，可独立停用查询服务 |
 
@@ -507,7 +495,7 @@ H2、仅比较 SQL 字符串、仅观察 HTTP 超时，均不能替代以上端�
 
 ## 附录：当前项目依据与本次交付范围
 
-本方案依据当前工作区核对：MyBatis 配置仅含分页拦截器；现有角色权限实现没有可直接复用的完整数据集权限；API Key 有用户归属及状态检查；二级锁已经覆盖 REST/MCP；直接查库不会自动继承这些业务权限。
+本方案依据当前工作区核对：MyBatis 配置仅含分页拦截器；现有角色权限实现没有可直接复用的完整数据集权限；API Key 有用户归属及状态检查；菜单锁属于客户端展示；数据库查询必须显式落实账号归属。
 
 当前 `event_record` 的 `user_id` 改造和迁移仍属于工作区变化，不视为生产已生效；该业务不在首期，未来接入需核实目标库迁移状态。
 
@@ -519,8 +507,7 @@ H2、仅比较 SQL 字符串、仅观察 HTTP 超时，均不能替代以上端�
 - [MyBatis 配置](../../aio-life-server/src/main/java/top/aiolife/config/MybatisPlusConfig.java)
 - [角色权限实现](../../aio-life-server/src/main/java/top/aiolife/sso/service/impl/StpInterfaceImpl.java)
 - [API Key 认证](../../aio-life-server/src/main/java/top/aiolife/sso/interceptor/ApiKeyInterceptor.java)
-- [二级锁校验](../../aio-life-server/src/main/java/top/aiolife/sso/service/SecondaryLockGuard.java)
-- [业务锁映射](../../aio-life-server/src/main/java/top/aiolife/sso/service/SecondaryLockPolicy.java)
+- [Query 凭据校验](../../aio-life-server/src/main/java/top/aiolife/sso/query/QueryAccessService.java)
 - [MCP 工具执行](../../aio-life-server/src/main/java/top/aiolife/mcp/invoker/McpToolInvoker.java)
 - [时迹实体](../../aio-life-server/src/main/java/top/aiolife/record/pojo/entity/TimeRecordEntity.java)
 - [时迹分类业务口径](../../aio-life-server/src/main/java/top/aiolife/record/service/impl/TimeTrackerCategoryServiceImpl.java)
