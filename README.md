@@ -18,7 +18,7 @@ All-in-One 人生管理系统，围绕时迹、目标与待办，管理阅读、
 
 ## 初始化与启动
 
-准备 Git 与 GitHub SSH 授权、JDK 21、Maven、Node.js 和相应包管理器。Web 使用仓库 `packageManager` 固定的 pnpm，移动端使用 npm；Python 3 用于跨端契约脚本，GitHub CLI 用于统一推送。运行查询服务、镜像编排或容器测试时另需 Docker。
+准备 Git 与 GitHub SSH 授权、JDK 21、Maven、Node.js 和相应包管理器。Web 使用仓库 `packageManager` 固定的 pnpm，移动端使用 npm。跨仓库统一推送使用 GitHub CLI。
 
 ```bash
 git clone https://github.com/lys1313013/aio-life.git
@@ -26,7 +26,7 @@ cd aio-life
 ./scripts/setup-repositories.sh
 ```
 
-脚本通过 SSH 克隆 Web、后端和移动端。查询服务与浏览器插件按上表单独克隆到同名目录；初始化和更新脚本不包含它们。主仓库不跟踪子仓库文件或提交指针。当前 `aio-life-mac/` 仅为空目录，尚无可启动项目。
+脚本通过 SSH 克隆 Web、后端和移动端。Query 和浏览器插件按需单独克隆到同名目录。主仓库不跟踪子仓库文件或提交指针。当前 `aio-life-mac/` 仅为空目录，尚无可启动项目。
 
 先按后端 README 准备数据库、Redis、环境变量及业务库结构，再从主仓库安装客户端依赖。[后端 README](https://github.com/lys1313013/aio-life-server/blob/main/README.md)
 
@@ -35,13 +35,13 @@ cd aio-life
 (cd aio-life-mobile && npm ci)
 ```
 
-移动端需要覆盖默认配置时，可将 `aio-life-mobile/.env.example` 复制为 `aio-life-mobile/.env.local` 后编辑。准备完成后，在主仓库一键启动后端、Web 和移动端 H5。
+移动端需要覆盖默认配置时，可将 `aio-life-mobile/.env.example` 复制为 `aio-life-mobile/.env.local` 后编辑。在主仓库启动后端、Web 和移动端 H5。
 
 ```bash
 ./start.sh
 ```
 
-三个服务的日志输出到当前终端。按 `Ctrl+C` 停止全部服务，任一服务退出时脚本也会停止其余服务。也可以单独启动其中一个服务。
+所有服务的日志输出到当前终端。按 `Ctrl+C` 或后端、Web、移动端 H5 中任一服务退出后，脚本会停止本次启动的服务。也可以单独启动其中一个服务。
 
 ```bash
 ./aio-life-server/start.sh
@@ -57,8 +57,22 @@ cd aio-life
 | 移动端 H5 | <http://localhost:5180> | `AIO_API_PROXY_TARGET` 可覆盖后端代理目标 |
 | 业务 API | <http://localhost:45678/api> | 供客户端、插件及 MCP 接入 |
 | 后端健康检查 | <http://localhost:45679/actuator/health> | 独立管理端口，健康响应不代表业务验收通过 |
+| Query API（可选） | <http://127.0.0.1:45680> | Web 开发代理通过 `/query-api` 访问网关，后端通过 `/graphql` 获取目标查询进度 |
 
 敏感配置通过 `AIO_LIFE_*` 环境变量注入。Maven 不自动加载 `.env`；根目录 [.env.example](.env.example) 仅为配置参考，完整必填项见后端 README。移动端 `VITE_*` 配置会进入客户端包，不能存放密钥；真机访问开发后端需使用设备可达的地址。微信上传、App 工具链及平台验证见各端 README。
+
+### 按需启动 Query
+
+需要本地 Query 时，将 `aio-life-query` 克隆到主仓库的同名目录，准备 Docker Compose、Python 3 和 OpenSSL，再启动 Docker。在现有开发数据库中为 Connector 准备只读账号，将容器可达的 `AIO_QUERY_DATABASE_URL` 导出到当前终端，并对 URI 凭据中的特殊字符进行 URL 编码。以下示例使用 Docker Desktop 宿主机上的 PostgreSQL。 [Query 只读账号示例](aio-life-query/deploy/readonly-account.sql.example)
+
+```bash
+export AIO_QUERY_DATABASE_URL='postgresql://aio_query_read:replace-me@host.docker.internal:5432/aio_life'
+./start.sh
+```
+
+设置连接后，脚本从当前 Query 源码构建和启动网关、Hasura、PostgreSQL Connector，并生成本地 Hasura 元数据、启用后端 Query 鉴权和同步服务密钥。首次构建需要访问上游镜像仓库和 Maven 依赖仓库。网关通过宿主机地址访问后端。Redis 默认复用后端配置，回环地址会转换为 `host.docker.internal`，也可用 `AIO_QUERY_REDIS_HOST/PORT/PASSWORD` 指定容器可达的 Redis。
+
+连接未设置时，脚本跳过 Query 和 Docker 检查。Query 准备失败或退出时，后端、Web 和移动端 H5 继续运行。清理本地 Query 容器和元数据时保留审计卷。
 
 ## AI Skill
 
@@ -187,7 +201,7 @@ aio-life/
 ├── aio-life-front/          # 独立 Web 仓库
 ├── aio-life-server/         # 独立后端仓库
 ├── aio-life-mobile/         # 独立移动端仓库
-├── aio-life-query/          # 可选只读查询服务，单独克隆
+├── aio-life-query/          # 可选的独立只读查询服务
 ├── aio-life-chrome-plugin/  # 可选浏览器插件，单独克隆
 ├── skills/aio-life-api/    # API Skill 唯一维护源，本地通过符号链接引用
 ├── docs/                   # 跨端需求、方案与历史记录

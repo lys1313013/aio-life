@@ -2,13 +2,13 @@
 
 - 系统尚未正式上线，应用只维护当前数据结构和接口契约，不保留旧数据格式、旧客户端、旧参数或旧缓存的兼容分支。数据库结构变更必须提供已有库可执行的增量脚本，并同步实体和两端调用方；日常新增 Flyway `V` 迁移，已执行的版本脚本保持不变，由用户在选定时间节点生成新的完整 `B` 基线，仍需保留已有库升级所需的增量。此前清理历史 SQL 仅针对已整理的旧脚本，不代表后续停止维护增量迁移。
 
-AIO Life — All-in-One 人生管理系统。本仓库保存项目文档、编排配置和开发入口；Web、后端和移动端各自使用独立 Git 仓库。
+AIO Life — All-in-One 人生管理系统。本仓库保存项目文档、编排配置和开发入口。Web、后端、移动端和 Query 各自使用独立 Git 仓库。
 
 ## 沟通与工作方式
 
 - 默认中文回复，代码、命令、变量名和文件路径保持英文。结论先行、简洁直接；发现方案问题或更好的做法时直接说明。
 - 修改前确认所属仓库，阅读其 `AGENTS.md` 及目标目录内适用的规范。本文维护跨仓库约定，各端实现细节见下方入口。
-- 保留已有未提交修改，只调整任务相关文件。提交和推送在改动所属仓库内执行；主仓库不跟踪三个子仓库，也不记录其 commit 指针。
+- 保留已有未提交修改，只调整任务相关文件。提交和推送在改动所属仓库内执行。主仓库不跟踪子仓库及其 commit 指针。
 - 文档分类入口见 [docs/README.md](docs/README.md)。当前契约集中维护，需求草案与历史验收注明日期和适用范围；不要把历史测试结果改写为当前验证。
 - 界面调整以用户本次要求、现行共同契约及对应客户端运行页面和源码为依据。未采纳或已被实现替代的原型不作为开发入口，不根据旧稿恢复旧布局、字段或交互；偏差小且仍需保留的原型同步更新并注明对应实现。`artifacts/` 中的模拟数据截图是指定测试场景的产物，不是另一套产品原型，也不代表真实账号或所有业务状态。
 - 验证范围与改动匹配；纯文档修改检查差异和引用，无需运行业务测试或构建。交付说明改动、实际验证结果及未验证项。
@@ -22,6 +22,7 @@ AIO Life — All-in-One 人生管理系统。本仓库保存项目文档、编�
 | `aio-life-front/` | Web：Vue Vben Admin v5.5.9、Ant Design Vue、pnpm monorepo、Turborepo | [Web AGENTS.md](aio-life-front/AGENTS.md) |
 | `aio-life-server/` | 后端：Spring Boot 4.2.0、Java 21、MyBatis Plus、PostgreSQL 18+、Redis、Sa-Token、MinIO | [Server AGENTS.md](aio-life-server/AGENTS.md) |
 | `aio-life-mobile/` | 移动端：uni-app x Vapor，入口 `src/main.ts`，`.uvue` 页面与组合式 API | [Mobile AGENTS.md](aio-life-mobile/AGENTS.md) |
+| `aio-life-query/` | 只读查询：Java 21 网关、Hasura v3、PostgreSQL Connector | [Query README](aio-life-query/README.md) |
 | `docs/` | 需求与技术方案 | 数据库表结构见 [数据库表结构.md](aio-life-server/docs/数据库表结构.md) |
 
 以下脚本在主仓库执行；各端开发命令必须在对应仓库执行。
@@ -29,8 +30,10 @@ AIO Life — All-in-One 人生管理系统。本仓库保存项目文档、编�
 ```bash
 ./scripts/setup-repositories.sh   # 克隆缺失的 Web、后端和移动端仓库
 ./scripts/pull-latest-main.sh     # 快进拉取三个仓库的 origin/main
-./start.sh                        # 一键启动后端、Web 和移动端 H5
+./start.sh                        # 一键启动后端、Web 和移动端 H5，配置后同时启动 Query
 ```
+
+本地 Query 的 Docker、数据库只读账号和环境变量准备见 [按需启动 Query](README.md#按需启动-query)。
 
 拉取脚本要求子仓库处于 `main` 且工作区干净；不满足时先处理当前工作，不为拉取而丢弃修改。
 
