@@ -12,6 +12,12 @@
 - 必须定位已有资源的路径 ID 为必填，不能构造 `/undefined` 或空路径。创建请求不携带系统生成的 ID、用户归属或审计字段。
 - 第三方协议的数字字段、题目序号和业务数量不机械改成字符串。金额按接口声明使用十进制字符串或数字，不能把类型断言当作运行时转换。
 
+## 图片加载
+
+- 私有附件、共享作品封面和管理员存储预览统一由客户端内部图片加载入口读取。只向当前配置的 AIO Life API 下相应接口发送 `Authorization: Bearer` 请求头。服务端直接返回图片内容，Web 和移动 H5 的鉴权传输拒绝重定向。附件缺失（无 ID 或接口返回 `404`）时可读取已提供的共享封面，鉴权失败按原错误处理。
+- 已发布的内部公共图片与第三方图片统一走公共图片入口，第三方地址使用 HTTPS，读取时不附加 AIO Life Bearer Token，浏览器不发送 Referrer。文件选择器、二维码和 Canvas 在本地生成的图片直接使用本地临时源。
+- Web 公共入口使用 `PublicImage` / `getPublicImageUrl`，鉴权入口使用 `AuthImage` / `useAuthImageUrl`。移动端使用 `publicImageUrl` / `useImageSource`，需要直接取得临时文件时使用 `authFileUrl`。
+
 ## 分页与筛选
 
 - 页码分页统一使用 `page/pageSize`：`page >= 1`，`1 <= pageSize <= 200`。消息用户页上限 50，卡面及活动日志等已有更严格上限继续保留。
