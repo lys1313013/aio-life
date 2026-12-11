@@ -63,6 +63,12 @@ Web 消息中心通过 `GET /message/conversations` 读取会话摘要，再通�
 - 新增收入必须提交 `grossAmount/incomeDate/incomeTypeId`；新增支出必须提交 `bookkeepingAmount/expenseTime/expenseTypeId`。未记录的原始交易金额 `transactionAmount` 保持为空，更新时显式传 `null` 可清除。
 - 每日运动汇总 `GET /exerciseRecord/dashboardSummary` 使用返回的 `lastDate` 作为下一页游标，`pageSize` 默认 7，范围 1–30。
 
+## 菜单账号绑定条件
+
+- 菜单管理通过 `meta.requiredBindingPlatform` 配置显示条件。省略该键表示不限制，有值时只能是 `github`、`leetcode`、`csdn`、`shanbay`、`duolingo`、`douban` 或 `weread` 中的一个。子菜单继承父级条件。
+- `/menu/all`、`/menu/preferences`、`/quick-nav/candidates` 和 `/quick-nav/my` 按当前用户已保存的绑定和现有菜单权限筛选。GitHub 等用户名平台检查已保存的用户名，微信读书检查已保存的 API Key。解绑期间保留该菜单的个人隐藏偏好与快捷项配置。
+- `/menu/visuals` 有缺少绑定而不可进入的路径时返回 `bindingRequiredPaths`，供两端处理直达链接。只有通过角色和端展示校验的路径才进入该列表。菜单锁和业务接口沿用各自校验。
+
 ## 契约生成与验证
 
 新增支出 `POST /expense` 可选传入 `deviceId`（已有设备 ID 字符串）或 `newDevice`（`DeviceCreateReq`），两者互斥；均为空时只记账。支出、新设备和关联关系在同一事务保存，失败全部回滚；关联时校验设备归属。批量新增沿用同一字段语义。Web 与移动端新增表单先暂存选择，取消不写入，连续录入成功后清空设备选择；已有支出继续通过 `/expense/{expenseId}/device` 管理关联。
