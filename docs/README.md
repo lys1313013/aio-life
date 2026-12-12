@@ -42,6 +42,7 @@
 
 ## 迁移、审查与历史方案
 
+- [2026-12-12 项目代码评审](reviews/2026-12-12-project-code-review/README.md)记录六个仓库的上线风险、跨端接口和性能问题，以及本轮测试结果。
 - [2026-11-25 项目代码评审](reviews/2026-11-25-project-code-review/README.md)记录六个仓库的安全、架构、性能与接口发现，以及当日测试结果。
 
 - [待办总览](待办任务.md)、[Mobile 全功能迁移清单](Mobile全功能迁移任务清单.md)、[迁移与验收分类索引](mobile-migration/README.md)。
