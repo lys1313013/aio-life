@@ -20,16 +20,16 @@
 
 ## 分页与筛选
 
-- 页码分页统一使用 `page/pageSize`：`page >= 1`，`1 <= pageSize <= 200`。消息用户页上限 50，卡面及活动日志等已有更严格上限继续保留。
-- 游标分页仍使用业务游标和 `pageSize`，例如对象存储 `cursor/pageSize`，不能把游标伪装成页码。
-- 仅接受 `page/pageSize`，不接收 `current/size/get/perPage` 别名。游标接口使用 `cursor/pageSize`。
+- 页码分页仅接受 `page/pageSize`，不接收 `current/size/get/perPage` 别名。`page >= 1`，`1 <= pageSize <= 200`。消息用户页上限 50，卡面及活动日志等已有更严格上限继续保留。
+- 页码分页有明确总数时按总数判断结束。`total` 为 `null` 表示总数未知，不能当作 0。此时默认非空页继续、空页停止。只有接口保证短页（返回条数少于请求的 `pageSize`）即末页时，才按短页停止。
+- 游标分页使用业务约定的游标参数和 `pageSize`，不能把游标伪装成页码。对象存储和微信读书最近阅读把返回的 `nextCursor` 作为下次的 `cursor`，为空时停止。运动汇总按 `hasMore` 判断是否继续，续页传返回的 `lastDate`。消息历史按下文的末条消息 ID 续页。
 - GET 筛选字段与分页参数平铺在 URL 中；数组使用重复参数，不发送 GET 请求体或嵌套 `condition`。
-- 完整列表通过逐页收集获得；不能使用负数、零或超大页大小取消分页。失败保留已加载内容和失败页，重试不能跳页；有明确总数时按总数判断结束，无总数时按空页或短页判断。
+- 完整列表通过逐页收集获得，不能使用负数、零或超大页大小取消分页。失败保留已加载内容和失败页的页码或游标，重试不能跳页。
 - 分页查询必须具有稳定顺序，业务排序字段相同时追加唯一 ID；偏移使用不会溢出的计算，超末页返回空列表，不构造空 `IN` 查询。
 
 收支明细复用 `GET /income/query` 和 `GET /expense/query`。响应中的 `total` 为匹配笔数，`totalAmount` 为匹配明细的金额合计，以保留两位小数的十进制字符串返回。收入按税前金额 `grossAmount` 汇总，支出按记账金额 `bookkeepingAmount` 汇总。两项汇总及 `items` 共用当前用户和筛选条件。金额排序传 `sort=AMOUNT_ASC` 或 `AMOUNT_DESC`，排序后再分页。超末页保留汇总，筛选无匹配时返回 `0` 和 `"0.00"`。
 
-Web 消息中心通过 `GET /message/conversations` 读取会话摘要，再通过 `GET /message/conversations/{peer}/messages` 读取选中会话。历史按消息 ID 降序返回，下一页传入本页最后一个消息的 `beforeId`，系统会话的 `peer` 为 `system`。会话级已读和删除分别使用 `PUT /message/conversations/{peer}/read` 和 `DELETE /message/conversations/{peer}`。
+Web 消息中心通过 `GET /message/conversations` 读取会话摘要，再通过 `GET /message/conversations/{peer}/messages` 读取选中会话，系统会话的 `peer` 为 `system`。历史消息按 ID 降序返回数组。满页时取原始数组末条消息的 `id` 作为下一页的 `beforeId`，空页或短页停止。会话级已读和删除分别使用 `PUT /message/conversations/{peer}/read` 和 `DELETE /message/conversations/{peer}`。
 
 移动待办使用 `GET /taskDetails/batch` 批量读取清单明细，`taskIds` 为重复的查询参数，每次最多 50 个字符串 ID。空清单在响应中没有明细，客户端按 `taskId` 分组。
 
