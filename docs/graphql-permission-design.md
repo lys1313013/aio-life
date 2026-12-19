@@ -65,7 +65,7 @@
 | 缓存 | Spring Cache（Caffeine 本地 + Redis 分布式） |
 | 监控 | Actuator + Prometheus + Micrometer Tracing（Brave） |
 | 对象存储 | MinIO |
-| AI / 流式 | LangChain4j + MCP（部分场景需 SSE / 流式输出） |
+| AI / 流式 | 官方 MCP Java SDK（部分场景需 SSE / 流式输出） |
 | 响应封装 | `top.aiolife.core.resq.ApiResponse<T>` |
 | 包结构 | `top.aiolife.{module}.{api,service,mapper,pojo,...}` |
 | 前端 | vben-admin monorepo（`apps/web-antd`，Vue 3 + Ant Design Vue + axios） |
@@ -358,7 +358,7 @@ public class GraphQlSecurityConfig {
 ### 8.3 文件上传 / 下载
 **保留 REST**。现有 `FileController` + MinIO 不迁移。GraphQL 仅在需要返回文件元数据时返回 URL。
 
-### 8.4 LangChain4j / MCP / SSE
+### 8.4 MCP / SSE
 **保留 REST**。流式输出走 SSE 或 WebFlux，不走 GraphQL Query。若未来需要订阅式推送，再单独评估 GraphQL Subscription（WebSocket）。
 
 ### 8.5 Neo4j

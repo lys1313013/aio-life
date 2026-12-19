@@ -29,10 +29,12 @@
 
 ## 参数与结果边界
 
+- `time_record_update`、`goal_progress_update` 和 `task_update` 按工具 Schema 接收修改字段，省略保留，不支持 `null`。不要用空值填充未修改的属性。目标状态带来的进度与完成时间联动按工具说明处理。
+
 - 用户身份来自 Bearer 登录态／API Key，不接受工具参数指定所属用户。服务端继续校验账号状态、业务归属和请求参数。普通业务 MCP 的现有工具锁按本服务规则处理，独立 Query 的 MCP 仅使用凭据和账号归属。
 - 日期使用 `yyyy-MM-dd`。时迹分钟为闭区间，时长为 `endMinute - startMinute + 1`。
 - `time_record_save` 可显式指定闭区间分钟 `startMinute/endMinute`（0–1439，结束不早于开始）。省略两者时，只允许今天，从最后一条结束分钟加一追加到当前分钟；不存在可追加时段时拒绝，不裁剪成重复记录。非今天的记录必须提供起止时间。阅读／观影关联及运动明细使用现有 REST 接口。
-- `time_record_update` 从 `time_record_queryByDateRange` 获取记录 `id`，从 `time_tracker_category_list` 获取可用分类 `categoryId`。省略或传 `null` 保留原字段，标题和描述可传空字符串清空。起止分钟可单独修改，服务端在合并后校验范围并重算时长。已有阅读／观影关联和运动明细保留。日期变更会同步移动本人已有运动明细，并按普通业务 MCP 的现有规则检查运动菜单锁。成功结果为 `true`。
+- `time_record_update` 从 `time_record_queryByDateRange` 获取记录 `id`，从 `time_tracker_category_list` 获取可用分类 `categoryId`。省略保留原字段，标题和描述可传空字符串清空。起止分钟可单独修改，服务端在合并后校验范围并重算时长。已有阅读／观影关联和运动明细保留。日期变更会同步移动本人已有运动明细，并按普通业务 MCP 的现有规则检查运动菜单锁。成功结果为 `true`。
 - 任务标题限 100 个字符。任务可独立存在，也可从 `task_project_list` 选取项目 ID。计划日期和截止日期可分别填写。步骤仅在任务中展示，关注和优先级均作用于任务。
 - `task_save` 与 `task_update` 返回任务及其版本。修改前从 `task_list` 或上次成功结果取得 `id` 和 `version`。只修改传入的非 `null` 字段，数字 `0` 会写入。版本冲突时重新查询并确认差异，不能直接覆盖。项目维护和步骤编辑使用业务 REST 接口。
 - 阅读、观影、目标和视频查询的状态筛选使用 `not_started/in_progress/completed/on_hold`。响应展示中文业务标签，各模块文案可不同。
@@ -63,6 +65,6 @@
 
 ## 维护与验证
 
-新增工具在 `@McpToolProvider` 类中定义 `@Tool` 方法，复用 Service／业务规则；注册器当前支持零参或单 DTO 参数，参数说明使用 `@Description`。不要照搬早期 Controller 加 `@McpOperation` 的草案。
+新增工具在 `@McpToolProvider` 类中定义 `@McpTool` 方法，复用 Service／业务规则；注册器当前支持零参或单 DTO 参数，参数说明使用 `@McpDescription`。不要照搬早期 Controller 加 `@McpOperation` 的草案。
 
 实际调用按“发现目录 → 读取 inputSchema → 只读核对目标 → 明确写入 → 检查 isError 与业务内容”进行；工具返回字符串不能只凭 HTTP 200 判定成功。测试覆盖用户隔离、二级锁、长 ID、零值、分页及写入失败恢复。源码目录和测试结果、真实客户端、生产部署分别报告。
