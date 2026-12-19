@@ -23,12 +23,12 @@
 | [移动端](aio-life-mobile/README.md) | [Mobile 规范](aio-life-mobile/AGENTS.md) | uni-app x Vapor、`src/main.ts`、`.uvue` 和组合式 API。先对照 Web，再适配触底分页、请求竞争、间距和排版。不得放宽包体预算、删除检查或关闭 Vapor |
 | Query | [Query README](aio-life-query/README.md) | Java 21 只读网关、Hasura v3、PostgreSQL Connector |
 
-以下脚本在主仓库执行。拉取前确保各目标仓库位于 `main` 且工作区干净，不为拉取丢弃修改。Query 环境准备见[按需启动 Query](README.md#按需启动-query)。
+以下脚本在主仓库执行。拉取前确保各目标仓库位于 `main` 且工作区干净，不为拉取丢弃修改。Query 环境准备见[本地 Query 配置](README.md#本地-query-配置)。
 
 ```bash
-./scripts/setup-repositories.sh   # 克隆缺失的 Web、后端和移动端仓库
-./scripts/pull-latest-main.sh     # 快进拉取上述三个仓库的 origin/main
-./start.sh                        # 启动后端、Web、移动端 H5，配置后同时启动 Query
+./scripts/setup-repositories.sh   # 克隆缺失的 Web、后端、移动端和 Query 仓库
+./scripts/pull-latest-main.sh     # 快进拉取 Web、后端和移动端的 origin/main
+./start.sh                        # 启动后端、Web、移动端 H5 和 Query
 ```
 
 ## 数据结构与迁移
