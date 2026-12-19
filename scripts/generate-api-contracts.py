@@ -89,8 +89,13 @@ def field_rule(prefix, typ, defaulted=False):
   groups = re.search(r'\bgroups\s*=\s*(\{[^}]*\}|[\w.]+)', arguments)
   if groups and not re.search(r'\bDefault\.class\b', groups[1]):continue
   required = True
- return {'required': required and not defaulted,
-         'nullable': not required and typ not in ('boolean', 'int', 'long', 'double', 'float')}
+ # Jackson rejects explicit null without making the property mandatory.
+ # contentNulls applies to list entries, not the list itself.
+ rejects_null = re.search(r'@(?:[\w]+\.)*JsonSetter\s*\([^)]*\bnulls\s*=\s*(?:[\w]+\.)*Nulls\.FAIL\b',mask(prefix))
+ # A required, nullable property has to be checked by presence in the service.
+ required_property = re.search(r'@(?:[\w]+\.)*Schema\s*\([^)]*\brequiredMode\s*=\s*(?:[\w]+\.)*RequiredMode\.REQUIRED\b',mask(prefix))
+ return {'required': bool(required_property) or (required and not defaulted),
+         'nullable': not required and not rejects_null and typ not in ('boolean', 'int', 'long', 'double', 'float')}
 
 def collect(name,target=None,target_rules=None):
  target=models if target is None else target
@@ -102,7 +107,7 @@ def collect(name,target=None,target_rules=None):
  target[name]=data
  rules=target_rules.setdefault(name,{})
  parent=re.search(r'public class \w+ extends (\w+)',s)
- if parent:
+ if parent and parent[1] != 'UpdateFields':
   collect(parent[1],target,target_rules);data.update(target.get(parent[1],{}));rules.update(target_rules.get(parent[1],{}))
  # A class-level NON_NULL omits null properties from the response, so they are
  # optional rather than always present.
@@ -273,7 +278,7 @@ export function minimalRequestPayload(path: string, method: string, value: unkno
 '''
 
 def render_contracts(models, routes, queries):
- lines=['/** 自动生成：运行 scripts/generate-api-contracts.py；ID 为字符串，显式 null 保留清空语义。 */']
+ lines=['/** 自动生成：运行 scripts/generate-api-contracts.py；ID 为字符串，省略 undefined，保留显式 null。 */']
  for name,fields in sorted(models.items()):
   lines.append(f'export interface {name} {{')
   for key,t in fields.items():
@@ -300,7 +305,7 @@ export function pickPayload<K extends keyof ApiRequests>(name: K, value: unknown
     const item = input[key];
     result[key] = nested && item !== null
       ? (Array.isArray(item)
-        ? item.map((entry) => pickPayload(nested as K, entry))
+        ? item.map((entry) => entry == null ? null : pickPayload(nested as K, entry))
         : pickPayload(nested as K, item))
       : item;
   }
@@ -309,6 +314,30 @@ export function pickPayload<K extends keyof ApiRequests>(name: K, value: unknown
 
 export function pickPayloadList<K extends keyof ApiRequests>(name: K, values: unknown[]): ApiRequests[K][] {
   return values.map((value) => pickPayload(name, value));
+}
+
+function sameJsonValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length &&
+      a.every((item, index) => sameJsonValue(item, b[index]));
+  }
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length &&
+    keys.every((key) => Object.hasOwn(right, key) && sameJsonValue(left[key], right[key]));
+}
+
+/** 比较同一表单在打开和保存时的独立 JSON 快照。日期先格式化，清空先转 null 或 []，必传 ID 和版本另附。 */
+export function changedFields<T extends object>(original: Partial<T>, values: T): Partial<T> {
+  const changes: Partial<T> = {};
+  for (const key of Object.keys(values) as Array<keyof T>) {
+    const value = values[key];
+    if (value !== undefined && !sameJsonValue(original[key], value)) changes[key] = value;
+  }
+  return changes;
 }
 '''])
  code='\n'.join(lines)

@@ -13,9 +13,42 @@ SPEC.loader.exec_module(contracts)
 
 
 class ContractGenerationTest(unittest.TestCase):
+    def test_optional_non_nullable_update_fields(self):
+        generated = self.collect_fixture("UpdateFixture", """
+public class UpdateFixture extends UpdateFields {
+    @JsonSetter(nulls = Nulls.FAIL) private Boolean enabled;
+    @JsonSetter(contentNulls = Nulls.FAIL) private List<String> ids;
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true) private String configValue;
+    private BigDecimal price;
+}
+""")
+        self.assertIn("enabled?: boolean;", generated)
+        self.assertIn("ids?: Array<string> | null;", generated)
+        self.assertIn("configValue: string | null;", generated)
+        self.assertIn("price?: number | string | null;", generated)
+        self.assertNotIn("providedFields", generated)
+        self.assertNotIn("UpdateFields", contracts.models)
+
     def test_export_download_grant_is_never_a_query_parameter(self):
         self.assertEqual([], contracts.queries["/me/data-exports/{id}/download"])
 
+    def test_update_contract_presence_and_nullability(self):
+        for name, field, required, nullable in (
+            ("DeviceUpdateReq", "endDate", False, True),
+            ("DeviceUpdateReq", "rating", False, False),
+            ("UserUpdateReq", "nickname", False, False),
+            ("TimeRecordUpdateReq", "exercises", False, True),
+            ("TimeRecordExerciseReq", "exerciseCount", False, False),
+            ("BankCardUpdateReq", "coverFileIds", True, False),
+            ("BankCardUpdateReq", "tagIds", True, False),
+            ("SystemConfigUpdateReq", "configValue", True, True),
+        ):
+            with self.subTest(model=name, field=field):
+                self.assertEqual(
+                    {"required": required, "nullable": nullable},
+                    contracts.field_rules[name][field],
+                )
+                self.assertNotIn("providedFields", contracts.models[name])
 
     def collect_fixture(self, name, source):
         folder = tempfile.TemporaryDirectory()
