@@ -94,15 +94,24 @@ public class ChildFixture extends ParentFixture {
 
     def test_validated_batch_request_is_not_dropped_from_allowlist(self):
         match = contracts.request_body_type(
-            '@PathVariable Long id, @RequestBody @NotEmpty List<@Valid TaskSortReq> requests'
+            '@PathVariable Long id, @RequestBody @NotEmpty List<@Valid ExpenseCreateReq> requests'
         )
-        self.assertEqual(("List<", "TaskSortReq"), match.groups())
+        self.assertEqual(("List<", "ExpenseCreateReq"), match.groups())
         match = contracts.request_body_type(
             '@RequestBody(required = false) @Valid GoalUpdateReq request'
         )
         self.assertEqual((None, "GoalUpdateReq"), match.groups())
-        for path in ("/tasks/reSort", "/taskDetails/reSort", "/taskColumn/reSort"):
+        for path in ("/expense/saveBatch", "/timeTrackerCategory/reSort"):
             self.assertTrue(any(route["path"] == path and route["list"] for route in contracts.routes))
+
+    def test_task_board_steps_and_versions(self):
+        for model in ("TaskCreateReq", "TaskUpdateReq"):
+            self.assertTrue(contracts.field_rules[model]["steps"]["required"])
+            self.assertTrue(contracts.field_rules[model]["projectId"]["nullable"])
+        for model in ("TaskUpdateReq", "TaskProjectUpdateReq", "TaskDeleteReq", "TaskStateReq"):
+            self.assertTrue(contracts.field_rules[model]["version"]["required"])
+        self.assertFalse(contracts.field_rules["TaskStepReq"]["id"]["required"])
+        self.assertTrue(contracts.field_rules["TaskStepReq"]["isCompleted"]["required"])
 
     def test_response_payload_unwraps_envelopes(self):
         self.assertEqual("GoalVO", contracts.response_payload("ApiResponse<GoalVO>"))
@@ -150,7 +159,7 @@ public class ChildFixture extends ParentFixture {
 
     def test_clients_only_generate_canonical_pagination_names(self):
         for path in (
-            "/tasks", "/movie/page", "/read-record/page", "/message/page",
+            "/tasks", "/tasks/projects", "/movie/page", "/read-record/page", "/message/page",
             "/message/admin/list", "/system/bank-card-covers/page",
             "/github/recent-commits",
         ):

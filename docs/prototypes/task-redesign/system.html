@@ -1,0 +1,3528 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>任务工作台 · AIO Life</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        /* Web 默认主题。页面、卡片和弹层对应三个不同的设计变量。 */
+        --canvas: hsl(216 20.11% 95.47%);
+        --board: var(--canvas);
+        --paper: #fff;
+        --popup: #fff;
+        --bg: hsl(240 4.8% 95.9%);
+        --ink: hsl(210 6% 21%);
+        --sub: hsl(240 3.8% 46.1%);
+        --line: hsl(240 5.9% 90%);
+        --shade: var(--line);
+        --accent: hsl(212 100% 45%);
+        --action: var(--accent);
+        --gallery: var(--ink);
+        --glow: #ffffffaa;
+        --card-shadow: 0 1px 3px #1018280a, 0 2px 6px #10182806;
+        --radius: 8px;
+        color: var(--ink);
+        background: var(--canvas);
+        font:
+          14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        --shadow: 0 6px 24px #2e3d5210, 0 1px 4px #2634470a;
+      }
+      body.dark {
+        color-scheme: dark;
+        --canvas: hsl(220 13.06% 9%);
+        --paper: hsl(222.34 10.43% 12.27%);
+        --popup: hsl(0 0% 14.2%);
+        --bg: hsl(240 3.7% 15.9%);
+        --ink: hsl(0 0% 95%);
+        --sub: hsl(240 5% 64.9%);
+        --line: hsl(240 3.7% 22%);
+        --glow: #0003;
+        --card-shadow: 0 1px 3px #0002;
+      }
+      /* 移动端采用 theme.json 和 MobileButton 的强调色及实心按钮色。 */
+      .phone,
+      dialog[data-platform='mobile'] {
+        --board: #f0f2f5;
+        --ink: #27272a;
+        --sub: #626e82;
+        --paper: #fff;
+        --popup: #fff;
+        --accent: #2563eb;
+        --action: #427bea;
+        --line: #d8dde4;
+        --shade: #e1e6ed;
+        --bg: #eef2f8;
+        --radius: 16px;
+        color: var(--ink);
+      }
+      .dark .phone,
+      .dark dialog[data-platform='mobile'] {
+        --board: #111215;
+        --ink: #eeeeef;
+        --sub: #a0a6b1;
+        --paper: #1c1e22;
+        --popup: #1c1e22;
+        --accent: #7aa7ff;
+        --action: #315b9c;
+        --line: #363940;
+        --shade: #292c32;
+        --bg: #292c32;
+      }
+      body,
+      .phone,
+      dialog {
+        --mix: 9%;
+        --tint: color-mix(in srgb, var(--accent) var(--mix), var(--paper));
+        --tone: var(--accent);
+      }
+      body.dark,
+      .dark dialog {
+        --mix: 21%;
+        --tone: color-mix(in srgb, var(--accent), white 42%);
+      }
+      .dark .phone,
+      .dark dialog[data-platform='mobile'] {
+        --tone: var(--accent);
+      }
+      h1,
+      h2,
+      h3,
+      h4,
+      p {
+        margin: 0;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+        min-width: 0;
+      }
+      button {
+        border: 0;
+        cursor: pointer;
+        background: none;
+        padding: 0;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 7px;
+        white-space: nowrap;
+        border-radius: 9px;
+        transition:
+          background 0.15s,
+          box-shadow 0.15s,
+          transform 0.15s;
+      }
+      button:hover {
+        background: color-mix(in srgb, currentColor 6%, transparent);
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      svg {
+        display: block;
+        flex: none;
+      }
+      svg.i {
+        width: var(--s, 18px);
+        height: var(--s, 18px);
+      }
+      .flex,
+      .between,
+      .center {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      .center {
+        justify-content: center;
+      }
+      .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      .muted,
+      small {
+        color: var(--sub);
+      }
+      small {
+        font-size: 12px;
+      }
+      .ico {
+        width: 34px;
+        height: 34px;
+        flex: none;
+        color: var(--sub);
+      }
+      .primary {
+        background: var(--action);
+        color: white;
+        font-weight: 550;
+        padding: 10px 17px;
+      }
+      .primary:hover {
+        background: color-mix(in srgb, var(--action), black 12%);
+      }
+      .soft {
+        background: var(--tint);
+        color: var(--tone);
+      }
+      .accent {
+        color: var(--tone);
+      }
+      header {
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+        padding: 0 clamp(16px, 2.5vw, 48px);
+        height: 70px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        color: var(--gallery);
+      }
+      .logo {
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.45px;
+        white-space: nowrap;
+        gap: 9px;
+      }
+      .logomark {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        background: var(--action);
+        color: #fff;
+        border-radius: 10px;
+      }
+      .logo span {
+        font-size: 14px;
+        letter-spacing: 0;
+        font-weight: 550;
+        color: var(--sub);
+        border-left: 1px solid var(--line);
+        padding-left: 13px;
+        margin-left: 4px;
+      }
+      nav {
+        display: flex;
+        gap: clamp(1px, 0.6vw, 12px);
+      }
+      nav button {
+        padding: 10px clamp(9px, 1.05vw, 22px);
+        font-weight: 550;
+        color: var(--sub);
+      }
+      nav b {
+        font-size: 11px;
+        font-weight: 600;
+        opacity: 0.8;
+        font-variant-numeric: tabular-nums;
+      }
+      nav .on,
+      .selected {
+        background: var(--tint);
+        color: var(--tone);
+      }
+      nav .on b {
+        opacity: 1;
+      }
+      .tools {
+        gap: 4px;
+      }
+      .model {
+        padding: 9px 11px;
+        border: 1px solid var(--line);
+        font-size: 13px;
+        margin-left: 6px;
+      }
+      #stage {
+        margin: auto;
+        display: flex;
+        justify-content: center;
+        gap: clamp(22px, 2.6vw, 56px);
+        padding: 0 clamp(18px, 3vw, 60px) 28px;
+        max-width: 1810px;
+        height: calc(100dvh - 70px);
+        min-height: 680px;
+        max-height: 1050px;
+      }
+      .frame {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .web {
+        flex: 1;
+      }
+      .phone {
+        width: clamp(330px, min(26vw, 45vh), 410px);
+        flex: none;
+      }
+      .legend {
+        height: 58px;
+        flex: none;
+        color: var(--sub);
+        font-size: 13px;
+        font-weight: 550;
+        letter-spacing: 0.25px;
+      }
+      .legend .flex {
+        gap: 7px;
+      }
+      .legend button {
+        height: 30px;
+        width: 30px;
+      }
+      .screen {
+        border: 1px solid color-mix(in srgb, var(--sub) 14%, transparent);
+        box-shadow: var(--shadow);
+        border-radius: 18px;
+        background: var(--paper);
+        flex: 1;
+        display: flex;
+        min-height: 0;
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+        container-type: inline-size;
+      }
+      .phone .screen {
+        border: 6px solid #252831;
+        border-radius: 40px;
+        box-shadow:
+          0 16px 35px -12px #202c4545,
+          0 0 0 1px #131523,
+          0 0 0 3px #ffffff8a;
+      }
+      .mobileView .phone {
+        width: 390px;
+      }
+      .status {
+        position: absolute;
+        top: 0;
+        height: 37px;
+        left: 0;
+        right: 0;
+        padding: 0 21px;
+        font-size: 12px;
+        font-weight: 650;
+        z-index: 4;
+        pointer-events: none;
+        color: var(--ink);
+      }
+      .status:after {
+        content: '';
+        position: absolute;
+        top: 9px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 25%;
+        height: 21px;
+        border-radius: 25px;
+        background: #16181d;
+      }
+      .status .flex {
+        gap: 4px;
+      }
+      .main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+      .scroll {
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--sub) 25%, transparent) transparent;
+        flex: 1;
+        min-height: 0;
+      }
+      .phone .scroll {
+        scrollbar-width: none;
+      }
+      dialog {
+        padding: 0;
+        color: var(--ink);
+        width: min(454px, 94vw);
+        max-width: 94vw;
+        background: var(--popup);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        box-shadow: 0 24px 90px #1017293b;
+        max-height: 90dvh;
+      }
+      dialog::backdrop {
+        background: #101a2c5e;
+        backdrop-filter: blur(3px);
+      }
+      .modalhead {
+        padding: 18px 21px 12px;
+        position: sticky;
+        top: 0;
+        background: var(--popup);
+        z-index: 2;
+      }
+      .modalhead h3 {
+        font-size: 18px;
+      }
+      .modalbody {
+        padding: 4px 22px 22px;
+      }
+      .modalbody p,
+      .hint {
+        line-height: 1.7;
+        font-size: 13px;
+        color: var(--sub);
+        margin-bottom: 12px;
+      }
+      .modalbody .taskname {
+        font-size: 14px;
+      }
+      .modalbody .task {
+        gap: 8px;
+      }
+      .option {
+        width: 100%;
+        padding: 11px 12px;
+        justify-content: space-between;
+        margin-bottom: 3px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--sub);
+        margin: 0 0 13px;
+        flex: 1;
+        min-width: 0;
+      }
+      input,
+      textarea,
+      select {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 10px;
+        font-size: 14px;
+        color: var(--ink);
+        height: 43px;
+      }
+      textarea {
+        height: 65px;
+        resize: vertical;
+      }
+      .step input[type='checkbox'] {
+        height: 17px;
+        width: 17px;
+        accent-color: var(--accent);
+        flex: none;
+      }
+      .step input[type='text'] {
+        background: transparent;
+        border: 0;
+        height: 36px;
+        padding: 4px 0;
+        flex: 1;
+      }
+      .step input:checked + input {
+        color: var(--sub);
+        text-decoration: line-through;
+      }
+      .step {
+        border-bottom: 1px solid var(--line);
+      }
+      .modalfoot {
+        padding-top: 18px;
+      }
+      .warn {
+        color: #de5749;
+      }
+      .modalbody h4 {
+        margin: 19px 0 6px;
+      }
+      .schema {
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--bg);
+        margin: 9px 0;
+      }
+      .schema code {
+        display: block;
+        overflow-wrap: anywhere;
+        font-size: 12px;
+        color: var(--tone);
+        margin-bottom: 5px;
+      }
+      .schema p {
+        margin: 0;
+      }
+      .schema b {
+        font-size: 13px;
+      }
+      .pill {
+        font-size: 12px;
+        border-radius: 6px;
+        padding: 4px 9px;
+        display: inline-block;
+        margin-bottom: 10px;
+      }
+      .switch {
+        display: none;
+      }
+      .model .i {
+        width: 16px;
+      }
+      #toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: var(--paper);
+        background: var(--ink);
+        border-radius: 12px;
+        padding: 11px 18px;
+        z-index: 5;
+        box-shadow: var(--shadow);
+        font-size: 13px;
+      }
+      #toast:empty {
+        display: none;
+      }
+      .smallonly {
+        display: none;
+      }
+      @media (max-width: 1150px) {
+        header {
+          padding: 0 15px;
+        }
+        .logo span {
+          display: none;
+        }
+        .tools {
+          gap: 0;
+        }
+        nav button {
+          font-size: 13px;
+          padding: 9px;
+        }
+        .model {
+          margin-left: 3px;
+        }
+        .switch {
+          display: inline-flex;
+        }
+      }
+      @media (max-width: 930px) {
+        header {
+          display: grid;
+          grid-template-columns: 1fr auto;
+          grid-template-rows: 50px 42px;
+          height: 100px;
+          gap: 0;
+          padding: 0 14px 8px;
+        }
+        header nav {
+          grid-area: 2/1/3/3;
+          justify-content: space-between;
+        }
+        header nav button {
+          flex: 1;
+        }
+        #stage {
+          height: calc(100dvh - 100px);
+          min-height: 720px;
+          padding: 0 14px 16px;
+        }
+        .legend {
+          height: 42px;
+        }
+        .logo span {
+          display: block;
+        }
+        .model {
+          padding: 6px 9px;
+        }
+        header .logomark {
+          height: 28px;
+          width: 28px;
+        }
+      }
+      @media (max-width: 719px) {
+        .smallonly {
+          display: inline-flex;
+        }
+        header {
+          padding-inline: 9px;
+        }
+        header .logo {
+          font-size: 15px;
+          gap: 6px;
+        }
+        header .logo span {
+          display: none;
+        }
+        header nav {
+          gap: 2px;
+        }
+        header nav button {
+          font-size: clamp(11px, 3.15vw, 13px);
+          padding: 8px 0;
+          gap: 0;
+        }
+        header nav b {
+          display: none;
+        }
+        .model {
+          font-size: 12px;
+          gap: 4px;
+        }
+        .tools .ico {
+          width: 30px;
+        }
+        #stage {
+          min-height: 0;
+          padding: 0;
+          display: block;
+          max-height: none;
+        }
+        .phone,
+        .mobileView .phone {
+          width: 100%;
+          height: 100%;
+        }
+        .phone .screen {
+          border: 0;
+          box-shadow: none;
+          border-radius: 0;
+        }
+        .legend,
+        .status {
+          display: none;
+        }
+        .web {
+          min-width: 860px;
+          height: 100%;
+        }
+        #stage.webView {
+          overflow: auto;
+        }
+        #stage.webView .legend {
+          display: flex;
+          position: sticky;
+          left: 0;
+          width: 100vw;
+          padding: 0 14px;
+        }
+        .modalbody {
+          padding-inline: 16px;
+        }
+        .field input,
+        .field select {
+          font-size: 14px;
+          padding: 8px;
+        }
+      }
+
+      .main {
+        background: var(--board);
+        --px: clamp(16px, 2.65cqw, 36px);
+        --gap: clamp(10px, 1.9cqw, 22px);
+        --in: clamp(12px, 1.7cqw, 21px);
+        padding-inline: var(--px);
+      }
+      .phone .main {
+        --px: 16px;
+        --gap: 10px;
+        --in: 15px;
+      }
+      .heading {
+        padding: 24px 0 17px;
+        flex: none;
+      }
+      .heading .flex {
+        gap: 5px;
+      }
+      .heading h2,
+      .projectTitle {
+        font-size: 23px;
+        letter-spacing: -0.65px;
+        font-weight: 650;
+      }
+      .heading .ico {
+        color: var(--ink);
+      }
+      .heading .primary {
+        color: white;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        margin-left: 4px;
+        border-radius: 12px;
+      }
+      .heading .soft {
+        color: var(--tone);
+      }
+      .subtitle {
+        font-size: 12px;
+        color: var(--sub);
+        margin-top: 3px;
+      }
+      .sep {
+        margin: 0 8px;
+      }
+      .phone .heading {
+        padding: 45px 0 13px;
+      }
+      .phone .heading h2,
+      .phone .projectTitle {
+        font-size: 20px;
+      }
+      .phone .heading .flex {
+        gap: 2px;
+      }
+      .phone .heading .primary {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+      }
+      .phone .subtitle {
+        font-size: 11px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--gap);
+        margin-inline: calc(-1 * var(--px));
+        padding: 0 var(--px) 20px;
+        align-items: stretch;
+      }
+      .web .grid.openOnly {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .lane {
+        position: relative;
+        border-radius: 13px;
+        min-width: 0;
+      }
+      .laneHead {
+        font-size: 14px;
+        font-weight: 600;
+        height: 44px;
+        padding: 0 2px;
+        position: sticky;
+        top: 0;
+        background: var(--board);
+        z-index: 1;
+      }
+      .laneHead .flex {
+        gap: 8px;
+      }
+      .dot,
+      .spots i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        display: inline-block;
+        flex: none;
+        background: var(--dot);
+      }
+      .laneHead small {
+        font-weight: 500;
+        padding: 1px 6px;
+        border-radius: 7px;
+        background: var(--shade);
+        font-size: 11px;
+        color: var(--sub);
+      }
+      .laneHead .ico {
+        height: 27px;
+        width: 27px;
+      }
+      .laneHead .ico:hover {
+        background: var(--shade);
+      }
+      .over {
+        background: var(--tint);
+        box-shadow: inset 0 0 0 2px var(--tone);
+      }
+      .card {
+        background: var(--paper);
+        box-shadow: var(--card-shadow);
+        border-radius: var(--radius);
+        margin-bottom: 14px;
+        min-width: 0;
+        overflow: hidden;
+        cursor: grab;
+        transition: box-shadow 0.18s;
+      }
+      .card:hover {
+        box-shadow:
+          0 6px 18px #5d493016,
+          0 1px 3px #45321c0d;
+      }
+      .inside {
+        padding: var(--in);
+      }
+      .picture {
+        width: 100%;
+        display: block;
+        flex: none;
+      }
+      .cover {
+        display: block;
+        border-radius: 0;
+        width: 100%;
+        overflow: hidden;
+      }
+      .cover svg {
+        aspect-ratio: 2.25;
+        height: auto;
+        max-height: 200px;
+      }
+      .phone .cover svg {
+        aspect-ratio: 2.5;
+      }
+      .tag {
+        color: color-mix(in srgb, var(--pc) 85%, var(--ink));
+        background: color-mix(in srgb, var(--pc) var(--mix), var(--paper));
+        border-radius: 7px;
+        padding: 4px 8px;
+        display: inline-flex;
+        gap: 5px;
+        align-items: center;
+        font-size: 11.5px;
+        white-space: nowrap;
+        font-weight: 500;
+      }
+      .dark .tag {
+        color: color-mix(in srgb, var(--pc), white 50%);
+      }
+      .tag .i {
+        width: 14px;
+        height: 14px;
+      }
+      .line {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin: 11px 0 14px;
+      }
+      .tick {
+        margin-top: 3px;
+        border: 1.5px solid color-mix(in srgb, var(--sub) 55%, var(--paper));
+        width: 17px;
+        height: 17px;
+        border-radius: 6px;
+        color: transparent;
+        flex: none;
+        position: relative;
+      }
+      .tick:before {
+        content: '';
+        position: absolute;
+        inset: -5px;
+      }
+      .tick:hover {
+        color: var(--tone);
+        border-color: var(--tone);
+      }
+      .tick.ticked {
+        color: white;
+        background: #39977c;
+        border-color: #39977c;
+      }
+      .name {
+        flex: 1;
+        text-align: left;
+        display: block;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.5;
+        font-size: 15.5px;
+        font-weight: 510;
+      }
+      .name:hover {
+        background: none;
+        color: var(--tone);
+      }
+      .done .name,
+      .cross > span:last-child {
+        text-decoration: line-through;
+        color: var(--sub);
+      }
+      .card .ico {
+        width: 26px;
+        height: 26px;
+        color: color-mix(in srgb, var(--sub) 64%, var(--paper));
+      }
+      .card .go,
+      .go {
+        color: var(--sub);
+      }
+      .star,
+      .card .star {
+        color: #eaa12e;
+      }
+      .star .i * {
+        fill: currentColor;
+      }
+      .track {
+        height: 5px;
+        border-radius: 6px;
+        background: var(--line);
+        overflow: hidden;
+        margin-bottom: 9px;
+      }
+      .track i {
+        display: block;
+        height: 100%;
+        border-radius: 6px;
+        background: var(--pc);
+      }
+      .foot {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .number,
+      .state {
+        font-size: 12px;
+        color: var(--sub);
+        height: 25px;
+        gap: 5px;
+        font-variant-numeric: tabular-nums;
+      }
+      .state .dot {
+        height: 7px;
+        width: 7px;
+      }
+      .placeholder,
+      .more {
+        min-height: 40px;
+        width: 100%;
+        color: var(--sub);
+        font-size: 12px;
+        font-weight: 500;
+        border: 1px dashed var(--shade);
+      }
+      .subtasks {
+        padding: 0 0 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .subtasks button {
+        white-space: normal;
+        padding: 4px 1px;
+        text-align: left;
+        justify-content: flex-start;
+        font-size: 13px;
+        gap: 9px;
+      }
+      .subtasks span:first-child {
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+        border: 1px solid var(--sub);
+        flex: none;
+        display: grid;
+        place-items: center;
+      }
+      .subtasks span:last-child {
+        overflow-wrap: anywhere;
+      }
+      .subtasks .cross span:first-child {
+        color: #fff;
+        background: #42977b;
+        border-color: #42977b;
+      }
+      .laneswitch {
+        display: flex;
+        gap: 4px;
+        background: var(--shade);
+        padding: 4px;
+        border-radius: 12px;
+        margin: 0 0 13px;
+      }
+      .laneswitch button {
+        height: 34px;
+        color: var(--sub);
+        font-size: 12px;
+        flex: 1;
+        gap: 5px;
+      }
+      .laneswitch small {
+        font-size: 11px;
+      }
+      .laneswitch .active {
+        background: var(--paper);
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: var(--card-shadow);
+      }
+      .phone .grid {
+        display: block;
+      }
+      .phone .card {
+        margin-bottom: 12px;
+      }
+      .phone .card .ico {
+        width: 30px;
+        height: 28px;
+      }
+      .banner {
+        position: relative;
+        isolation: isolate;
+        height: clamp(152px, 21cqw, 255px);
+        overflow: hidden;
+        border-radius: 18px;
+        background: var(--wash);
+        color: #302c26;
+        margin-bottom: 12px;
+        flex: none;
+      }
+      .banner .picture {
+        position: absolute;
+        width: 55%;
+        height: 100%;
+        inset: 0 0 0 auto;
+        z-index: -2;
+        object-fit: cover;
+      }
+      .banner:after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: linear-gradient(90deg, var(--wash) 45%, transparent 66%);
+      }
+      .bannerText {
+        height: 100%;
+        padding: 15px 4%;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 5px;
+        font-size: 12px;
+      }
+      .bannerText strong {
+        font-size: 34px;
+        line-height: 1.14;
+        font-weight: 650;
+      }
+      .bannerText small {
+        color: inherit;
+      }
+      .banner .track {
+        width: 24%;
+        height: 6px;
+        background: #4729021c;
+        margin: 5px 0;
+      }
+      .phone .banner {
+        height: 127px;
+      }
+      .phone .banner .picture {
+        width: 78%;
+      }
+      .phone .banner:after {
+        background: linear-gradient(90deg, var(--wash) 23%, transparent 61%);
+      }
+      .phone .bannerText {
+        font-size: 11px;
+      }
+      .phone .bannerText strong {
+        font-size: 26px;
+      }
+      .detail .card {
+        padding: var(--in);
+      }
+      .detail .card .line {
+        margin: 0 0 10px;
+        gap: 8px;
+      }
+      .detail .card .line .ico {
+        margin-top: -2px;
+      }
+      .detail .track {
+        background: #6f89841f;
+      }
+      .searchlist .line {
+        margin: 0;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .searchlist .name {
+        font-size: 14px;
+      }
+      .searchlist .tag {
+        margin-left: auto;
+      }
+      .mutedbox {
+        padding: 28px;
+        text-align: center;
+        color: var(--sub);
+      }
+      .modalbody .primary {
+        min-width: 90px;
+      }
+      .gallery {
+        display: flex;
+        gap: 6px;
+        margin: 5px 0 14px;
+      }
+      .gallery button {
+        flex: 1;
+        overflow: hidden;
+        height: 44px;
+        background: var(--bg);
+        border-radius: 7px;
+      }
+      .gallery svg.picture {
+        height: 100%;
+      }
+      .gallery .chosen {
+        outline: 2px solid var(--tone);
+        outline-offset: 1px;
+      }
+      .prime {
+        font-weight: 600;
+        display: block;
+        margin-top: 8px;
+      }
+      .related {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--tone);
+        font-size: 13px;
+        text-decoration: none;
+        margin-top: 14px;
+      }
+      @media (max-width: 1150px) and (min-width: 720px) {
+        .legend button {
+          display: none;
+        }
+        .legend {
+          height: 42px;
+        }
+      }
+      @media (max-width: 719px) {
+        .phone .heading {
+          padding: 16px 0 12px;
+        }
+        .phone .heading .flex {
+          gap: 0;
+        }
+        .phone .heading h2,
+        .phone .projectTitle {
+          font-size: 19px;
+        }
+        .phone .main {
+          --px: 14px;
+        }
+        .phone .card .name {
+          font-size: 15px;
+        }
+        .phone .card .ico {
+          height: 30px;
+          width: 30px;
+        }
+        .phone .laneswitch small {
+          font-size: 10px;
+        }
+      }
+      nav {
+        gap: 4px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        padding: 3px;
+        border-radius: 13px;
+      }
+      nav button {
+        font-size: 13px;
+        padding: 8px 15px;
+      }
+      nav .on {
+        background: var(--paper);
+        box-shadow: 0 2px 6px #15283912;
+        color: var(--tone);
+      }
+
+      .heading .trail {
+        gap: 13px;
+      }
+      .back {
+        font-size: 14px;
+        padding: 6px 4px;
+        color: var(--sub);
+      }
+      .trail > i {
+        height: 16px;
+        width: 1px;
+        background: var(--shade);
+      }
+      .projectTitle {
+        padding: 3px 1px;
+      }
+      .projectTitle .i {
+        color: var(--sub);
+      }
+      .projects {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        flex: none;
+        padding-bottom: 11px;
+      }
+      .projects button {
+        color: var(--ink);
+        padding: 8px 13px;
+        border-radius: 30px;
+        background: var(--paper);
+        font-size: 13px;
+        gap: 8px;
+        box-shadow: var(--card-shadow);
+      }
+      .projects .i:first-child {
+        color: var(--pc);
+      }
+      .projects .i:last-child {
+        color: var(--sub);
+        opacity: 0.7;
+      }
+      .projects button:hover,
+      .tag:hover {
+        background: color-mix(in srgb, var(--pc) 16%, var(--paper));
+      }
+      .tag .i:last-child {
+        width: 12px;
+        height: 12px;
+        opacity: 0.8;
+      }
+      .tag {
+        padding-right: 5px;
+      }
+      .phone .projects {
+        display: grid;
+        gap: 5px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin: 1px 0 3px;
+      }
+      .phone .projects button {
+        padding: 8px 0;
+        font-size: 11.5px;
+        gap: 4px;
+      }
+      .phone .projects .i:last-child {
+        display: none;
+      }
+      .phone .projects .i:first-child {
+        height: 14px;
+        width: 14px;
+      }
+      .phone .heading .trail {
+        gap: 7px;
+      }
+      .phone .trail .back {
+        color: var(--ink);
+        padding: 6px 2px;
+      }
+      .projectOption {
+        gap: 13px;
+        text-align: left;
+      }
+      .projectOption .picture {
+        width: 75px;
+        height: 44px;
+        border-radius: 9px;
+      }
+      .projectOption small {
+        display: block;
+        font-size: 11px;
+        margin-top: 4px;
+      }
+      .phone .subtasks button {
+        min-height: 34px;
+      }
+      .phone .number {
+        min-height: 30px;
+      }
+      .card .number {
+        padding: 2px 3px;
+      }
+      .detail .laneHead {
+        height: 43px;
+      }
+      .dark .banner {
+        filter: brightness(0.88);
+      }
+      @container (max-width:800px) {
+        .web .card .name {
+          font-size: 14px;
+        }
+        .web .projects button {
+          gap: 6px;
+          padding-inline: 10px;
+        }
+        .web .foot {
+          gap: 7px;
+        }
+      }
+      @container (max-width:340px) {
+        .phone .projects button {
+          font-size: 11px;
+          gap: 3px;
+        }
+        .phone .projects .i:first-child {
+          height: 12px;
+          width: 12px;
+        }
+      }
+      @media (max-width: 930px) {
+        header {
+          display: flex;
+          height: 58px;
+          padding: 0 13px;
+          gap: 8px;
+        }
+        nav {
+          flex: 0 0 auto;
+        }
+        #stage {
+          height: calc(100dvh - 58px);
+        }
+        .logo span {
+          display: none;
+        }
+      }
+      @media (max-width: 719px) {
+        header {
+          gap: 4px;
+          padding-inline: 10px;
+        }
+        header nav button {
+          font-size: 12px;
+          gap: 4px;
+          padding: 6px 10px;
+        }
+        header nav .i {
+          height: 14px;
+          width: 14px;
+        }
+        header .logo {
+          font-size: 14px;
+        }
+        header .logomark {
+          height: 25px;
+          width: 25px;
+          border-radius: 8px;
+        }
+        .model {
+          padding: 6px 8px;
+        }
+      }
+      @media (max-width: 465px) {
+        header .logo {
+          font-size: 0;
+          gap: 0;
+        }
+        header nav button {
+          padding: 6px 7px;
+        }
+        .model {
+          border: none;
+          padding-inline: 4px;
+          font-size: 11px;
+        }
+        .tools .ico {
+          width: 28px;
+        }
+      }
+      @media (max-width: 350px) {
+        header nav .i {
+          display: none;
+        }
+        .phone .projects button {
+          font-size: 11px;
+        }
+        .phone .heading .trail {
+          gap: 4px;
+        }
+      }
+
+      .heading .pageTitle {
+        gap: 12px;
+      }
+      .soloLink {
+        background: var(--tint);
+        color: var(--tone);
+        padding: 6px 10px;
+        border-radius: 20px;
+        font-size: 13px;
+        gap: 5px;
+        font-weight: 550;
+      }
+      .soloLink:hover {
+        background: color-mix(in srgb, var(--accent) 16%, var(--paper));
+      }
+      .soloLink b {
+        font-size: 12px;
+      }
+      .phone .heading .pageTitle {
+        gap: 8px;
+      }
+      .phone .soloLink {
+        font-size: 11.5px;
+        gap: 3px;
+        padding: 5px 7px;
+      }
+      .soloCard .inside {
+        padding-block: 13px;
+      }
+      .soloCard .line {
+        margin: 0 0 10px;
+        gap: 8px;
+      }
+      .soloCard .line .ico {
+        margin-top: -2px;
+      }
+      .soloCard .foot {
+        gap: 8px;
+      }
+      .assign {
+        font-size: 12px;
+        color: var(--sub);
+        padding: 4px 5px;
+        gap: 5px;
+      }
+      .assign:hover {
+        color: var(--tone);
+      }
+      .assignmentOption {
+        margin-top: 10px;
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+      }
+      .priority {
+        color: #d99228;
+        align-self: flex-start;
+        height: 23px;
+        width: 19px;
+        flex: none;
+      }
+      .priority.level2 {
+        color: #da6848;
+      }
+      .priority .i path {
+        fill: currentColor;
+      }
+      .deadline {
+        font-size: 11px;
+        color: var(--sub);
+        margin: 0 0 8px;
+      }
+      .modalbody .field input[type='date'] {
+        min-width: 0;
+        width: 100%;
+      }
+      .modalbody p {
+        overflow-wrap: anywhere;
+      }
+      @container (max-width:840px) {
+        .web .soloCard .foot {
+          gap: 3px;
+        }
+        .web .soloCard .assign {
+          gap: 3px;
+          font-size: 11px;
+          padding-inline: 2px;
+        }
+        .web .soloCard .number {
+          font-size: 11px;
+        }
+      }
+      @container (max-width:350px) {
+        .phone .soloLink .i {
+          display: none;
+        }
+        .phone .heading .pageTitle {
+          gap: 4px;
+        }
+        .phone .soloLink {
+          font-size: 11px;
+          padding: 5px;
+        }
+        .phone .pageTitle h2 {
+          font-size: 18px;
+        }
+        .phone .heading {
+          gap: 4px;
+        }
+      }
+
+      .projectBar,
+      .projectButtons,
+      .bannerTools,
+      .pmHead,
+      .pmFooter,
+      .rowBody,
+      .rowLink,
+      .rowTitle,
+      .picker,
+      .previewLabel {
+        display: flex;
+        align-items: center;
+      }
+      .projectBar {
+        gap: 12px;
+        min-width: 0;
+        flex: none;
+        padding-bottom: 8px;
+      }
+      .projectCount {
+        font-size: 13px;
+        font-weight: 600;
+        display: none;
+      }
+      .projectCount small,
+      .pmHead small {
+        margin-left: 4px;
+        font-weight: 500;
+      }
+      .projectButtons {
+        gap: 8px;
+        flex: none;
+        margin-left: auto;
+      }
+      .createBtn,
+      .manageBtn {
+        height: 34px;
+        gap: 5px;
+        padding: 0 8px;
+        font-weight: 550;
+        font-size: 13px;
+      }
+      .createBtn {
+        color: var(--tone);
+        background: var(--tint);
+      }
+      .createBtn:hover {
+        background: color-mix(in srgb, var(--accent) 16%, var(--paper));
+      }
+      .manageBtn {
+        color: var(--sub);
+      }
+      .projects {
+        overflow-x: auto;
+        scrollbar-width: thin;
+        min-width: 0;
+        flex: 0 1 auto;
+        padding: 3px 1px;
+      }
+      .projects button {
+        flex: none;
+        max-width: min(225px, 100%);
+      }
+      .projects button span,
+      .tag span,
+      .projectTitle span,
+      .rowTitle strong,
+      .projectOption strong {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .projects button span {
+        display: block;
+      }
+      .tag,
+      .projectTitle,
+      .heading .trail {
+        min-width: 0;
+        max-width: 100%;
+      }
+      .projectTitle {
+        flex: 0 1 auto;
+      }
+      .back {
+        flex: none;
+      }
+      .projectOption strong {
+        display: block;
+        color: var(--ink);
+        font-weight: 550;
+      }
+      .phone .projectBar {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        row-gap: 5px;
+        padding-bottom: 10px;
+      }
+      .phone .projectCount {
+        display: block;
+      }
+      .phone .projects {
+        display: flex;
+        grid-column: 1/-1;
+        grid-row: 2;
+        gap: 5px;
+        scrollbar-width: none;
+        margin: 0;
+      }
+      .phone .projectButtons {
+        gap: 3px;
+      }
+      .phone .projectButtons button {
+        font-size: 12px;
+        height: 28px;
+        padding: 0 6px;
+      }
+      .phone .projects button {
+        flex: 1 0 auto;
+        padding: 7px 5px;
+        font-size: 11.5px;
+        max-width: 165px;
+      }
+      .phone .home .heading {
+        padding-bottom: 9px;
+      }
+      .bannerTools {
+        position: absolute;
+        top: 13px;
+        right: 14px;
+        gap: 3px;
+        background: color-mix(in srgb, var(--popup) 94%, transparent);
+        box-shadow: 0 2px 8px #2a1b1614;
+        border-radius: 12px;
+        padding: 3px;
+        backdrop-filter: blur(8px);
+      }
+      .bannerTools .ico {
+        color: var(--ink);
+      }
+      .bannerTools .deleteProject:hover,
+      .deleteProject:hover {
+        color: #cf4d38;
+        background: #d8553512;
+      }
+      .phone .bannerTools {
+        right: 8px;
+        top: 8px;
+        border-radius: 10px;
+        padding: 2px;
+      }
+      .phone .bannerTools .ico {
+        height: 29px;
+        width: 29px;
+      }
+      .plainArt {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        padding-right: 10%;
+        background:
+          radial-gradient(circle at 75% 50%, var(--wash), transparent 50%),
+          linear-gradient(100deg, var(--wash), var(--pc));
+        z-index: -2;
+        color: var(--pc);
+      }
+      .plainArt .i {
+        opacity: 0.58;
+      }
+      .plainThumb {
+        width: 68px;
+        height: 45px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        background: var(--wash);
+        color: var(--pc);
+        border-radius: 10px;
+      }
+      .projectLayer {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        padding: 20px;
+        display: grid;
+        place-items: center;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        background: #1018284a;
+        backdrop-filter: blur(3px);
+      }
+      .projectSheet,
+      .confirmDelete {
+        background: var(--popup);
+        border-radius: 20px;
+        box-shadow:
+          0 12px 60px #10182822,
+          0 3px 7px #1018280d;
+        overflow: hidden;
+        width: min(100%, 470px);
+        max-height: 100%;
+        display: flex;
+        flex-direction: column;
+        --margin: 22px;
+      }
+      .pmHead {
+        padding: 18px var(--margin) 12px;
+        gap: 10px;
+        flex: none;
+      }
+      .pmHead h3 {
+        font-size: 18px;
+        font-weight: 650;
+        letter-spacing: -0.4px;
+        margin: 0;
+      }
+      .pmHead .createBtn {
+        margin-left: auto;
+      }
+      .pmHead .ico {
+        margin-right: -6px;
+      }
+      .projectRows,
+      .formBody {
+        padding: 0 var(--margin) 14px;
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+      }
+      .projectRow + .projectRow {
+        border-top: 1px solid var(--line);
+      }
+      .rowBody {
+        gap: 5px;
+        padding: 14px 0;
+      }
+      .rowLink {
+        flex: 1;
+        text-align: left;
+        gap: 14px;
+        justify-content: flex-start;
+      }
+      .rowLink:hover {
+        background: none;
+      }
+      .rowLink:hover strong {
+        color: var(--pc);
+      }
+      .rowLink .picture,
+      .rowLink .plainThumb {
+        width: 95px;
+        height: 63px;
+        border-radius: 11px;
+      }
+      .rowTitle {
+        gap: 6px;
+        font-size: 15px;
+      }
+      .rowTitle strong {
+        font-weight: 580;
+      }
+      .rowTitle .i {
+        color: var(--pc);
+      }
+      .rowLink small {
+        display: block;
+        margin: 3px 0 7px;
+      }
+      .rowLink .track {
+        margin: 0;
+        width: min(100%, 164px);
+        height: 4px;
+      }
+      .pmEmpty {
+        display: grid;
+        justify-items: center;
+        gap: 9px;
+        padding: 52px 0;
+        color: var(--sub);
+      }
+      .pmEmpty strong {
+        color: var(--ink);
+      }
+      .projectForm {
+        width: min(100%, 430px);
+      }
+      .draftPreview {
+        height: 106px;
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        background: var(--wash);
+        margin: 3px 0 15px;
+      }
+      .draftPreview .picture {
+        position: absolute;
+        right: 0;
+        top: 0;
+        height: 100%;
+        width: 62%;
+        z-index: -1;
+      }
+      .draftPreview:after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, var(--wash) 38%, transparent 69%);
+        z-index: -1;
+      }
+      .draftPreview .plainArt .i {
+        width: 70px;
+        height: 70px;
+      }
+      .previewLabel {
+        color: #312d28;
+        padding-left: 16px;
+        gap: 7px;
+        max-width: 52%;
+      }
+      .previewLabel b {
+        font-size: 17px;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+      }
+      .previewLabel .i {
+        color: var(--pc);
+      }
+      .projectName,
+      .pmGroup {
+        display: block;
+        font-weight: 550;
+        font-size: 13px;
+      }
+      .projectName input {
+        font-size: 14px;
+        font-weight: 400;
+        margin-top: 6px;
+      }
+      .projectName input:focus-visible {
+        outline: 1.5px solid var(--pick);
+        outline-offset: -2px;
+      }
+      .nameError {
+        font-size: 12px;
+        color: #cc5239;
+        margin-top: 5px;
+      }
+      .nameError:empty {
+        display: none;
+      }
+      .pmGroup {
+        margin-top: 15px;
+      }
+      .picker {
+        display: grid;
+        gap: 7px;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        margin: 8px 1px 2px;
+      }
+      .pick {
+        aspect-ratio: 1;
+        background: var(--bg);
+        border-radius: 10px;
+        color: var(--sub);
+        position: relative;
+      }
+      .glyphs .selectedPick {
+        background: color-mix(in srgb, var(--pick) 12%, var(--paper));
+        color: var(--pick);
+        box-shadow: inset 0 0 0 1.5px var(--pick);
+      }
+      .dark .glyphs .selectedPick {
+        color: var(--ink);
+      }
+      .palette .pick {
+        background: none;
+      }
+      .palette .pick span {
+        width: 78%;
+        height: 78%;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--swatch);
+        color: white;
+      }
+      .palette .pick:not(.selectedPick) .i {
+        visibility: hidden;
+      }
+      .palette .selectedPick span {
+        outline: 1.5px solid var(--swatch);
+        outline-offset: 2px;
+      }
+      .coverPicker {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 9px;
+      }
+      .coverPicker .pick {
+        aspect-ratio: 1.38;
+        overflow: hidden;
+      }
+      .coverPicker .picture {
+        height: 100%;
+        width: 100%;
+        position: absolute;
+        inset: 0;
+      }
+      .coverPicker .selectedPick {
+        outline: 2px solid var(--pick);
+        outline-offset: 2px;
+      }
+      .pmFooter {
+        justify-content: flex-end;
+        gap: 12px;
+        flex: none;
+        padding: 8px var(--margin) 19px;
+      }
+      .pmFooter button,
+      .confirmDelete button {
+        height: 39px;
+        padding: 0 18px;
+      }
+      .cancelBtn {
+        color: var(--sub);
+        font-size: 14px;
+      }
+      .dangerBtn {
+        background: #c94b34;
+        color: white;
+      }
+      .dangerBtn:hover {
+        background: #af3927;
+      }
+      .deleteLayer {
+        align-items: start;
+        justify-items: end;
+        padding-top: 113px;
+        padding-right: calc(var(--px, 22px) + 12px);
+        backdrop-filter: none;
+        background: #26160833;
+      }
+      .confirmDelete {
+        max-width: 335px;
+        padding: 17px 18px;
+        border-radius: 15px;
+        overflow: auto;
+        gap: 8px;
+      }
+      .confirmDelete strong {
+        overflow-wrap: anywhere;
+      }
+      .confirmDelete p {
+        font-size: 13px;
+        line-height: 1.7;
+        color: var(--sub);
+        margin: 0;
+        white-space: normal;
+      }
+      .confirmDelete .flex {
+        justify-content: flex-end;
+      }
+      .projectRow .confirmDelete {
+        max-width: none;
+        box-shadow: none;
+        background: var(--bg);
+        margin-bottom: 13px;
+      }
+      .phone .projectLayer {
+        padding: 40px 11px 16px;
+      }
+      .phone .deleteLayer {
+        padding: 90px 15px 20px;
+      }
+      .phone .projectSheet {
+        --margin: 15px;
+        border-radius: 17px;
+      }
+      .phone .pmHead {
+        padding-top: 12px;
+        padding-bottom: 8px;
+        gap: 4px;
+      }
+      .phone .pmHead h3 {
+        font-size: 16px;
+      }
+      .phone .pmHead .createBtn {
+        font-size: 12px;
+        height: 30px;
+        padding: 0 6px;
+      }
+      .phone .rowBody {
+        gap: 0;
+        padding: 13px 0;
+      }
+      .phone .rowLink {
+        gap: 10px;
+      }
+      .phone .rowLink .picture,
+      .phone .rowLink .plainThumb {
+        width: 68px;
+        height: 52px;
+        border-radius: 9px;
+      }
+      .phone .rowTitle {
+        font-size: 14px;
+        gap: 4px;
+      }
+      .phone .rowLink small {
+        font-size: 11px;
+      }
+      .phone .rowLink .track {
+        width: 84%;
+      }
+      .phone .draftPreview {
+        height: 90px;
+        margin-bottom: 12px;
+      }
+      .phone .previewLabel {
+        padding-left: 10px;
+        gap: 4px;
+      }
+      .phone .previewLabel b {
+        font-size: 14px;
+      }
+      .phone .pmGroup {
+        margin-top: 11px;
+      }
+      .phone .picker {
+        gap: 5px;
+      }
+      .phone .coverPicker {
+        gap: 8px;
+      }
+      .phone .pmFooter {
+        padding: 4px 15px 14px;
+      }
+      .phone .pmFooter .primary {
+        flex: 1;
+      }
+      .phone .projectRow .confirmDelete {
+        padding: 12px;
+      }
+      .phone .confirmDelete .flex {
+        gap: 5px;
+      }
+      @container (max-width:810px) {
+        .web .projects button {
+          padding-inline: 9px;
+          gap: 5px;
+        }
+        .web .projects {
+          gap: 6px;
+        }
+        .web .projectButtons {
+          gap: 2px;
+        }
+        .web .projectButtons button {
+          padding: 0 5px;
+          font-size: 12px;
+        }
+      }
+      @container (max-width:340px) {
+        .phone .rowBody .ico {
+          width: 30px;
+        }
+        .phone .projectSheet {
+          --margin: 12px;
+        }
+        .phone .projects button {
+          font-size: 11px;
+          padding-inline: 4px;
+        }
+        .phone .projectRow .sep {
+          margin-inline: 3px;
+        }
+      }
+      @media (max-width: 719px) {
+        .phone .projectLayer {
+          padding: 12px;
+        }
+        .phone .deleteLayer {
+          padding-top: 90px;
+        }
+        .phone .projectName input {
+          font-size: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header></header>
+    <div id="stage"></div>
+    <dialog aria-labelledby="title"></dialog>
+    <div id="toast" role="status"></div>
+    <script>
+      /* Lucide icons
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2023 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2025.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The MIT License (MIT) (for portions derived from Feather)
+
+Copyright (c) 2013-2023 Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+*/
+      const icons = {
+        pencil:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"/>',
+        'settings-2':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M14 17H5M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></g>',
+        'folder-kanban':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2m4-10v4m4-4v2m4-2v6"/>',
+        plane:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8L4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1l3 2l2 3l1-1v-3l3-2l3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2"/>',
+        house:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g>',
+        palette:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 22a1 1 0 0 1 0-20a10 9 0 0 1 10 9a5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></g>',
+        camera:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></g>',
+        'mountain-snow':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m8 3l4 8l5-5l5 15H2z"/><path d="M4.14 15.08q3.93-2.355 7.86.42c2.74 1.94 5.49 2 8.23.19"/></g>',
+        folder:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+        heart:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676a.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>',
+        'list-filter':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 5h20M6 12h12m-9 7h6"/>',
+        'folder-plus':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m-3-3h6m5 7a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+        'clock-3':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 6v6h4"/><circle cx="12" cy="12" r="10"/></g>',
+        flag: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
+        'folder-minus':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m5 7a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+        'rotate-ccw':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></g>',
+        sun: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></g>',
+        star: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/>',
+        'calendar-days':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M8 2v4m8-4v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></g>',
+        'list-checks':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 5h8m-8 7h8m-8 7h8M3 17l2 2l4-4M3 7l2 2l4-4"/>',
+        search:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="m21 21l-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g>',
+        'sliders-horizontal':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 5H3m9 14H3M14 3v4m2 10v4m5-9h-9m9 7h-5m5-14h-7m-6 5v4m0-2H3"/>',
+        plus: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 12h14m-7-7v14"/>',
+        'chevron-down':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m6 9l6 6l6-6"/>',
+        'chevron-right':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m9 18l6-6l-6-6"/>',
+        check:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 6L9 17l-5-5"/>',
+        'arrow-right-left':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m16 3l4 4l-4 4m4-4H4m4 14l-4-4l4-4m-4 4h16"/>',
+        'circle-check':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="m9 12l2 2l4-4"/></g>',
+        x: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 6L6 18M6 6l12 12"/>',
+        'trash-2':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 11v6m4-6v6m5-11v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+        'undo-2':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></g>',
+        signal:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2 20h.01M7 20v-4m5 4v-8m5 8V8m5-4v16"/>',
+        wifi: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0m-10.5 3.57a5 5 0 0 1 7 0"/>',
+        'battery-full':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M10 10v4m4-4v4m8 0v-4M6 10v4"/><rect width="16" height="12" x="2" y="6" rx="2"/></g>',
+        smartphone:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g>',
+        monitor:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8m-4-4v4"/></g>',
+        'maximize-2':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 3h6v6m0-6l-7 7M3 21l7-7m-1 7H3v-6"/>',
+        'columns-2':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></g>',
+        moon: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+        database:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g>',
+        'tent-tree':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><circle cx="4" cy="4" r="2"/><path d="m14 5l3-3l3 3m-6 5l3-3l3 3m-3 4V2m0 12H7l-5 8h20Zm-9 0v8m1-8l5 8"/></g>',
+        'book-open':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 7v14m-9-3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4a4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3a3 3 0 0 0-3-3z"/>',
+        'heart-pulse':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676a.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/><path d="M3.22 13H9.5l.5-1l2 4.5l2-7l1.5 3.5h5.27"/></g>',
+        circle:
+          '<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>',
+        'image-off':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="m2 2l20 20M10.41 10.41a2 2 0 1 1-2.83-2.83m5.92 5.92L6 21m12-9l3 3"/><path d="M3.59 3.59A2 2 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59M21 15V5a2 2 0 0 0-2-2H9"/></g>',
+        'arrow-left':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m12 19l-7-7l7-7m7 7H5"/>',
+        'arrow-up-right':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 7h10v10M7 17L17 7"/>',
+        'panels-top-left':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 21V9"/></g>',
+      };
+      const $ = (s) => document.querySelector(s),
+        $$ = (s) => [...document.querySelectorAll(s)];
+      const icon = (n, s = 18) =>
+        `<svg aria-hidden="true" viewBox="0 0 24 24" class="i" style="--s:${s}px">${icons[n]}</svg>`;
+      const esc = (x) =>
+        String(x ?? '').replace(
+          /[&<>"']/g,
+          (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+        );
+      const btn = (action, label, html, cls = '') =>
+        `<button type="button" data-a="${esc(action)}" class="${cls}" aria-label="${esc(label)}" title="${esc(label)}">${html}</button>`;
+      const ib = (a, l, n, s = 18, cls = '') => btn(a, l, icon(n, s), 'ico ' + cls);
+      const logo = `<div class="logo flex"><div class="logomark"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 18L10 5Q11 3 12 5L15 10M8 14L12 18L21 7" stroke="white" stroke-width="2.7" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg></div>AIO Life</div>`;
+
+      const dialog = $('dialog');
+      function modal(title, body) {
+        dialog.dataset.platform = mobile || view === 'mobile' ? 'mobile' : 'web';
+        dialog.innerHTML = `<div class="modalhead between"><h3 id="title">${title}</h3>${ib('close', '关闭', 'x')}</div><div class="modalbody">${body}</div>`;
+        if (!dialog.open) dialog.showModal();
+        dialog.scrollTop = 0;
+      }
+      const options = (values, sel) =>
+        values
+          .map(
+            ([k, n]) =>
+              `<option value="${esc(k)}" ${String(k) === String(sel) ? 'selected' : ''}>${esc(n)}</option>`,
+          )
+          .join('');
+      const opts = (arr, sel) =>
+        options(
+          arr.map((x, i) => [i, x]),
+          sel,
+        );
+      const field = (name, title, html) =>
+        `<label class="field">${title}<select name="${name}">${html}</select></label>`;
+      let stepSeq = 0;
+      const stepId = () => 's' + ++stepSeq;
+      const step = (s = {}) =>
+        `<div class="step flex" data-id="${s.id || stepId()}"><input aria-label="完成步骤" type="checkbox" ${s.on ? 'checked' : ''}><input type="text" aria-label="步骤内容" placeholder="输入步骤" maxlength="100" value="${esc(s.text)}">${ib('remove', '删除步骤', 'x', 15)}</div>`;
+      const phoneStatus = `<div class="status between"><span>9:41</span><div class="flex">${icon('signal', 14)}${icon('wifi', 14)}${icon('battery-full', 18)}</div></div>`;
+      function frame(m, both) {
+        const label = m ? '移动端' : '网页端',
+          key = m ? 'mobile' : 'web';
+        return `<section class="frame ${m ? 'phone' : 'web'}"><div class="between legend"><div class="flex">${icon(m ? 'smartphone' : 'monitor', 16)}${label}</div><div class="flex">${!both ? ib('view:' + (m ? 'web' : 'mobile'), m ? '查看网页端' : '查看移动端', m ? 'monitor' : 'smartphone', 16) : ''}${ib('view:' + (both ? key : 'both'), both ? '放大' + label : '并排查看', both ? 'maximize-2' : 'columns-2', 16)}</div></div><div class="screen">${m ? phoneStatus : ''}${board(m)}</div></section>`;
+      }
+      const defaultView = () => (innerWidth >= 1150 ? 'both' : innerWidth >= 720 ? 'web' : 'mobile');
+      let notice;
+      function toast(txt) {
+        clearTimeout(notice);
+        $('#toast').textContent = txt;
+        notice = setTimeout(() => ($('#toast').textContent = ''), 2000);
+      }
+      const originalProjects = [
+        { id: 'design', name: '产品改版', icon: 'panels-top-left', color: '#8162d4', cover: 0 },
+        { id: 'camping', name: '周末露营', icon: 'tent-tree', color: '#2c9274', cover: 1 },
+        { id: 'reading', name: '阅读计划', icon: 'book-open', color: '#d87838', cover: 2 },
+        { id: 'cycling', name: '骑行训练', icon: 'heart-pulse', color: '#4c82cd', cover: 3 },
+      ];
+      const findProject = (id) => S.projects.find((p) => p.id === id);
+      const members = (id) => S.tasks.filter((t) => t.cat === id);
+      const artNames = ['设计', '露营', '阅读', '骑行'];
+      const washes = ['#e4dcff', '#ffdeae', '#ffe5b7', '#bdebe5'];
+      const themed = (p) =>
+        '--pc:' + p.color + ';--wash:' + (washes[p.cover] || 'color-mix(in srgb,' + p.color + ' 18%,white)');
+
+      const stages = ['待开始', '进行中', '已完成'],
+        dots = ['#999ca7', '#e89237', '#36a780'];
+      const today = '2026-12-16';
+      const seeds = [
+        [
+          '确认露营装备清单',
+          1,
+          0,
+          16,
+          1,
+          '帐篷与天幕|充电灯和电池|折叠桌椅|餐具和炉头',
+          2,
+          1,
+          '周六清早出发，前一天把装备装进后备箱。',
+        ],
+        [
+          '完成首页改版设计',
+          0,
+          1,
+          16,
+          1,
+          '梳理页面层级|绘制网页端原型|适配手机端|发起评审',
+          2,
+          0,
+          '把常用操作放在首页，减少来回切换。',
+        ],
+        ['整理本月读书笔记', 2, 2, 16, 0, '摘录喜欢的段落|写下阅读感想|整理到笔记库', 3, 2],
+        [
+          '预订湖畔营位',
+          1,
+          1,
+          17,
+          1,
+          '确认空余营位|比较临湖位置|支付定金',
+          1,
+          -1,
+          '选择可以看日出、离停车点近的营位。',
+        ],
+        ['整理用户访谈反馈', 0, 0, 17, 0, '合并同类反馈|标注优先级', 0],
+        ['选好周末骑行路线', 3, 2, 16, 0, '查看天气|规划途经点', 2],
+        ['读完《悉达多》', 2, 1, 17, 0, '第一部|第二部|写读后感', 1],
+        ['准备双人晚餐食材', 1, 0, 18, 0, '蔬菜与水果|烧烤食材|饮用水', 0],
+        ['确定设计规范', 0, 2, 17, 0, '颜色与字体|组件间距|输出样式表', 3],
+        ['湖边骑行 20 公里', 3, 1, 18, 0, '热身拉伸|有氧骑行|记录里程', 1, 3],
+        ['确认同行人数', 1, 2, 16, 0, '群里发起接龙|确认拼车名单', 2],
+        ['更新下月阅读书单', 2, 0, 18, 0, '选择一本传记|选择一本小说', 1],
+        ['检查自行车胎压', 3, 0, 17, 0],
+        ['咨询营地用火规定', 1, 1, 18, 0, '联系管理员|确认炉具要求', 1],
+        ['补全移动端交互稿', 0, 1, 19, 0, '表单输入|手势操作|空状态', 1],
+        ['整理往返行车路线', 1, 2, 18, 0],
+        ['给相机电池充电', 1, 0, 19, 0],
+        ['预约读书会场地', 2, 0, 20, 0],
+        ['汇总评审意见', 0, 0, 21, 0],
+        ['记录本周骑行里程', 3, 0, 22, 0],
+        ['收好野餐垫和吊床', 1, 2, 18, 0],
+        ['列出户外早餐菜单', 1, 1, 19, 0, '手冲咖啡|牛奶和面包', 1],
+        ['导出图标资源', 0, 2, 16, 0],
+        ['归还图书馆借书', 2, 2, 18, 0],
+      ];
+      const by = (id) => S.tasks.find((t) => t.id === id),
+        done = (t) => t.status === 2;
+      const statuses = () => [0, 1, 2];
+      const lanes = () => (S.hideDone ? [0, 1] : statuses());
+      const completed = (ts) => ts.filter(done).length;
+      const count = (t) => t.steps.filter((s) => s.on).length;
+      const called = (day) =>
+        day === today
+          ? '今天'
+          : day === '2026-12-17'
+            ? '明天'
+            : day.startsWith('2026-')
+              ? day.slice(5).replace('-', '/')
+              : day;
+      const due = (t) => (t.day ? called(t.day) : '未排期');
+      const track = (n, all) =>
+        `<div class="track"><i style="width:${all ? (n * 100) / all : 0}%"></i></div>`;
+      const dot = (i) => `<i class="dot" style="--dot:${dots[i]}"></i>`;
+      const plus = (a = 'new') => ib(a, '添加任务', 'plus', 20, 'primary');
+      const go = (t) => ib('move:' + t.id, '移动任务', 'arrow-right-left', 16, 'go');
+      const check = (t) =>
+        btn(
+          'check:' + t.id,
+          done(t) ? '重新打开' : '完成任务',
+          icon('check', 13),
+          'tick ' + (done(t) ? 'ticked' : ''),
+        );
+      const star = (t) => ib('star:' + t.id, t.star ? '取消关注' : '关注', 'star', 16, t.star ? 'star' : '');
+      const editTitle = (t) => btn('edit:' + t.id, t.name, esc(t.name), 'name');
+      const steps = (t) =>
+        t.steps.length
+          ? btn(
+              'expand:' + t.id,
+              '查看步骤',
+              icon('list-checks', 15) + count(t) + '/' + t.steps.length,
+              'number',
+            )
+          : '';
+      const dateTag = (t) => btn('date:' + t.id, '更改排期', icon('calendar-days', 14) + due(t), 'number');
+      const matchesFilters = (t) => (!S.stars || t.star) && (!S.hideDone || !done(t));
+      function filtered() {
+        return S.tasks
+          .filter((t) => (S.project === -1 || t.cat === S.project) && matchesFilters(t))
+          .sort((a, b) => (S.sort ? (a.day || 'z').localeCompare(b.day || 'z') : 0));
+      }
+      const addTo = (k) => 'add:' + k;
+      const summary = (ts) => `${ts.length} 项任务<span class="sep">·</span>已完成 ${completed(ts)} 项`;
+      function subtasks(t) {
+        return `<div class="subtasks">${t.steps.map((s) => btn('tick:' + t.id + ':' + s.id, s.text, '<span>' + (s.on ? icon('check', 12) : '') + '</span><span>' + esc(s.text) + '</span>', s.on ? 'cross' : '')).join('')}</div>`;
+      }
+      const dragAttrs = (t) =>
+        `data-drag="${t.id}" draggable="true" style="--pc:${findProject(t.cat)?.color ?? 'var(--accent)'}"`;
+      function card(t) {
+        let expanded = inProject() ? !S.open.includes(t.id) : S.open.includes(t.id);
+        let wide = !inProject() && t.cover >= 0 && !S.compact;
+        let sub = expanded && t.steps.length ? subtasks(t) : '';
+        const solo = t.cat === null;
+        const cover = wide
+          ? btn(
+              solo ? 'edit:' + t.id : 'project:' + t.cat,
+              solo ? t.name : '进入' + findProject(t.cat)?.name,
+              picture(t.cover),
+              'cover',
+            )
+          : '';
+
+        let progress = t.steps.length ? track(count(t), t.steps.length) : '';
+        const footer = `<div class="foot">${dateTag(t)}${steps(t)}<div class="grow"></div>${solo ? assignBtn(t) : ''}${go(t)}</div>`;
+        const title = `<div class="line">${check(t)}${editTitle(t)}${showPriority(t)}${solo || inProject() ? star(t) : ''}</div>`;
+        const deadline = t.deadline
+          ? btn(
+              'edit:' + t.id,
+              '修改截止日期',
+              icon('clock-3', 13) + (t.deadline < today && !done(t) ? '已逾期 ' : '截止 ') + esc(t.deadline),
+              'deadline',
+            )
+          : '';
+        const header = solo || inProject() ? '' : `<div class="between">${project(t.cat)}${star(t)}</div>`;
+        const time = t.start
+          ? btn(
+              'date:' + t.id,
+              '调整计划时间',
+              icon('clock-3', 13) + esc(t.start) + (t.end ? ' – ' + esc(t.end) : ''),
+              'number',
+            )
+          : '';
+        const body = header + title + time + deadline + progress + sub + footer;
+        return `<article class="card ${solo ? 'soloCard' : ''} ${done(t) ? 'done' : ''}" ${dragAttrs(t)}>${cover}${inProject() ? body : '<div class="inside">' + body + '</div>'}</article>`;
+      }
+      function laneTitle(i, n) {
+        return `<div class="laneHead between"><div class="flex">${dot(i)}${stages[i]}<small>${n}</small></div>${ib(addTo(i), '添加到' + stages[i], 'plus', 17)}</div>`;
+      }
+      const empty = (key) => btn(key, '添加任务', icon('plus', 16) + ' 添加任务', 'placeholder');
+      const stripLanes = (ts) =>
+        `<div class="laneswitch">${lanes()
+          .map((i) =>
+            btn(
+              'lane:' + i,
+              stages[i],
+              stages[i] + '<small>' + ts.filter((t) => t.status === i).length + '</small>',
+              S.lane === i ? 'active' : '',
+            ),
+          )
+          .join('')}</div>`;
+      function columns(m, ts) {
+        return (
+          (m ? stripLanes(ts) : '') +
+          `<div class="grid scroll ${S.hideDone ? 'openOnly' : ''}">${lanes()
+            .map((i) => {
+              if (m && S.lane !== i) return '';
+              let tasks = ts.filter((t) => t.status === i);
+              return `<section class="lane" data-drop="status:${i}" style="--lc:${dots[i]}">${m ? '' : laneTitle(i, tasks.length)}${tasks.map(card).join('') || empty(addTo(i))}</section>`;
+            })
+            .join('')}</div>`
+        );
+      }
+      function banner() {
+        const p = findProject(S.project),
+          ts = members(p.id),
+          n = completed(ts);
+        return `<div class="banner" style="${themed(p)}">${coverArt(p)}<div class="bannerText"><small>项目进度</small><strong>${Math.round((100 * n) / (ts.length || 1))}%</strong>${track(n, ts.length)}<span>${n} / ${ts.length} 项已完成</span></div><div class="bannerTools">${projectActions(p)}</div></div>`;
+      }
+
+      // Original vector covers shared by the board previews.
+      const trees = (list, color) =>
+        list
+          .map(
+            ([x, y, h]) =>
+              `<path transform="translate(${x} ${y}) scale(${h / 100})" fill="${color}" d="M0-103L-12-66L-7-68L-19-45L-13-47L-24-23L-17-26L-30-6L-2-9V1H3V-9L28-7L17-27L24-23L12-48L18-45L7-68L12-66Z"/>`,
+          )
+          .join('');
+      const art = [
+        `<rect width="460" height="210" fill="#d2c8fb"/><path d="M-12 148Q113 -25 273 108T490 68V216H-12" fill="#ac99eb"/><circle cx="393" cy="24" r="91" fill="#ece5ff"/><circle cx="48" cy="25" r="40" fill="#f1dc9f"/>
+<g transform="translate(50,22) rotate(-7 152 83)"><rect x="10" y="13" width="293" height="171" fill="#6b54be" rx="14"/><rect width="293" height="171" rx="14" fill="#faf8ff" stroke="#423969" stroke-width="3"/><path d="M0 24H293" stroke="#423969" stroke-width="2"/><circle cx="16" cy="12" r="4" fill="#fe805f"/><circle cx="29" cy="12" r="4" fill="#ffc34b"/><circle cx="42" cy="12" r="4" fill="#85c9b0"/>
+<rect x="14" y="36" width="58" height="122" fill="#e5dcf8" rx="5"/><path d="M23 49h35M23 63h23M23 77h32M23 91h25" stroke="#9b8ecf" stroke-width="5" stroke-linecap="round"/><rect x="85" y="36" width="115" height="91" rx="6" fill="#f0ac91"/><circle cx="137" cy="76" r="30" fill="#ffdc75"/><path fill="#654cab" d="M85 127L165 68L200 112V127Z"/><path d="M85 94L145 127H85" fill="#826dc8"/><path stroke-width="7" stroke="#4b3b70" stroke-linecap="round" d="M218 45h52M89 143h38"/><path stroke="#cdc3eb" stroke-width="6" stroke-linecap="round" d="M218 61h43M218 73h51M218 85h23M89 155h81"/></g>
+<g transform="rotate(10 320 119)"><rect x="277" y="55" width="103" height="127" rx="11" fill="#43366c"/><rect x="270" y="49" width="103" height="127" rx="11" fill="#fff8ed" stroke="#43366c" stroke-width="3"/><rect x="279" y="58" width="85" height="68" fill="#99cabc" rx="7"/><circle cx="322" cy="92" r="24" fill="#ffedb8"/><path d="M282 141h60M282 154h43" stroke="#625489" stroke-width="7" stroke-linecap="round"/></g>
+<path d="M347 117L375 184L384 158L413 151Z" fill="#fc784a" stroke="#fff" stroke-linejoin="round" stroke-width="4"/><path d="M397 34v38M378 53h38M28 126v31M13 141h30" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
+        `<path fill="#ffd4a3" d="M0 0H460V210H0Z"/><circle cx="275" cy="69" r="44" fill="#fff4c1"/><path d="M0 79L65 32L124 73L157 51L243 99L367 42L460 78V132H0" fill="#eb9978"/><path fill="#c97963" d="M0 106L109 52L206 104L316 74L389 93L460 44V138H0Z"/><path fill="#557f73" d="M0 54Q134 90 197 113L460 69V162H0Z"/><path d="M0 111H460V172H0Z" fill="#7db0a1"/><path fill="#ffe9b8" d="M190 111h164l-79 6 58 6-91 4 99 8-68 2-44-13 22-6Z"/><path d="M25 154H150M326 124h83M357 130h18M225 136h65M294 141h38" stroke="#cce1bf" stroke-width="2"/>
+${trees(
+  [
+    [0, 128, 121],
+    [29, 135, 126],
+    [63, 126, 88],
+    [84, 132, 70],
+    [110, 134, 85],
+    [136, 142, 52],
+    [321, 118, 50],
+    [336, 121, 32],
+    [369, 121, 64],
+    [383, 120, 51],
+    [416, 120, 84],
+    [432, 115, 118],
+    [454, 120, 76],
+  ],
+  '#28574e',
+)}
+<path fill="#276557" d="M0 120Q141 132 221 157Q322 164 460 115V210H0Z"/>
+<path d="M0 185Q105 154 265 161T460 141V210H0Z" fill="#173f40"/><ellipse cx="214" cy="183" rx="134" ry="10" fill="#102e36"/>
+<path fill="#ef7d36" d="M115 178L186 67L260 184Z"/><path fill="#ffaf3d" d="M186 67L273 75L340 171L260 184Z"/><path fill="#ffd372" d="M186 67L273 75L299 113Q246 119 186 67"/><path fill="#ffca58" d="M115 178L186 67L145 179Z"/><path fill="#713a2b" d="M145 179L186 80L231 182Z"/><path fill="#492d31" d="M145 179L186 80L171 181Z"/><path d="M93 182L194 57M264 65L354 177M183 65L259 182" stroke="#fff0c4" stroke-width="2" fill="none"/><path d="M186 67L273 75M186 68L186 146" fill="none" stroke="#a04c2f" stroke-width="2"/>
+${trees(
+  [
+    [17, 202, 149],
+    [45, 215, 113],
+    [74, 196, 84],
+    [394, 201, 131],
+    [430, 197, 179],
+    [454, 205, 146],
+  ],
+  '#123c39',
+)}
+<path d="M76 24q8 1 11 7q2-7 11-9m11 18q6 0 9 6q2-6 9-7m164-7q6-1 9 5q1-7 9-8" fill="none" stroke="#774430" stroke-width="2"/>`,
+        `<rect width="460" height="210" fill="#f5cf92"/><circle cx="55" cy="54" r="85" fill="#ffe8b8"/><path d="M0 160Q263 74 460 150V220H0" fill="#e9a774"/><ellipse cx="214" cy="182" rx="190" ry="16" fill="#c37a55"/>
+<g transform="rotate(-5 180 120)"><rect x="61" y="141" width="205" height="42" rx="10" fill="#284f4b"/><path d="M267 149H128Q113 162 128 175H267" fill="#ffdeb0"/><path d="M71 141V182M83 141V182" stroke="#ecc586" stroke-width="3"/><rect x="38" y="99" width="209" height="42" rx="9" fill="#d66a52"/><path fill="#fff3da" d="M248 105H116Q103 118 116 134H248"/><rect x="57" y="112" width="35" height="13" rx="4" fill="#fff1c1"/><path d="M55 68L111 86L239 68V104H81Z" fill="#557f72"/><path fill="#fff3d4" d="M52 43Q99 38 115 79Q162 29 231 49L241 97H118Q85 75 58 78Z"/><path fill="#edc998" d="M52 43Q102 42 118 96Q83 72 58 78Z"/><path stroke="#cf9d69" fill="none" stroke-width="2" d="M129 78Q168 50 219 61M135 85Q169 62 224 71"/><path d="M158 97H176L178 132L169 124L159 131Z" fill="#ca5f3f"/></g>
+<path fill="none" stroke="#336754" stroke-width="4" d="M361 162Q340 65 381 9M364 131L316 39M352 103L423 58"/><g fill="#427864"><ellipse cx="383" cy="38" rx="15" ry="33" transform="rotate(35 383 38)"/><ellipse cx="408" cy="69" rx="14" ry="31" transform="rotate(49 408 69)"/><ellipse cx="325" cy="57" rx="14" ry="29" transform="rotate(-36 325 57)"/></g>
+<path d="M331 97H398Q419 158 389 166H338Q309 159 331 97Z" fill="#ee8460"/><ellipse cx="299" cy="174" rx="67" ry="15" fill="#853e30"/><ellipse cx="299" cy="168" rx="69" ry="16" fill="#fff0c9"/><path stroke="#f7dcad" stroke-width="10" fill="none" d="M337 119C389 105 365 154 336 151"/><path fill="#fff7e1" d="M245 108H348Q345 172 297 172Q249 172 245 108"/><ellipse cx="296" cy="109" rx="51" ry="14" fill="#f9dfb5"/><ellipse cx="296" cy="110" rx="44" ry="10" fill="#633e31"/><path d="M282 87Q291 81 280 69T282 46M303 85Q311 80 303 71T303 55" stroke="#fff8e1" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+        `<rect width="460" height="210" fill="#a1d6d3"/><circle cx="171" cy="55" r="37" fill="#fff6c9"/><path fill="#68aca7" d="M0 112Q119 32 264 90Q376 51 460 57V210H0Z"/><path fill="#326b65" d="M0 115Q119 91 241 110T460 96V142H0Z"/><path fill="#e2c597" d="M0 138H460V210H0Z"/><path d="M0 202L460 145V210H0Z" fill="#eaa77e"/>
+<g stroke="#253f42" stroke-width="7" fill="none"><circle cx="134" cy="140" r="49"/><circle cx="319" cy="140" r="49"/><path d="M319 140L276 29H302M187 68L218 140M170 67H205"/></g><path stroke="#e76536" fill="none" stroke-width="8" stroke-linejoin="round" d="M135 140L193 85L286 62L218 140Z"/><circle cx="218" cy="140" r="14" fill="#fff7dc" stroke="#2c464b" stroke-width="6"/>${trees(
+          [
+            [15, 132, 95],
+            [51, 135, 73],
+            [389, 138, 85],
+            [422, 137, 127],
+            [449, 131, 98],
+          ],
+          '#245b55',
+        )}`,
+      ];
+      function picture(i, cls = '') {
+        return `<svg aria-hidden="true" class="picture ${cls}" viewBox="0 0 460 210" preserveAspectRatio="xMidYMid slice">${art[i]}</svg>`;
+      }
+
+      const projectTasks = () =>
+        seeds.map(([name, cat, status, day, star, items = '', n = 0, cover = -1, note = ''], j) => ({
+          id: 't' + j,
+          name,
+          cat: originalProjects[cat].id,
+          status,
+          day,
+          star,
+          cover,
+          note,
+          steps: items ? items.split('|').map((text, k) => ({ text, on: k < n })) : [],
+        }));
+      // null 表示任务无所属项目。-1 仅用于“全部任务”的视图状态。
+      const independentTasks = () =>
+        [
+          {
+            id: 'solo1',
+            name: '取快递',
+            status: 0,
+            day: 16,
+            priority: 2,
+            star: 1,
+            note: '下班回家时顺路去驿站。',
+          },
+          { id: 'solo2', name: '给妈妈打电话', status: 1, day: 16, star: 1 },
+          { id: 'solo3', name: '缴纳本月电费', status: 2, day: 16 },
+          { id: 'solo4', name: '明天去洗车', status: 0, day: 17 },
+          {
+            id: 'solo5',
+            name: '整理手机相册',
+            status: 1,
+            day: 0,
+            steps: [
+              { text: '清理重复照片', on: true },
+              { text: '备份旅行照片', on: false },
+            ],
+          },
+          { id: 'solo6', name: '预约牙齿检查', status: 0, day: 17, deadline: '2026-12-18', priority: 1 },
+        ].map((t) => ({ cat: null, cover: -1, star: 0, note: '', steps: [], ...t }));
+      function initialTasks() {
+        const solo = independentTasks(),
+          tasks = projectTasks();
+        return [...solo.slice(0, 3), ...tasks.slice(0, 5), ...solo.slice(3), ...tasks.slice(5)].map((t) => ({
+          ...t,
+          day: t.day ? '2026-12-' + t.day : '',
+          steps: t.steps.map((s) => ({ ...s, id: stepId() })),
+        }));
+      }
+      function init() {
+        return {
+          projects: originalProjects.map((p) => ({ ...p })),
+          projectSeq: 0,
+          tasks: initialTasks(),
+          project: -1,
+          lane: 1,
+          open: [],
+          stars: false,
+          compact: false,
+          sort: false,
+          hideDone: false,
+          sequence: 0,
+        };
+      }
+      let S = init(),
+        mobile = false,
+        view = defaultView(),
+        drag = '',
+        previousWidth = defaultView();
+      const pages = new Map();
+      const inProject = () => S.project !== -1 && S.project !== null;
+      const isSolo = () => S.project === null;
+      const scopeTitle = () =>
+        isSolo() ? '独立任务' : inProject() ? findProject(S.project).name : '全部任务';
+      const routeKey = (slug) => (slug === 'solo' ? null : (findProject(slug)?.id ?? -1));
+      const assignmentOptions = () => [['', '不加入项目'], ...S.projects.map((p) => [p.id, p.name])];
+      const priorities = ['普通', '中优先级', '高优先级'];
+      const showPriority = (t) =>
+        t.priority
+          ? btn('edit:' + t.id, priorities[t.priority], icon('flag', 14), 'priority level' + t.priority)
+          : '';
+      const assignBtn = (t) =>
+        btn('assign:' + t.id, '加入项目', icon('folder-plus', 14) + '加入项目', 'assign');
+      function assign(t) {
+        const items =
+          S.projects.map((p) => selectRow(p, 'belong:' + t.id + ':' + p.id, p.id === t.cat)).join('') ||
+          '<p>还没有项目。可在首页新建项目，或先保留为独立任务。</p>';
+        modal(
+          t.cat === null ? '加入项目' : '更改所属项目',
+          '<p>' +
+            esc(t.name) +
+            '</p>' +
+            items +
+            (t.cat !== null
+              ? btn(
+                  'detach:' + t.id,
+                  '移出项目',
+                  icon('folder-minus', 16) + '移出项目，保留为独立任务',
+                  'option back',
+                )
+              : ''),
+        );
+      }
+      function reassign(t, cat) {
+        dialog.close();
+        if (t.cat === cat) return;
+        t.cat = cat;
+        if (S.project !== -1) {
+          render();
+          toast(cat === null ? '已移出项目，任务已保留' : '已移至' + findProject(cat).name);
+        } else {
+          afterSave(t);
+          toast(cat === null ? '已设为独立任务' : '已加入' + findProject(cat).name);
+        }
+      }
+
+      function savePosition() {
+        const old = pages.get(S.project) || {};
+        const web = $('.web .grid'),
+          phone = $('.phone .grid');
+        pages.set(S.project, {
+          lane: S.lane,
+          open: S.open,
+          stars: S.stars,
+          compact: S.compact,
+          sort: S.sort,
+          hideDone: S.hideDone,
+          web: web?.scrollTop ?? old.web ?? 0,
+          phone: phone?.scrollTop ?? old.phone ?? 0,
+        });
+      }
+      function restorePosition() {
+        const pos = pages.get(S.project);
+        if (!pos) return;
+        for (const key of ['web', 'phone']) {
+          const grid = $('.' + key + ' .grid');
+          if (grid) grid.scrollTop = pos[key];
+        }
+      }
+      function project(id) {
+        const p = findProject(id);
+        return p
+          ? `<button type="button" class="tag" aria-label="打开${esc(p.name)}" title="进入${esc(p.name)}" data-a="project:${p.id}" style="--pc:${p.color}">${icon(p.icon, 14)}<span>${esc(p.name)}</span>${icon('chevron-right', 12)}</button>`
+          : '';
+      }
+
+      function boardHeading(m, ts) {
+        const actions =
+          ib('search', '搜索任务', 'search', 19) +
+          ib(
+            'filter',
+            '筛选与排序',
+            'sliders-horizontal',
+            17,
+            S.stars || S.sort || S.hideDone || S.compact ? 'soft' : '',
+          ) +
+          plus();
+        const independent = S.tasks.filter((t) => t.cat === null).length;
+        const shortcut = btn(
+          'solo',
+          '查看独立任务',
+          '独立任务 <b>' + independent + '</b>' + icon('chevron-right', 12),
+          'soloLink',
+        );
+        const all = S.project === -1 ? S.tasks : members(S.project);
+        const filteredCount = S.hideDone || S.stars ? `筛选出 ${ts.length} 项，共 ${all.length} 项` : '';
+        const title = isSolo()
+          ? `<div class="trail flex">${btn('home', '返回全部任务', icon('arrow-left', 19) + (m ? '' : '全部任务'), 'back')}<h2>独立任务</h2></div><div class="subtitle">${filteredCount || summary(all)}</div>`
+          : inProject()
+            ? `<div class="trail flex">${btn('home', '返回全部任务', icon('arrow-left', 19) + (m ? '' : '全部任务'), 'back')}${m ? '' : '<i></i>'}${btn('projects', '切换项目', '<span>' + esc(findProject(S.project).name) + '</span>' + icon('chevron-down', 16), 'projectTitle')}</div>${filteredCount ? `<div class="subtitle">${filteredCount}</div>` : ''}`
+            : `<div class="pageTitle flex"><h2>全部任务</h2>${shortcut}</div><div class="subtitle">${filteredCount || summary(all)}</div>`;
+        return `<div class="heading between"><div class="grow">${title}</div><div class="flex">${actions}</div></div>`;
+      }
+      function tabs() {
+        const links = S.projects
+          .map(
+            (p) =>
+              `<button type="button" title="进入${esc(p.name)}" aria-label="${esc(p.name)}" style="--pc:${p.color}" data-a="project:${p.id}">${icon(p.icon, 16)}<span>${esc(p.name)}</span>${icon('chevron-right', 13)}</button>`,
+          )
+          .join('');
+        return `<div class="projectBar"><div class="projectCount">我的项目 <small>${S.projects.length}</small></div><div class="projects">${links || '<small>还没有项目，可先记录独立任务</small>'}</div><div class="projectButtons">${newProjectButton()}${btn('manage', '管理项目', icon('settings-2', 16) + '管理项目', 'manageBtn')}</div></div>`;
+      }
+
+      function board(m) {
+        const ts = filtered();
+        return `<main class="main ${inProject() ? 'detail' : 'home'}">${boardHeading(m, ts)}${inProject() ? banner(m) : isSolo() ? '' : tabs()}${columns(m, ts)}</main>`;
+      }
+      function toolbar() {
+        const display = [
+          ['both', '双端对照', 'columns-2'],
+          ['web', '网页端', 'monitor'],
+          ['mobile', '移动端', 'smartphone'],
+        ];
+        return `<div class="logo flex">${logo}<span>系统主题预览</span></div>
+ <nav aria-label="预览模式">${display
+   .filter(([id]) => id !== 'both' || defaultView() === 'both')
+   .map(([id, text, symbol]) => btn('view:' + id, text, icon(symbol, 16) + text, view === id ? 'on' : ''))
+   .join('')}</nav>
+ <div class="tools flex">${ib('reset', '还原示例数据', 'rotate-ccw', 17)}${ib('theme', '切换深浅主题', document.body.classList.contains('dark') ? 'sun' : 'moon', 18)}${btn('model', '表结构', icon('database') + '表结构', 'model')}</div>`;
+      }
+      function render(remember = true) {
+        if (remember) savePosition();
+        if (S.hideDone && S.lane === 2) S.lane = 0;
+        document.title = scopeTitle() + ' · AIO Life';
+        $('header').innerHTML = toolbar();
+        $('#stage').className = view + 'View';
+        $('#stage').innerHTML =
+          (view === 'mobile' ? '' : frame(false, view === 'both')) +
+          (view === 'web' ? '' : frame(true, view === 'both'));
+        restorePosition();
+        drawPanel(false);
+      }
+      function hashFor(index) {
+        return '#' + (index === null ? 'solo' : findProject(index)?.id || 'all') + '-' + view;
+      }
+      function visit(index) {
+        panel = null;
+        savePosition();
+        const cached = pages.get(index);
+        const firstLane = [1, 0, 2].find((i) => S.tasks.some((t) => t.cat === index && t.status === i)) ?? 0;
+        S.project = index;
+        S.lane = cached?.lane ?? (index === -1 ? 1 : firstLane);
+        S.open = cached?.open || [];
+        for (const key of ['stars', 'compact', 'sort', 'hideDone']) S[key] = cached?.[key] ?? false;
+        dialog.close();
+        render(false);
+        $('#stage').scrollLeft = 0;
+      }
+      function navigate(index) {
+        if (index === S.project) {
+          dialog.close();
+          return;
+        }
+        if (index === -1 && history.state?.fromHome) {
+          dialog.close();
+          history.back();
+          return;
+        }
+        const push = S.project === -1 && index !== -1;
+        const route = { fromHome: index !== -1 && (push || !!history.state?.fromHome) };
+        if (push) history.pushState(route, '', hashFor(index));
+        else history.replaceState(route, '', hashFor(index));
+        visit(index);
+      }
+      function load() {
+        const [slug, mode] = location.hash.slice(1).split('-');
+        view = ['web', 'mobile', 'both'].includes(mode) ? mode : defaultView();
+        if (view === 'both' && defaultView() !== 'both') view = defaultView();
+        const index = routeKey(slug);
+        if (!$('.main')) {
+          S.project = index;
+          render(false);
+        } else visit(index);
+        history.replaceState({ fromHome: !!history.state?.fromHome }, '', hashFor(index));
+      }
+      function switchMode(key) {
+        view = key === 'both' && defaultView() !== 'both' ? defaultView() : key;
+        history.replaceState(history.state, '', hashFor(S.project));
+        render();
+      }
+      window.addEventListener('popstate', () => {
+        const index = routeKey(location.hash.slice(1).split('-')[0]);
+        visit(index);
+        history.replaceState(history.state, '', hashFor(index));
+      });
+      window.addEventListener('resize', () => {
+        if (previousWidth === defaultView()) return;
+        previousWidth = defaultView();
+        switchMode(previousWidth);
+      });
+      function switchProject() {
+        modal(
+          '切换项目',
+          S.projects.map((p) => selectRow(p, 'project:' + p.id, p.id === S.project)).join('') +
+            '<div class="between">' +
+            btn('home', '返回全部任务', icon('arrow-left', 16) + '全部任务', 'back') +
+            btn('manage', '管理项目', icon('settings-2', 16) + '管理项目', 'manageBtn') +
+            '</div>',
+        );
+      }
+
+      function model() {
+        modal(
+          '任务与项目',
+          `<div class="pill soft">设计评审稿 · 双端预览</div><p>任务可以独立存在，也可以加入一个项目。所有 ID 在两端均为字符串。</p>
+ <div class="schema"><b>项目</b><code>task_project(id, name, icon, color, cover_key?, version)</code><p>颜色用于标识和进度。进度按该项目全部有效任务计算。删除项目仅解除任务归属。</p></div>
+ <div class="schema"><b>任务</b><code>task(id, project_id?, title, remark?, status, priority, is_starred, planned_date?, start_time?, end_time?, due_date?, completed_at?, cover_key?, version)</code><p>阶段为待开始、进行中、已完成。计划时间限同一天，清空排期保留截止日期。封面可选内置插画。</p></div>
+ <div class="schema"><b>步骤</b><code>task_step(id, task_id, title, is_completed, sort_order)</code><p>步骤可独立勾选，不自动完成任务。任务删除时一起逻辑删除。</p></div>
+ <small>省略共同的用户、审计和逻辑删除字段。使用各端默认配色。示例日期为 2026 年 12 月 16 日，刷新后重置。未连接数据库。</small>`,
+        );
+      }
+      function choose(title, items, action, sel) {
+        modal(
+          title,
+          items
+            .map(([k, text]) =>
+              btn(
+                action + ':' + k,
+                text,
+                text + (k === sel ? icon('check', 16) : ''),
+                'option ' + (k === sel ? 'selected' : ''),
+              ),
+            )
+            .join(''),
+        );
+      }
+      function showFilters() {
+        const rows = [
+          ['stars', '只看关注'],
+          ['hideDone', '隐藏已完成'],
+          ['sort', '按计划日期排序'],
+          ...(inProject() ? [] : [['compact', '隐藏卡片插画']]),
+        ];
+        modal(
+          '筛选与排序',
+          rows
+            .map(([k, label]) =>
+              btn(
+                'toggle:' + k,
+                label,
+                label + icon(S[k] ? 'circle-check' : 'circle', 17),
+                'option ' + (S[k] ? 'selected' : ''),
+              ),
+            )
+            .join('') +
+            '<div class="modalfoot between">' +
+            btn('clean', '清空筛选', '清空筛选', 'muted') +
+            btn('close', '查看结果', '查看 ' + filtered().length + ' 项', 'primary') +
+            '</div>',
+        );
+      }
+      const fresh = () => ({
+        id: '',
+        name: '',
+        note: '',
+        cover: -1,
+        cat: inProject() ? S.project : null,
+        status: 0,
+        star: +S.stars,
+        day: today,
+        steps: [],
+      });
+      function afterSave(t) {
+        if (S.project !== -1 && t.cat !== S.project) {
+          render();
+          toast(t.cat === null ? '已移出项目，任务已保留' : '已移至' + findProject(t.cat)?.name);
+          return;
+        }
+        if (!matchesFilters(t)) {
+          render();
+          return toast('当前筛选已隐藏这项任务');
+        }
+        S.lane = t.status;
+        showTask(t);
+      }
+      function move(t, key, i) {
+        if (key !== 'status') return;
+        t.status = i;
+        dialog.close();
+        afterSave(t);
+      }
+
+      function bindSchedule(form) {
+        const { day, start, end } = form.elements;
+        const sync = () => {
+          if (!day.value) start.value = '';
+          if (!start.value) end.value = '';
+          start.disabled = !day.value;
+          end.disabled = !start.value;
+          end.setCustomValidity(end.value && end.value <= start.value ? '结束时间须晚于开始时间' : '');
+          const deadline = form.elements.deadline?.value ?? form.dataset.deadline;
+          form.querySelector('.dateHint').textContent =
+            deadline && day.value > deadline ? '计划日期晚于截止日期' : '';
+        };
+        form.addEventListener('input', sync);
+        form.addEventListener('change', sync);
+        sync();
+      }
+      const schedule = (
+        t,
+      ) => `<label class="field">计划日期（可选）<input name="day" type="date" value="${esc(t.day)}"></label>
+        <div class="flex"><label class="field">开始时间（可选）<input name="start" type="time" value="${esc(t.start)}"></label>
+        <label class="field">结束时间（可选）<input type="time" name="end" value="${esc(t.end)}"></label></div>
+        <div class="dateHint warn" role="status"></div>`;
+      function edit(t = fresh()) {
+        modal(
+          t.id ? '编辑任务' : '添加任务',
+          `<form id="editor" data-id="${t.id}"><label class="field">任务名称<input name="taskname" placeholder="准备做什么？" required maxlength="100" autofocus value="${esc(t.name)}"></label>
+<div class="flex">${field('cat', '所属项目（可选）', options(assignmentOptions(), t.cat ?? ''))}${field(
+            'status',
+            '阶段',
+            options(
+              statuses().map((i) => [i, stages[i]]),
+              t.status,
+            ),
+          )}</div>
+${schedule(t)}
+<div class="flex">${field('star', '关注', opts(['普通', '重点关注'], +t.star))}${field('priority', '优先级', opts(priorities, t.priority ?? 0))}</div>
+<div class="flex"><label class="field">截止日期（可选）<input name="deadline" type="date" value="${esc(t.deadline)}"></label></div>
+<small>卡片封面</small><input name="cover" type="hidden" value="${t.cover}"><div class="gallery">${[-1, 0, 1, 2, 3].map((i) => btn('cover:' + i, i < 0 ? '移除封面' : artNames[i], i < 0 ? icon('image-off') : picture(i), t.cover === i ? 'chosen' : '')).join('')}</div>
+<label class="field">备注<textarea name="note" maxlength="1000" placeholder="补充细节…">${esc(t.note)}</textarea></label>
+<div class="between"><b>任务步骤</b>${ib('step', '添加步骤', 'plus', 18, 'soft')}</div><div id="steps">${t.steps.map(step).join('')}</div>
+<div class="modalfoot flex">${t.id ? ib('delete:' + t.id, '删除任务', 'trash-2', 18, 'warn') : ''}<div class="grow"></div><button class="primary" type="submit">${t.id ? '保存修改' : '添加任务'}</button></div></form>`,
+        );
+        bindSchedule($('#editor'));
+        dialog.querySelector('input').focus();
+      }
+      function search() {
+        modal(
+          '搜索' + scopeTitle(),
+          '<input type="search" placeholder="搜索任务、步骤或项目" aria-label="搜索" autofocus id="q"><div class="searchlist"></div>',
+        );
+        $('#q').oninput = () => {
+          const q = $('#q').value.toLowerCase().trim();
+          $('.searchlist').innerHTML =
+            filtered()
+              .filter((t) =>
+                [t.name, findProject(t.cat)?.name ?? '独立任务', t.note, ...t.steps.map((s) => s.text)]
+                  .join(' ')
+                  .toLowerCase()
+                  .includes(q),
+              )
+              .map(
+                (t) =>
+                  `<div class="line ${done(t) ? 'done' : ''}">${check(t)}${editTitle(t)}${t.cat === null ? assignBtn(t) : project(t.cat)}</div>`,
+              )
+              .join('') || '<div class="mutedbox">没有匹配的任务</div>';
+        };
+        $('#q').oninput();
+        $('#q').focus();
+      }
+      const flip = (arr, k) => (arr.includes(k) ? arr.filter((x) => x !== k) : [...arr, k]);
+      function showTask(t) {
+        render();
+        $$('[data-drag="' + t.id + '"]').forEach((el) => {
+          let parent = el.closest('.scroll'),
+            rect = el.getBoundingClientRect(),
+            pr = parent.getBoundingClientRect();
+          if (rect.top < pr.top + 45 || rect.bottom > pr.bottom) parent.scrollTop += rect.top - pr.top - 55;
+        });
+      }
+      function insert(t) {
+        t.id = 'n' + ++S.sequence;
+        S.tasks.unshift(t);
+      }
+      document.addEventListener('submit', (e) => {
+        if (e.target.matches('.projectForm')) {
+          e.preventDefault();
+          saveProject();
+          return;
+        }
+        e.preventDefault();
+        let form = e.target,
+          d = new FormData(form),
+          input = form.querySelector('input'),
+          name = input.value.trim();
+        const plan = { day: d.get('day'), start: d.get('start') || '', end: d.get('end') || '' };
+        if (form.id === 'schedule') {
+          const t = by(form.dataset.id);
+          Object.assign(t, plan);
+          dialog.close();
+          return afterSave(t);
+        }
+        if (!name) {
+          input.setCustomValidity('请填写任务名称');
+          input.reportValidity();
+          input.oninput = () => input.setCustomValidity('');
+          return;
+        }
+        const id = form.dataset.id,
+          t = by(id) || fresh();
+        Object.assign(t, {
+          name,
+          cat: d.get('cat') || null,
+          priority: +d.get('priority'),
+          deadline: d.get('deadline'),
+          status: +d.get('status'),
+          star: +d.get('star'),
+          ...plan,
+          note: d.get('note'),
+          cover: +d.get('cover'),
+          steps: $$('#steps .step')
+            .map((r) => ({
+              id: r.dataset.id,
+              on: r.querySelector('[type=checkbox]').checked,
+              text: r.querySelector('[type=text]').value.trim(),
+            }))
+            .filter((s) => s.text),
+        });
+        if (!id) insert(t);
+        dialog.close();
+        afterSave(t);
+      });
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) {
+          let r = dialog.getBoundingClientRect();
+          if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+            dialog.close();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        let b = e.target.closest('[data-a]');
+        if (!b) return;
+        if (!dialog.open) mobile = !!b.closest('.phone');
+        let [a, k, j] = b.dataset.a.split(':'),
+          t = by(k),
+          i = Number(k);
+        if (projectEvent(a, k, b)) return;
+        switch (a) {
+          case 'view':
+            return switchMode(k);
+          case 'theme':
+            document.body.classList.toggle('dark');
+            break;
+          case 'reset':
+            return modal(
+              '还原示例数据？',
+              '<p>项目和任务的临时修改都会清空。</p>' +
+                btn('restore', '还原示例数据', '还原示例数据', 'primary'),
+            );
+          case 'restore': {
+            panel = null;
+            S = init();
+            history.replaceState({}, '', hashFor(-1));
+            pages.clear();
+            dialog.close();
+            render(false);
+            return;
+          }
+          case 'model':
+            return model();
+          case 'close':
+            return dialog.close();
+          case 'filter':
+            return showFilters();
+          case 'toggle':
+            S[k] = !S[k];
+            render();
+            return showFilters();
+          case 'clean':
+            S.stars = S.hideDone = S.sort = S.compact = false;
+            break;
+          case 'solo':
+            return navigate(null);
+          case 'assign':
+            return assign(t);
+          case 'belong':
+            return reassign(t, j);
+          case 'detach':
+            return reassign(t, null);
+          case 'projects':
+            return switchProject();
+          case 'project': {
+            const clicked = by(b.closest('[data-drag]')?.dataset.drag);
+            navigate(k);
+            if (clicked) {
+              S.open = S.open.filter((id) => id !== clicked.id);
+              afterSave(clicked);
+            }
+            return;
+          }
+          case 'home':
+            return navigate(-1);
+          case 'lane':
+            S.lane = i;
+            $('.phone .grid').scrollTop = 0;
+            break;
+          case 'check':
+            t.status = done(t) ? 0 : 2;
+            break;
+          case 'star':
+            t.star = +!t.star;
+            break;
+          case 'tick':
+            {
+              const item = t.steps.find((s) => s.id === j);
+              if (item) item.on = !item.on;
+            }
+            break;
+          case 'expand':
+            S.open = flip(S.open, k);
+            break;
+          case 'date':
+            modal(
+              '调整排期',
+              `<form id="schedule" data-id="${t.id}" data-deadline="${esc(t.deadline)}">${schedule(t)}
+              <div class="modalfoot between">${btn('unplan', '清空排期', '清空排期', 'muted')}<button type="submit" class="primary">保存</button></div></form>`,
+            );
+            return bindSchedule($('#schedule'));
+          case 'unplan':
+            // WebKit 清空已有日期时需同步初始值，避免保存时重新校验旧日期。
+            $('#schedule [name=day]').defaultValue = '';
+            $('#schedule [name=day]').value = '';
+            return $('#schedule [name=day]').dispatchEvent(new Event('input', { bubbles: true }));
+          case 'move':
+            choose(
+              '移动至',
+              statuses().map((i) => [i, stages[i]]),
+              'setStatus:' + k,
+              t.status,
+            );
+            const text = t.cat === null ? '加入项目' : '更改所属项目';
+            $('.modalbody').insertAdjacentHTML(
+              'beforeend',
+              btn('assign:' + t.id, text, text + icon('chevron-right', 16), 'option assignmentOption') +
+                (t.cat === null
+                  ? ''
+                  : btn(
+                      'detach:' + t.id,
+                      '移出项目',
+                      '移出项目，保留为独立任务' + icon('folder-minus', 16),
+                      'option back',
+                    )),
+            );
+            return;
+          case 'setStatus':
+            return move(t, 'status', +j);
+          case 'new':
+            return edit();
+          case 'add':
+            return edit({ ...fresh(), status: i });
+          case 'edit':
+            return edit(t);
+          case 'cover':
+            $('.gallery .chosen')?.classList.remove('chosen');
+            b.classList.add('chosen');
+            $('[name=cover]').value = k;
+            return;
+          case 'step':
+            $('#steps').insertAdjacentHTML('beforeend', step());
+            return $('#steps .step:last-child input[type=text]').focus();
+          case 'remove':
+            return b.closest('.step').remove();
+          case 'delete':
+            b.outerHTML = btn('erase:' + k, '确认删除', '确认删除', 'warn');
+            return;
+          case 'erase':
+            S.tasks = S.tasks.filter((x) => x !== t);
+            break;
+          case 'search':
+            return search();
+        }
+        dialog.close();
+        render();
+        if ((a === 'star' || a === 'check') && !matchesFilters(t)) toast('当前筛选已隐藏这项任务');
+      });
+      document.addEventListener('keydown', (e) => {
+        if (
+          !panel &&
+          !dialog.open &&
+          !e.target.matches('input,textarea') &&
+          !e.metaKey &&
+          !e.ctrlKey &&
+          !e.altKey &&
+          e.key.toLowerCase() === 'n'
+        ) {
+          e.preventDefault();
+          mobile = view === 'mobile';
+          edit();
+        }
+      });
+      document.addEventListener('dragstart', (e) => {
+        drag = e.target.closest('[data-drag]')?.dataset.drag;
+        if (drag) e.dataTransfer.setData('text/plain', drag);
+      });
+      const clear = () => $$('.over').forEach((el) => el.classList.remove('over'));
+      document.addEventListener('dragover', (e) => {
+        clear();
+        let target = e.target.closest('[data-drop]');
+        if (drag && target) {
+          e.preventDefault();
+          target.classList.add('over');
+        }
+      });
+      document.addEventListener('dragend', () => {
+        drag = '';
+        clear();
+      });
+      document.addEventListener('drop', (e) => {
+        let target = e.target.closest('[data-drop]'),
+          t = by(drag);
+        clear();
+        drag = '';
+        if (!t || !target) return;
+        e.preventDefault();
+        const [key, i] = target.dataset.drop.split(':');
+        move(t, key, +i);
+      });
+
+      const glyphs = [
+        ['panels-top-left', '工作'],
+        ['tent-tree', '户外'],
+        ['book-open', '阅读'],
+        ['heart-pulse', '健康'],
+        ['plane', '旅行'],
+        ['house', '家庭'],
+        ['camera', '摄影'],
+        ['palette', '创作'],
+      ];
+      const swatches = [
+        ['#8162d4', '紫罗兰'],
+        ['#2c9274', '松绿'],
+        ['#d87838', '橘黄'],
+        ['#4c82cd', '湖蓝'],
+        ['#c85b7b', '玫红'],
+        ['#24899a', '青蓝'],
+        ['#968035', '麦金'],
+        ['#626b82', '石板灰'],
+      ];
+      let panel = null;
+      const newProjectButton = () =>
+        btn('createProject', '新建项目', icon('plus', 16) + '新建项目', 'createBtn');
+      const coverArt = (p) =>
+        p.cover === -1 ? '<div class="plainArt">' + icon(p.icon, 92) + '</div>' : picture(p.cover);
+      const previewThumb = (p) =>
+        p.cover < 0
+          ? '<div class="plainThumb" style="' + themed(p) + '">' + icon(p.icon, 24) + '</div>'
+          : picture(p.cover);
+      function projectActions(p) {
+        return (
+          ib('editProject:' + p.id, '编辑项目', 'pencil', 16, 'editProject') +
+          ib('deleteProject:' + p.id, '删除项目', 'trash-2', 16, 'deleteProject')
+        );
+      }
+      function selectRow(p, action, active) {
+        return btn(
+          action,
+          p.name,
+          previewThumb(p) +
+            '<span class="grow"><strong>' +
+            esc(p.name) +
+            '</strong><small>' +
+            summary(members(p.id)) +
+            '</small></span>' +
+            icon(active ? 'check' : 'chevron-right', 16),
+          'option projectOption ' + (active ? 'selected' : ''),
+        );
+      }
+      function confirmDelete(id) {
+        const p = findProject(id),
+          ts = members(id);
+        return `<div class="confirmDelete" role="alertdialog" aria-label="确认删除项目">
+ <strong>删除「${esc(p.name)}」？</strong>
+ <p>${ts.length ? '将保留全部 ' + ts.length + ' 项任务（已完成 ' + completed(ts) + ' 项），并转为独立任务。步骤、关注和日期不变。' : '项目内没有任务。'}</p>
+ <div class="flex">${btn('keepProject', '取消删除', '取消', 'cancelBtn')}${btn('confirmProject:' + id, '确认删除项目', '删除项目', 'dangerBtn')}</div></div>`;
+      }
+      function manager() {
+        const rows = S.projects
+          .map((p) => {
+            const ts = members(p.id),
+              n = completed(ts);
+            return `<div class="projectRow" style="${themed(p)}"><div class="rowBody">
+ ${btn('enterProject:' + p.id, '进入' + p.name, previewThumb(p) + `<span class="grow"><span class="rowTitle">${icon(p.icon, 15)}<strong>${esc(p.name)}</strong></span><small>${summary(ts)}</small>${track(n, ts.length)}</span>`, 'rowLink')}
+ ${projectActions(p)}</div>${panel.armed === p.id ? confirmDelete(p.id) : ''}</div>`;
+          })
+          .join('');
+        return `<div class="projectSheet manager" role="dialog" aria-label="管理项目">
+ <div class="pmHead"><h3>管理项目 <small>${S.projects.length}</small></h3>${newProjectButton()}${ib('closePanel', '关闭', 'x', 19)}</div>
+ <div class="projectRows">${rows || '<div class="pmEmpty">' + icon('folder-kanban', 35) + '<strong>还没有项目</strong><small>点击“新建项目”，把相关任务放在一起。</small></div>'}</div></div>`;
+      }
+      function draftPreview(p) {
+        return `<div class="draftPreview" style="${themed(p)}">${coverArt(p)}<div class="previewLabel">${icon(p.icon, 21)}<b>${esc(p.name.trim() || '项目名称')}</b></div></div>`;
+      }
+      function projectForm() {
+        const p = panel.draft;
+        const option = (key, val, title, html) =>
+          btn(key + ':' + val, title, html, p[key] === val ? 'pick selectedPick' : 'pick');
+        const icons = glyphs.map(([value, label]) => option('icon', value, label, icon(value, 18))).join('');
+        const colors = swatches
+          .map(([value, label]) =>
+            option(
+              'color',
+              value,
+              label,
+              '<span style="--swatch:' + value + '">' + icon('check', 14) + '</span>',
+            ),
+          )
+          .join('');
+        const covers = [-1, 0, 1, 2, 3]
+          .map((n) =>
+            option(
+              'coverPick',
+              String(n),
+              n < 0 ? '纯色' : artNames[n],
+              n < 0 ? icon('image-off', 16) : picture(n),
+            ),
+          )
+          .join('');
+        return `<form class="projectSheet projectForm" role="dialog" aria-label="${p.id ? '编辑项目' : '新建项目'}" novalidate>
+ <div class="pmHead"><h3>${p.id ? '编辑项目' : '新建项目'}</h3><div class="grow"></div>${ib('closePanel', '取消编辑', 'x', 19)}</div>
+ <div class="formBody">${draftPreview(p)}
+ <label class="projectName">项目名称<input name="projectName" autocomplete="off" maxlength="40" value="${esc(p.name)}" placeholder="例如，春季旅行计划" required></label>
+ <div class="nameError" role="alert"></div>
+ <div class="pmGroup"><span>项目图标</span><div class="picker glyphs">${icons}</div></div>
+ <div class="pmGroup"><span>项目标识色</span><div class="picker palette">${colors}</div></div>
+ <div class="pmGroup"><span>项目封面</span><div class="picker coverPicker">${covers}</div></div></div>
+ <div class="pmFooter">${btn('closePanel', '取消', '取消', 'cancelBtn')}<button class="primary" type="submit">${p.id ? '保存修改' : '创建项目'}</button></div></form>`;
+      }
+      function drawPanel(focus = true) {
+        let origin = null;
+        for (const screen of $$('.screen')) {
+          const body = screen.querySelector('main');
+          const old = screen.querySelector('.projectLayer');
+          const oldScroll = old?.querySelector('.projectRows,.formBody')?.scrollTop || 0;
+          old?.remove();
+          body.inert = !!panel;
+          if (!panel) continue;
+          const layer = document.createElement('div');
+          layer.className = 'projectLayer ' + panel.kind + 'Layer';
+          layer.innerHTML =
+            panel.kind === 'manage'
+              ? manager()
+              : panel.kind === 'form'
+                ? projectForm()
+                : confirmDelete(panel.armed);
+          screen.appendChild(layer);
+          if (panel.kind === 'form') styleDraft(layer);
+          const scroller = layer.querySelector('.projectRows,.formBody');
+          if (scroller) scroller.scrollTop = oldScroll;
+          const confirm = layer.querySelector('.confirmDelete');
+          if (confirm && scroller) {
+            const delta = confirm.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+            if (delta > 0) scroller.scrollTop += delta + 8;
+          }
+          if (!origin || screen.closest(mobile ? '.phone' : '.web')) origin = layer;
+        }
+        if (focus && origin) {
+          const first =
+            origin.querySelector('.confirmDelete .cancelBtn,input') || origin.querySelector('button');
+          first?.focus({ preventScroll: true });
+        }
+      }
+      function styleDraft(layer) {
+        const p = panel.draft;
+        const form = layer.querySelector('form');
+        form.style.setProperty('--pick', p.color);
+        for (const el of layer.querySelectorAll('.pick')) {
+          const [key, value] = el.dataset.a.split(':');
+          const active = value === String(key === 'coverPick' ? p.cover : p[key]);
+          el.classList.toggle('selectedPick', active);
+          el.setAttribute('aria-pressed', String(active));
+        }
+      }
+      function refreshDraft() {
+        for (const layer of $$('.formLayer')) {
+          layer.querySelector('.draftPreview').outerHTML = draftPreview(panel.draft);
+          styleDraft(layer);
+        }
+      }
+      function projectEditor(p) {
+        const fromManager = panel?.kind === 'manage';
+        panel = {
+          kind: 'form',
+          fromManager,
+          draft: p ? { ...p } : { id: null, name: '', icon: 'plane', color: '#24899a', cover: 1 },
+        };
+        drawPanel();
+      }
+      function showManager() {
+        dialog.close();
+        panel = { kind: 'manage' };
+        drawPanel();
+      }
+      function closePanel() {
+        if (panel?.armed && panel.kind === 'manage') panel.armed = null;
+        else if (panel?.fromManager) panel = { kind: 'manage' };
+        else panel = null;
+        drawPanel();
+      }
+      document.addEventListener('input', (e) => {
+        if (!e.target.matches('.projectForm input')) return;
+        panel.draft.name = e.target.value;
+        for (const input of $$('.projectForm input')) {
+          if (input !== e.target) input.value = panel.draft.name;
+          input.removeAttribute('aria-invalid');
+        }
+        for (const el of $$('.nameError')) el.textContent = '';
+        refreshDraft();
+      });
+      function saveProject() {
+        const p = { ...panel.draft, name: panel.draft.name.trim() };
+        if (!p.name) {
+          for (const el of $$('.nameError')) el.textContent = '请填写项目名称';
+          for (const el of $$('.projectName input')) el.setAttribute('aria-invalid', 'true');
+          const field =
+            $(mobile ? '.phone .projectName input' : '.web .projectName input') || $('.projectName input');
+          field.focus();
+          return;
+        }
+        if (p.id) {
+          Object.assign(findProject(p.id), p);
+          panel = panel.fromManager ? { kind: 'manage' } : null;
+          render();
+        } else {
+          p.id = 'p' + ++S.projectSeq;
+          S.projects.unshift(p);
+          panel = null;
+          navigate(p.id);
+        }
+      }
+      function removeProject(id) {
+        if (!panel || panel.armed !== id) return;
+        const p = findProject(id),
+          affected = members(id);
+        for (const t of affected) t.cat = null;
+        S.projects = S.projects.filter((x) => x.id !== id);
+        const deletingCurrent = S.project === id;
+        if (deletingCurrent) {
+          history.replaceState({}, '', hashFor(-1));
+          visit(-1);
+        } else {
+          panel = panel.kind === 'manage' ? { kind: 'manage' } : null;
+          render();
+        }
+        pages.delete(id);
+        if (!panel) toast(affected.length ? '已保留 ' + affected.length + ' 项独立任务' : '已删除空项目');
+      }
+      function projectEvent(a, k, b) {
+        switch (a) {
+          case 'manage':
+            showManager();
+            break;
+          case 'enterProject':
+            panel = null;
+            drawPanel();
+            navigate(k);
+            break;
+          case 'createProject':
+            projectEditor(null);
+            break;
+          case 'editProject':
+            projectEditor(findProject(k));
+            break;
+          case 'icon':
+          case 'color':
+            panel.draft[a] = k;
+            refreshDraft();
+            break;
+          case 'coverPick':
+            panel.draft.cover = Number(k);
+            refreshDraft();
+            break;
+          case 'deleteProject':
+            if (panel?.kind === 'manage') panel.armed = k;
+            else panel = { kind: 'delete', armed: k };
+            drawPanel();
+            break;
+          case 'keepProject':
+          case 'closePanel':
+            closePanel();
+            break;
+          case 'confirmProject':
+            removeProject(k);
+            break;
+          default:
+            return false;
+        }
+        return true;
+      }
+      document.addEventListener('click', (e) => {
+        if (e.target.classList.contains('projectLayer')) closePanel();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && panel && !dialog.open) {
+          e.preventDefault();
+          closePanel();
+        }
+      });
+      function openPreview() {
+        const initial = new URLSearchParams(location.search).get('panel');
+        if (initial === 'manage') showManager();
+        if (initial === 'new') projectEditor(null);
+        if (initial === 'edit' && inProject()) projectEditor(findProject(S.project));
+      }
+
+      const themeChoice = new URLSearchParams(location.search).get('theme');
+      document.body.classList.toggle(
+        'dark',
+        themeChoice === 'dark' || (!themeChoice && matchMedia('(prefers-color-scheme: dark)').matches),
+      );
+      load();
+      openPreview();
+    </script>
+  </body>
+</html>

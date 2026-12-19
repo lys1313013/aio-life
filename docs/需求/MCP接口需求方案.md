@@ -1,10 +1,10 @@
 # MCP 接口范围与需求
 
-工具目录盘点于 2026-11-26。业务后端 `/api/mcp` 提供读写工具；独立查询服务的 `/mcp` 仅提供只读查询，两者工具、协议响应与权限链路分别维护。连接和调试步骤见[后端接入说明](../../aio-life-server/docs/mcp/streamable-http.md)。
+工具目录盘点于 2026-12-19。业务后端 `/api/mcp` 提供读写工具；独立查询服务的 `/mcp` 仅提供只读查询，两者工具、协议响应与权限链路分别维护。连接和调试步骤见[后端接入说明](../../aio-life-server/docs/mcp/streamable-http.md)。
 
 ## 当前工具目录
 
-源码当前注册 17 个工具，分布于 `top.aiolife.record.mcp` 的 8 个 `@McpToolProvider`。部署后的目录及字段以实际 `tools/list` 为准；本文数量仅表示本次源码盘点，未调用运行环境。
+源码当前注册 18 个工具，分布于 `top.aiolife.record.mcp` 的 9 个 `@McpToolProvider`。部署后的目录及字段以实际 `tools/list` 为准；本文数量仅表示本次源码盘点，未调用运行环境。
 
 | 工具 | 能力 | 主要参数／限制 |
 | --- | --- | --- |
@@ -13,9 +13,10 @@
 | `time_record_update` | 修改当前用户已有时迹 | 必填字符串 `id`，另从 `categoryId/date/title/description/startMinute/endMinute` 中至少提供一个非 `null` 值 |
 | `thought_save` | 新增闪念，可填写备注 | `content` 必填，`remark` 可选 |
 | `time_tracker_category_list` | 当前用户可见时迹分类 | 无参数 |
-| `task_list` | 待办主任务及明细 | 可选 `page/pageSize`，返回 `items/total`，供逐页选择真实 ID |
-| `task_detail_save` | 新增待办明细 | `taskId`、`content`、可选 `priority/isStarred` |
-| `task_detail_update` | 修改现有待办明细 | 字符串 `id`；`priority/isStarred/isCompleted` 至少一项 |
+| `task_project_list` | 分页查询项目和进度 | 可选 `page/pageSize`，从结果取得项目 ID |
+| `task_list` | 分页查询独立任务和项目任务，含有序步骤 | 可选 `page/pageSize`，从结果取得任务 ID 和版本 |
+| `task_save` | 创建待开始的任务 | 必填 `title`，可选 `projectId/priority/isStarred/plannedDate/dueDate`。不传项目 ID 创建独立任务 |
+| `task_update` | 修改现有任务 | 必填字符串 `id` 和数字 `version`，另提供 `title/status/priority/isStarred` 中至少一项 |
 | `dashboard_cards` | 当前用户仪表盘卡片 | 无参数 |
 | `read_record_query` | 分页阅读记录 | `title/status/page/pageSize` |
 | `movie_query` | 分页观影记录 | `title/status/page/pageSize` |
@@ -32,18 +33,19 @@
 - 日期使用 `yyyy-MM-dd`。时迹分钟为闭区间，时长为 `endMinute - startMinute + 1`。
 - `time_record_save` 可显式指定闭区间分钟 `startMinute/endMinute`（0–1439，结束不早于开始）。省略两者时，只允许今天，从最后一条结束分钟加一追加到当前分钟；不存在可追加时段时拒绝，不裁剪成重复记录。非今天的记录必须提供起止时间。阅读／观影关联及运动明细使用现有 REST 接口。
 - `time_record_update` 从 `time_record_queryByDateRange` 获取记录 `id`，从 `time_tracker_category_list` 获取可用分类 `categoryId`。省略或传 `null` 保留原字段，标题和描述可传空字符串清空。起止分钟可单独修改，服务端在合并后校验范围并重算时长。已有阅读／观影关联和运动明细保留。日期变更会同步移动本人已有运动明细，并按普通业务 MCP 的现有规则检查运动菜单锁。成功结果为 `true`。
-- `task_detail_update` 只更新非 `null` 字段，数字 `0` 仍表示明确修改；须修改已有且属于当前用户的明细，不会隐式新增。
+- 任务标题限 100 个字符。任务可独立存在，也可从 `task_project_list` 选取项目 ID。计划日期和截止日期可分别填写。步骤仅在任务中展示，关注和优先级均作用于任务。
+- `task_save` 与 `task_update` 返回任务及其版本。修改前从 `task_list` 或上次成功结果取得 `id` 和 `version`。只修改传入的非 `null` 字段，数字 `0` 会写入。版本冲突时重新查询并确认差异，不能直接覆盖。项目维护和步骤编辑使用业务 REST 接口。
 - 阅读、观影、目标和视频查询的状态筛选使用 `not_started/in_progress/completed/on_hold`。响应展示中文业务标签，各模块文案可不同。
 - 目标类型为 `GoalTypeEnum` 的 1–10；目标进度更新的 `status` 使用 `in_progress/completed/on_hold`，与查询使用同一状态代码。
 - 纪念日查询 `type` 当前使用“纪念日／倒数日”；纪念日距离按下一次发生日期计算，倒数日按实际目标日期计算。
-- 优先级为 `1/10/20`（高／中／低），二值字段 `isStarred/isCompleted` 使用数字 0／1。不要把这些业务数量改成字符串 ID。
+- 任务阶段 `status` 为 0 待开始、1 进行中、2 已完成。优先级 `priority` 为 0 普通、1 中、2 高。关注 `isStarred` 与步骤勾选 `isCompleted` 使用数字 0／1。新任务默认普通且未关注。
 
 ## 参数与结果契约
 
 - ID 入参统一使用字符串，禁止经过 JavaScript Number 转换；必填、正整数 ID 格式、分页和数值范围会进入 inputSchema，工具执行时也进行 Bean Validation。
-- 阅读、观影、目标和视频查询使用 `page/pageSize`，默认 1／10，最多 100；`task_list` 同样支持分页。旧 `size` 不再接受。
-- `task_list` 返回 `items/total`；阅读、观影、目标和视频工具的分页结果仍为 `records/total`。应根据具体工具结果读取，不混用。
-- `task_detail_update` 至少提供一个非 null 的更新字段，`goal_progress_update` 至少提供 `currentValue/status` 中的一项；这些跨字段规则见工具说明，服务端也会校验。可选字段不能自动填成枚举第一项。
+- 阅读、观影、目标和视频查询使用 `page/pageSize`，默认 1／10，最多 100。`task_list` 和 `task_project_list` 采用相同分页规则。
+- `task_list` 和 `task_project_list` 返回 `items/total`；阅读、观影、目标和视频工具的分页结果仍为 `records/total`。应根据具体工具结果读取，不混用。
+- `task_update` 至少提供一个非 null 的更新字段，`goal_progress_update` 至少提供 `currentValue/status` 中的一项；这些跨字段规则见工具说明，服务端也会校验。可选字段不能自动填成枚举第一项。
 - MCP `tools/call` 返回 `content` 与 `isError`，业务值在文本内容中，不套用 HTTP `{ code, message, data }`。工具接入与业务 REST 共用 Bearer 用户身份。
 
 ## 普通业务 MCP 密码确认（待实现）

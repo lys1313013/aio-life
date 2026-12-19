@@ -8,15 +8,12 @@
 
 ### TASK-01 待办
 
-证据：Web `views/task-center/todo/index.vue`、`task-edit-drawer.vue`；Server `record/api/{TaskColumn,Task,TaskDetail}Controller.java`。路由 `/pages/tasks/todo`。
+2026-12-19 任务模块重新设计。移动端路由仍为 `/pages/tasks/todo`，使用[任务看板契约](../API参数规范.md#分页与筛选)。[Web](../../aio-life-front/apps/web-antd/src/views/task-center/todo/index.vue)、[移动端](../../aio-life-mobile/src/pages/tasks/todo.uvue)和[后端](../../aio-life-server/src/main/java/top/aiolife/record/api/TaskController.java)共同维护任务、项目和步骤。
 
-- [x] 列查询、新增、标题/背景编辑、删除、触屏前后排序；`GET /taskColumn/query`，`POST /taskColumn`，`PUT/DELETE /taskColumn/{id}`，`POST /taskColumn/reSort` 数组。
-- [x] 任务查询、搜索、新增、内容/说明/截止日期时间编辑、删除、跨列移动、上下排序；`GET /tasks?get=1&pageSize=100`，`POST /tasks`，`PUT/DELETE /tasks/{id}`，`POST /tasks/reSort` 数组。
-- [x] 明细查询/新增/编辑/删除、完成切换、优先级 `1/10/20`、起止日期时间、关注切换、上下排序；`/taskDetails` GET/POST/PUT，DELETE `/{id}`，POST `/reSort`、`/star/{id}`、`/unstar/{id}`。
-- [x] 请求失败保留列表/表单，详情错误禁新增，旧详情请求隔离；字符串 ID，明细关联/星标/状态保留。
-- [ ] 手机/平板/桌面深浅主题、弹窗键盘及手势 E2E。
-
-实际服务端删除列只删列，Web确认文案错误声称级联删除。Mobile 将此列原任务放入“未归类”，避免无声隐藏；不改变后端删除语义。
+- 全部任务包含独立任务和项目任务，移动端通过阶段页签切换。项目支持新增、编辑和删除，删除后保留任务。
+- 任务支持归属调整、计划和截止、优先级、关注、搜索、阶段切换与步骤勾选。首页关注待办和看板按同一任务 ID 与版本写入。
+- Web 与移动端 H5 均使用模拟数据检查了 390、768、1440 px 下的深浅主题、项目看板和编辑弹窗。Web 桌面支持跨列拖动，移动端滑动切换阶段页签，移动任务时明确选择目标阶段。
+- 已检查项目增删改、任务移入和移出、按步骤搜索、刷新失败重试、首页完成与撤销。可复用 [Web 看板用例](../../aio-life-front/scripts/e2e/task-board.mjs)和[移动端卡片用例](../../aio-life-mobile/tests/e2e/tasks-responsive-cards.spec.js)。未覆盖真实账号跨端联调、原生真机和微信真机。
 
 ### TASK-02 目标
 

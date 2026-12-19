@@ -31,7 +31,12 @@
 
 Web 消息中心通过 `GET /message/conversations` 读取会话摘要，再通过 `GET /message/conversations/{peer}/messages` 读取选中会话，系统会话的 `peer` 为 `system`。历史消息按 ID 降序返回数组。满页时取原始数组末条消息的 `id` 作为下一页的 `beforeId`，空页或短页停止。会话级已读和删除分别使用 `PUT /message/conversations/{peer}/read` 和 `DELETE /message/conversations/{peer}`。
 
-移动待办使用 `GET /taskDetails/batch` 批量读取清单明细，`taskIds` 为重复的查询参数，每次最多 50 个字符串 ID。空清单在响应中没有明细，客户端按 `taskId` 分组。
+任务看板通过 `GET /tasks` 与 `GET /tasks/projects` 分别逐页读取任务和项目，均使用 `page/pageSize`，上限 200，按创建时间、ID 倒序。每项任务直接包含有序 `steps` 和可空的 `projectId/projectName`。项目的 `totalCount/completedCount` 为本人全部有效任务的数量。两端在本地按阶段、项目、关键词、关注筛选并按需按计划日排序。系统首页 `GET /tasks/watched` 直接返回已关注且未完成的任务数组。
+
+- `POST /tasks`、`POST /tasks/projects` 创建。任务的 `steps` 必填，无步骤传空数组。新步骤不传 ID。阶段 `status` 为 0 待开始、1 进行中、2 已完成，`priority` 为 0 普通、1 中、2 高，`isStarred/isCompleted` 为 0 或 1。
+- `PUT /tasks/{id}`、`PUT /tasks/projects/{id}` 带 `version` 完整编辑，空值清除可选字段。任务移出项目清空 `projectId`，已有步骤保留字符串 ID，缺少的步骤逻辑删除。计划日与截止日独立可空。起止时刻必须在计划当天，允许只传开始时刻。清空排期时同时清空起止时刻。
+- `PUT /tasks/{id}/state` 带 `version` 和至少一种目标状态，传 `status`、`isStarred` 或成对的 `stepId/isCompleted`。成功以返回的任务和新版本为准。版本过期须保留草稿，重新加载后再处理。
+- `POST /tasks/{id}/delete`、`POST /tasks/projects/{id}/delete` 仅提交 `version`。删除任务同时逻辑删除步骤，删除项目解除其任务归属并递增受影响任务的版本，不删除任务。
 
 独立 Query 校验 `dataset=catalog` 的凭据和账号后，从当前网关发布的 Schema 生成完整目录。升级时同批部署 Query 网关与业务后端，或先部署新版 Query 网关再部署新版业务后端。随后更新客户端。
 
