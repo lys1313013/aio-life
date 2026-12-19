@@ -1,0 +1,4466 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>我的目标 · AIO Life</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --bg: #f5f7fb;
+        --paper: #fff;
+        --ink: #182337;
+        --sub: #64738a;
+        --line: #e4e9f1;
+        --soft: #f1f4f9;
+        --blue: #285ee8;
+        --green: #12956a;
+        --red: #d74442;
+        --amber: #c6760b;
+        --purple: #8256d9;
+        --teal: #089995;
+        --rose: #d55383;
+        --sky: #e7f1ff;
+        --shadow: 0 2px 5px #21376805, 0 4px 18px #21376804;
+        --wash: color-mix(in srgb, var(--blue) 7%, var(--paper));
+        color-scheme: light;
+      }
+      :root.dark {
+        --bg: #10141c;
+        --paper: #1b212c;
+        --ink: #f0f4fa;
+        --sub: #a9b5c9;
+        --line: #303a49;
+        --soft: #272f3d;
+        --blue: #83aaff;
+        --green: #51cba0;
+        --amber: #f3b655;
+        --red: #ff928b;
+        --purple: #b29bff;
+        --teal: #52ccc0;
+        --rose: #ff8ab2;
+        --sky: #1b304e;
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        font:
+          14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+        min-width: 0;
+      }
+      button {
+        background: none;
+        cursor: pointer;
+        border: 0;
+        font-weight: 500;
+        border-radius: 9px;
+        padding: 0 13px;
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        white-space: nowrap;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      button:hover {
+        background: var(--soft);
+      }
+      :focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--blue) 45%, transparent);
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.52;
+        cursor: default;
+      }
+      .primary {
+        background: #285ee8;
+        color: white;
+        box-shadow: 0 3px 7px #1646b21c;
+        padding: 0 17px;
+      }
+      .primary:hover {
+        background: #204fc7;
+      }
+      .icon {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        color: var(--sub);
+        flex: none;
+      }
+      svg.ico {
+        width: 18px;
+        height: 18px;
+        vertical-align: middle;
+        flex: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      .wrap {
+        width: min(1240px, 92%);
+        margin: auto;
+      }
+      .row,
+      .spread,
+      .brand,
+      .top nav,
+      .state {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .spread {
+        justify-content: space-between;
+      }
+      .top {
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+      }
+      .top > .wrap {
+        height: 64px;
+      }
+      .brand {
+        font-size: 20px;
+        letter-spacing: -0.6px;
+        font-weight: 700;
+        gap: 10px;
+      }
+      .brand span {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(140deg, #568bff, #204fe0);
+        border-radius: 10px;
+        color: white;
+      }
+      .brand svg.ico {
+        width: 23px;
+        height: 23px;
+      }
+      .top nav {
+        color: var(--sub);
+        font-size: 13px;
+        gap: 12px;
+      }
+      .top nav:before {
+        content: '';
+        height: 18px;
+        width: 1px;
+        background: var(--line);
+        margin: 0 8px 0 14px;
+      }
+      .top nav b {
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .top nav svg.ico {
+        width: 14px;
+      }
+      .hero {
+        margin: 28px 0 24px;
+        position: relative;
+        isolation: isolate;
+        border-radius: 20px;
+        background: var(--sky);
+        overflow: hidden;
+        padding: 28px 36px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 18px;
+      }
+      .art {
+        height: 100%;
+        width: 63%;
+        position: absolute;
+        right: 0;
+        top: 0;
+        z-index: -1;
+        mask-image: linear-gradient(90deg, transparent, #000 48%);
+      }
+      .dark .art {
+        filter: brightness(0.58) hue-rotate(8deg) saturate(0.87);
+      }
+      .hero h1 {
+        font-size: 30px;
+        letter-spacing: -0.8px;
+        line-height: 1.3;
+      }
+      .hero p {
+        margin-top: 7px;
+        color: color-mix(in srgb, var(--ink) 72%, transparent);
+        font-size: 14px;
+      }
+      .hero p b {
+        font-weight: 600;
+      }
+      input,
+      select,
+      textarea {
+        background: var(--paper);
+        width: 100%;
+        height: 38px;
+        padding: 0 11px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      input::placeholder {
+        color: color-mix(in srgb, var(--sub) 82%, transparent);
+      }
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: var(--blue);
+        outline: none;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 10%, transparent);
+      }
+      select {
+        cursor: pointer;
+        appearance: none;
+        padding-right: 28px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%238795a9' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-position: right 10px center;
+        background-repeat: no-repeat;
+      }
+
+      :root {
+        --indigo: #6067cf;
+        --orange: #cf691d;
+        --tone: var(--blue);
+        --edge: color-mix(in srgb, var(--sub) 33%, var(--paper));
+        --teal: #07837d;
+        --green: #0c815d;
+        --amber: #ac690c;
+        --rose: #be4677;
+      }
+      :root.dark {
+        --indigo: #abb3ff;
+        --orange: #ffac70;
+        --edge: #46556b;
+      }
+      html:has(dialog[open]) {
+        overflow: hidden;
+      }
+      button,
+      summary {
+        touch-action: manipulation;
+      }
+      button,
+      span,
+      div,
+      label,
+      aside,
+      section,
+      article,
+      form,
+      h2,
+      h3,
+      p,
+      small,
+      details {
+        min-width: 0;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      small,
+      .explain,
+      .foot {
+        font-size: 13px;
+        color: var(--sub);
+      }
+      i {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .wrap {
+        width: min(1190px, 92%);
+      }
+      .hero-actions {
+        gap: 12px;
+      }
+      #quick {
+        background: color-mix(in srgb, var(--paper) 89%, transparent);
+        color: var(--blue);
+        padding: 0 17px;
+        box-shadow: var(--shadow);
+      }
+      #quick:hover {
+        background: var(--paper);
+      }
+      .link {
+        color: var(--blue);
+        height: auto;
+        min-height: 30px;
+        font-size: 13px;
+        padding: 0 4px;
+      }
+      .link:hover {
+        background: transparent;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .link .ico {
+        width: 16px;
+        height: 16px;
+      }
+      .end {
+        justify-content: flex-end;
+      }
+      .ideas-title {
+        margin: 26px 0 15px;
+      }
+      #ideas {
+        margin: 0 0 24px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+      }
+      #goals {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .tile {
+        display: flex;
+        position: relative;
+        flex-direction: column;
+        height: auto;
+        align-items: stretch;
+        justify-content: flex-start;
+        background: var(--paper);
+        padding: 20px;
+        border-radius: 16px;
+        text-align: left;
+        box-shadow: var(--shadow);
+        border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+        white-space: normal;
+        overflow-wrap: anywhere;
+        transition:
+          box-shadow 0.18s,
+          border-color 0.18s,
+          transform 0.18s;
+      }
+      .tile:hover {
+        background: var(--paper);
+        border-color: color-mix(in srgb, var(--tone) 40%, var(--line));
+        box-shadow: 0 8px 26px #1630650f;
+      }
+      .idea:hover {
+        transform: translateY(-2px);
+      }
+      .idea {
+        gap: 5px;
+      }
+      .idea strong {
+        font-size: 16px;
+        line-height: 1.5;
+        font-weight: 600;
+        margin-top: 11px;
+      }
+      .group-name {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--sub);
+        font-weight: 500;
+        font-size: 13px;
+      }
+      .glyph {
+        color: var(--accent);
+        flex: none;
+        background: color-mix(in srgb, var(--accent) 11%, var(--paper));
+        height: 35px;
+        width: 35px;
+        border-radius: 11px;
+      }
+      .glyph .ico {
+        height: 19px;
+        width: 19px;
+      }
+      .round {
+        color: var(--sub);
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+      }
+      .idea:hover .round,
+      .idea:focus-visible .round {
+        background: color-mix(in srgb, var(--tone) 10%, transparent);
+        color: var(--tone);
+      }
+      .explain {
+        font-weight: 400;
+        line-height: 1.55;
+      }
+      .foot {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 28px 0 36px;
+        gap: 8px;
+        font-size: 12px;
+      }
+      .foot .link {
+        font-size: 12px;
+      }
+      .findbar {
+        margin-bottom: 18px;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .tabs button {
+        gap: 6px;
+        color: var(--sub);
+        height: 36px;
+      }
+      .tabs button[aria-pressed='true'] {
+        background: var(--paper);
+        color: var(--blue);
+        box-shadow: var(--shadow);
+        font-weight: 600;
+      }
+      .tabs button small {
+        color: inherit;
+        font-size: 12px;
+      }
+      .finder {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: 226px;
+      }
+      .finder > .ico,
+      .finder > i {
+        position: absolute;
+        left: 12px;
+        color: var(--sub);
+        pointer-events: none;
+      }
+      .finder input {
+        padding-left: 38px;
+        color: var(--ink);
+      }
+      .state {
+        color: var(--sub);
+        background: var(--soft);
+        font-size: 12px;
+        border-radius: 8px;
+        line-height: 24px;
+        padding: 0 9px;
+        flex: none;
+      }
+      .state.won {
+        background: color-mix(in srgb, var(--green) 9%, var(--paper));
+        color: var(--green);
+      }
+      .tile > .spread > .row > .ico {
+        color: var(--blue);
+        width: 15px;
+        height: 15px;
+      }
+      .goal h3 {
+        margin: 15px 0 4px;
+      }
+      .openGoal {
+        white-space: normal;
+        text-align: left;
+        padding: 0;
+        font-weight: 600;
+        font-size: 17px;
+        height: auto;
+        justify-content: flex-start;
+        line-height: 1.45;
+      }
+      .openGoal:hover {
+        background: transparent;
+      }
+      .openGoal:after {
+        position: absolute;
+        content: '';
+        inset: 0;
+        border-radius: 16px;
+      }
+      .goal p {
+        margin-bottom: 15px;
+      }
+      .number {
+        margin-top: auto;
+        color: var(--sub);
+        font-size: 13px;
+        align-items: baseline;
+      }
+      .number strong {
+        font-size: 23px;
+        color: var(--tone);
+        font-weight: 650;
+      }
+      .number b {
+        color: var(--tone);
+        font-size: 14px;
+      }
+      .track {
+        height: 7px;
+        border-radius: 6px;
+        background: var(--soft);
+        margin: 7px 0 16px;
+        overflow: hidden;
+      }
+      .track > div {
+        background: var(--tone);
+        height: 100%;
+        border-radius: 6px;
+      }
+      .tileFoot button {
+        position: relative;
+        height: 33px;
+        font-size: 13px;
+        color: var(--sub);
+        z-index: 1;
+      }
+      .tileFoot .add {
+        color: var(--tone);
+        background: color-mix(in srgb, var(--tone) 9%, var(--paper));
+        font-weight: 600;
+      }
+      .tileFoot .add:hover {
+        background: color-mix(in srgb, var(--tone) 16%, var(--paper));
+      }
+      .tileFoot .ico {
+        width: 16px;
+        height: 16px;
+      }
+      #empty,
+      .emptyState {
+        color: var(--sub);
+        text-align: center;
+        padding: 28px 12px;
+      }
+      #empty h3 {
+        font-size: 15px;
+        font-weight: 500;
+        margin-bottom: 12px;
+      }
+      #memoryAlert,
+      [role='alert'] {
+        padding: 10px 13px;
+        background: color-mix(in srgb, var(--red) 7%, var(--paper));
+        font-size: 13px;
+        border-radius: 9px;
+        color: var(--red);
+      }
+      #memoryAlert {
+        margin-bottom: 20px;
+      }
+      dialog {
+        padding: 0;
+        width: min(460px, calc(100vw - 36px));
+        max-width: none;
+        border: 1px solid color-mix(in srgb, var(--edge) 42%, transparent);
+        border-radius: 20px;
+        background: var(--paper);
+        color: var(--ink);
+        box-shadow: 0 18px 70px #05102032;
+        overscroll-behavior: contain;
+        max-height: calc(100vh - 44px);
+        max-height: calc(100dvh - 44px);
+        overflow: hidden;
+      }
+      dialog[open],
+      dialog form {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      dialog::backdrop {
+        background: rgb(18 31 56 / 35%);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+      }
+      .dark dialog::backdrop {
+        background: rgb(5 10 19 / 55%);
+      }
+      dialog header,
+      dialog footer {
+        flex: none;
+        padding: 14px 22px;
+        gap: 12px;
+      }
+      dialog header {
+        border-bottom: 1px solid var(--line);
+      }
+      dialog footer {
+        border-top: 1px solid var(--line);
+      }
+      dialog footer > .row {
+        margin-left: auto;
+      }
+      dialog header h2 {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      dialog header > .row {
+        flex: none;
+      }
+      dialog header .icon[data-close] {
+        margin-right: -8px;
+      }
+      dialog footer .primary {
+        min-width: 98px;
+      }
+      dialog .content,
+      #config {
+        overflow: auto;
+        min-height: 0;
+        overscroll-behavior: contain;
+        padding: 22px 24px;
+      }
+      dialog p {
+        line-height: 1.75;
+        color: var(--sub);
+      }
+      .danger {
+        color: var(--red);
+      }
+      button.destructive {
+        color: white;
+        background: #ca3739;
+      }
+      button.destructive:hover {
+        background: #bc292f;
+      }
+      .stack,
+      #config,
+      .field,
+      dialog label:not(.check, .finder) {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .stack > *,
+      #config > * {
+        flex: none;
+      }
+      .field,
+      dialog label:not(.check, .finder) {
+        gap: 7px;
+        color: var(--sub);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      dialog input:not([type='checkbox']),
+      dialog select,
+      #topic,
+      .suffix {
+        height: 41px;
+        color: var(--ink);
+        font-size: 14px;
+        line-height: normal;
+        font-weight: 400;
+        background-color: var(--paper);
+        border: 1px solid var(--edge);
+        border-radius: 9px;
+      }
+      dialog input:not([type='checkbox']):focus,
+      dialog select:focus,
+      .suffix:focus-within,
+      #topic:focus-visible {
+        border-color: var(--blue);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 12%, transparent);
+        outline: none;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .pair:empty {
+        display: none;
+      }
+      .pair > :only-child,
+      .pair > :has(+ [hidden]),
+      .pair > [hidden] + * {
+        grid-column: 1/-1;
+      }
+      .suffix {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding-right: 12px;
+      }
+      .suffix > span {
+        color: var(--sub);
+        flex: none;
+        max-width: 50%;
+        font-size: 13px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      dialog .suffix input:not([type='checkbox']),
+      dialog .suffix input:not([type='checkbox']):focus {
+        height: 100%;
+        border: 0;
+        box-shadow: none;
+        padding-right: 0;
+        background: transparent;
+      }
+      .check {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .check input {
+        accent-color: var(--blue);
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        box-shadow: none;
+      }
+      .optionRow {
+        display: flex;
+        gap: 10px 18px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      #editor {
+        width: min(924px, calc(100vw - 34px));
+      }
+      #editor header {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+      }
+      #editor header .icon[data-close] {
+        justify-self: end;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+        min-height: 0;
+        overflow: hidden;
+      }
+      #config {
+        padding: 24px 26px 20px;
+        gap: 19px;
+      }
+      #autoPane,
+      #manualPane {
+        gap: 19px;
+      }
+      #topic {
+        padding: 0 11px;
+        gap: 9px;
+        text-align: left;
+      }
+      #topic .glyph {
+        width: auto;
+        height: auto;
+        background: none;
+      }
+      #topic span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #topic > .ico {
+        margin-left: auto;
+        color: var(--sub);
+        width: 15px;
+        height: 15px;
+      }
+      .segments {
+        display: flex;
+        align-items: stretch;
+        background: var(--soft);
+        padding: 4px;
+        border-radius: 11px;
+        gap: 3px;
+      }
+      .segments button {
+        color: var(--sub);
+        font-size: 13px;
+        height: 32px;
+        padding: 0 15px;
+        border-radius: 8px;
+        font-weight: 500;
+        flex: auto;
+      }
+      .segments .ico {
+        width: 16px;
+        height: 16px;
+      }
+      .segments button:hover {
+        color: var(--ink);
+        background: color-mix(in srgb, var(--paper) 55%, transparent);
+      }
+      .segments button[aria-pressed='true'] {
+        background: var(--paper);
+        color: var(--blue);
+        font-weight: 600;
+        box-shadow: 0 2px 5px #0b19320c;
+      }
+      #methods button {
+        font-size: 14px;
+        height: 35px;
+        padding: 0 8px;
+        white-space: normal;
+        line-height: 1.25;
+      }
+      #methods [data-method='more'] {
+        gap: 4px;
+        flex: 0 0 auto;
+        font-size: 13px;
+        padding: 0 10px;
+      }
+      #methods [data-method='more'] .ico {
+        width: 14px;
+      }
+      #more {
+        padding-top: 2px;
+      }
+      summary {
+        cursor: pointer;
+        list-style: none;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      #more summary,
+      .batch summary {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--sub);
+        font-size: 13px;
+        min-height: 26px;
+      }
+      summary .ico {
+        height: 15px;
+        width: 15px;
+        transition: transform 0.15s;
+      }
+      details[open] > summary .ico {
+        transform: rotate(90deg);
+      }
+      #more summary:hover {
+        color: var(--blue);
+      }
+      #moreInfo {
+        max-width: 70%;
+        margin-left: auto;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      #more > .stack {
+        margin-top: 16px;
+      }
+      #problem {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      #problem button {
+        flex: none;
+      }
+      #preview {
+        display: flex;
+        flex-direction: column;
+        gap: 19px;
+        overflow: auto;
+        background: color-mix(in srgb, var(--tone) 5.5%, var(--paper));
+        min-height: 0;
+        padding: 24px;
+        overflow-wrap: anywhere;
+      }
+      .previewHead span {
+        color: var(--sub);
+        font-size: 12px;
+        text-align: right;
+      }
+      .previewHead h3 {
+        font-size: 15px;
+        white-space: nowrap;
+        flex: none;
+      }
+      #valid {
+        text-align: center;
+        margin: auto 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+      .dial {
+        width: 126px;
+        height: 126px;
+        position: relative;
+        flex: none;
+        display: grid;
+        place-items: center;
+      }
+      .dial > svg {
+        transform: rotate(-90deg);
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        inset: 0;
+        fill: none;
+        stroke-width: 9;
+      }
+      .dial .base {
+        stroke: color-mix(in srgb, var(--tone) 15%, var(--paper));
+      }
+      #arc {
+        stroke: var(--tone);
+        transition: stroke-dasharray 0.22s ease-out;
+      }
+      .dial b {
+        display: block;
+        font-size: 29px;
+        line-height: 1.25;
+        letter-spacing: -1px;
+        font-weight: 650;
+      }
+      .dial small {
+        display: block;
+        margin-top: 4px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--sub);
+      }
+      #sentence {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      #value {
+        margin: 7px 0 2px;
+        color: var(--sub);
+      }
+      #value b,
+      #historyHead b {
+        font-size: 23px;
+        color: var(--tone);
+        font-weight: 650;
+      }
+      #gap {
+        color: var(--sub);
+        font-size: 13px;
+      }
+      #advice {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #notice {
+        font-size: 13px;
+        color: var(--sub);
+        line-height: 1.68;
+      }
+      #notice strong {
+        display: block;
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 2px;
+      }
+      #see {
+        justify-content: flex-start;
+        color: var(--tone);
+        height: 36px;
+        padding: 0 11px;
+        background: color-mix(in srgb, var(--tone) 10%, var(--paper));
+        font-size: 13px;
+      }
+      #see > i:last-child {
+        margin-left: auto;
+      }
+      #see .ico {
+        width: 16px;
+      }
+      #see:hover {
+        background: var(--paper);
+      }
+
+      #chooser {
+        width: min(484px, calc(100vw - 32px));
+        height: min(636px, calc(100dvh - 40px));
+      }
+      #chooseSearch {
+        width: auto;
+        margin: 17px 20px 7px;
+        flex: none;
+      }
+      #choices {
+        padding: 10px 12px 16px;
+      }
+      .choice,
+      .record {
+        display: flex;
+        text-align: left;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 12px;
+        height: auto;
+        min-height: 64px;
+        white-space: normal;
+        padding: 11px 12px;
+        width: 100%;
+        overflow-wrap: anywhere;
+        line-height: 1.5;
+      }
+      .choice > span,
+      .record .text {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .choice strong,
+      .record strong {
+        font-size: 14px;
+        font-weight: 550;
+        color: var(--ink);
+      }
+      .choice small,
+      .record small {
+        font-weight: 400;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .choice > .ico,
+      .record > .ico {
+        width: 16px;
+        height: 16px;
+        color: var(--sub);
+      }
+      .choice[aria-pressed='true'] {
+        background: var(--wash);
+      }
+      .choice[aria-pressed='true'] strong,
+      .choice[aria-pressed='true'] > .ico {
+        color: var(--blue);
+      }
+      #entryHeader {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 550;
+        overflow-wrap: anywhere;
+      }
+      #entryHint {
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      #entryDynamic > .pair:first-child:has(> label:only-child) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #history {
+        width: min(600px, calc(100vw - 32px));
+      }
+      #historyHead {
+        overflow-wrap: anywhere;
+      }
+      #historyHead .spread {
+        align-items: baseline;
+        color: var(--sub);
+        font-size: 13px;
+      }
+      #historyHead .spread strong {
+        color: var(--tone);
+        font-size: 14px;
+        font-weight: 500;
+      }
+      #historyHead .track {
+        margin-bottom: 10px;
+      }
+      #historyHead p {
+        font-size: 13px;
+      }
+      #historyTools .finder {
+        width: 100%;
+      }
+      #historyRows {
+        margin: 0 -7px;
+      }
+      .record {
+        padding: 11px 8px;
+      }
+      .record b {
+        font-size: 13px;
+        font-weight: 500;
+        text-align: right;
+        max-width: 40%;
+      }
+      .batch + .batch {
+        margin-top: 9px;
+      }
+      .batch summary {
+        background: var(--soft);
+        padding: 10px;
+        border-radius: 9px;
+        gap: 9px;
+        min-height: 44px;
+      }
+      .batch summary strong {
+        margin-right: auto;
+        font-weight: 550;
+        color: var(--ink);
+        overflow-wrap: anywhere;
+      }
+      .batch summary > .state {
+        border-radius: 6px;
+        background: var(--paper);
+        padding: 0 7px;
+      }
+      .batch summary > .state.won {
+        background: color-mix(in srgb, var(--green) 10%, var(--paper));
+      }
+      .batch .record {
+        padding-inline: 14px;
+      }
+      #toast {
+        background: var(--ink);
+        color: var(--paper);
+        border-radius: 12px;
+        padding: 12px 20px;
+        position: fixed;
+        z-index: 15;
+        max-width: min(calc(100% - 32px), 460px);
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: max(30px, env(safe-area-inset-bottom));
+        box-shadow: 0 7px 28px #0002;
+        pointer-events: none;
+        font-size: 14px;
+        text-align: center;
+      }
+      dialog #toast {
+        bottom: 90px;
+      }
+      #confirm {
+        width: min(394px, calc(100vw - 30px));
+      }
+      #confirm h2 {
+        font-size: 17px;
+      }
+      #confirm p,
+      #askText,
+      #data p {
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      @media (min-width: 761px) and (max-height: 700px) {
+        #editor header,
+        #editor footer {
+          padding-block: 10px;
+        }
+        #config,
+        #preview {
+          padding: 18px 22px;
+        }
+        #config,
+        #autoPane,
+        #manualPane,
+        #preview,
+        #valid {
+          gap: 13px;
+        }
+        .dial {
+          width: 102px;
+          height: 102px;
+        }
+        .dial b {
+          font-size: 24px;
+        }
+      }
+      @media (max-width: 1080px) {
+        .wrap {
+          width: 94%;
+        }
+        .cards {
+          gap: 14px;
+        }
+        .tile {
+          padding: 16px;
+        }
+        .idea strong {
+          font-size: 15px;
+        }
+      }
+      @media (max-width: 960px) {
+        .cards,
+        #goals {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #editor .workspace {
+          grid-template-columns: minmax(0, 1.55fr) minmax(258px, 1fr);
+        }
+        #config,
+        #preview {
+          padding: 20px;
+        }
+        #methods button {
+          font-size: 13px;
+          padding: 0 5px;
+        }
+        #methods [data-method='more'] {
+          padding-inline: 7px;
+        }
+        .tabs button {
+          padding: 0 11px;
+        }
+        .hero {
+          padding: 24px 28px;
+        }
+      }
+      @media (max-width: 760px) {
+        .top nav {
+          display: none;
+        }
+        .wrap {
+          width: calc(100% - 32px);
+        }
+        .top > .wrap {
+          height: 56px;
+        }
+        .top .row {
+          gap: 3px;
+        }
+        .top .brand {
+          font-size: 18px;
+          gap: 8px;
+        }
+        .brand span {
+          width: 29px;
+          height: 29px;
+        }
+        .hero {
+          margin: 18px 0;
+          padding: 22px 20px;
+          border-radius: 16px;
+          gap: 15px;
+        }
+        .hero h1 {
+          font-size: 25px;
+        }
+        .art {
+          width: 74%;
+          mask-image: linear-gradient(90deg, transparent, #000 70%);
+        }
+        .findbar {
+          gap: 10px;
+        }
+        .findbar .finder {
+          width: 100%;
+          order: -1;
+        }
+        .tabs {
+          gap: 2px;
+        }
+        .tabs button {
+          font-size: 13px;
+          padding: 0 9px;
+          height: 34px;
+        }
+        .ideas-title {
+          margin: 20px 0 12px;
+        }
+        .ideas-title h2 {
+          font-size: 16px;
+        }
+        dialog {
+          width: min(498px, calc(100vw - 24px));
+          max-height: calc(100vh - 24px);
+          max-height: calc(100dvh - 24px);
+          border-radius: 17px;
+        }
+        dialog header,
+        dialog footer {
+          padding: 12px 18px;
+        }
+        dialog header h2 {
+          font-size: 16px;
+        }
+        dialog .content {
+          padding: 18px;
+        }
+        #editor {
+          width: min(548px, calc(100vw - 24px));
+        }
+        #editor .workspace {
+          display: flex;
+          flex-direction: column;
+          overscroll-behavior: contain;
+          overflow: auto;
+        }
+        #config,
+        #preview {
+          padding: 18px;
+          flex: none;
+          overflow: visible;
+          gap: 15px;
+        }
+        #autoPane,
+        #manualPane {
+          gap: 15px;
+        }
+        #preview {
+          gap: 12px;
+        }
+        .previewHead h3 {
+          font-size: 13px;
+        }
+        #valid {
+          display: flex;
+          flex-direction: row;
+          text-align: left;
+          gap: 17px;
+        }
+        .dial {
+          width: 80px;
+          height: 80px;
+        }
+        .dial b {
+          font-size: 20px;
+          letter-spacing: 0;
+        }
+        .dial > div {
+          text-align: center;
+        }
+        .dial small {
+          font-size: 11px;
+          margin: 1px 0 0;
+        }
+        #sentence {
+          font-size: 15px;
+        }
+        #value {
+          font-size: 13px;
+          margin: 1px 0;
+        }
+        #value b {
+          font-size: 19px;
+        }
+        #gap {
+          font-size: 12px;
+        }
+        #notice,
+        #notice strong {
+          font-size: 12px;
+        }
+        #more > .stack {
+          gap: 14px;
+        }
+        .pair {
+          gap: 11px;
+        }
+        #modes button {
+          padding: 0 12px;
+        }
+        #editor header {
+          grid-template-columns: 1fr auto auto;
+        }
+        .foot {
+          margin: 20px 0 28px;
+        }
+      }
+      @media (max-width: 560px) {
+        .cards {
+          gap: 11px;
+        }
+        #goals {
+          grid-template-columns: 1fr;
+        }
+        .idea {
+          padding: 14px;
+          gap: 6px;
+        }
+        .idea strong {
+          margin-top: 6px;
+          font-size: 15px;
+        }
+        .round {
+          width: 19px;
+          height: 19px;
+        }
+        .idea .glyph {
+          width: 30px;
+          height: 30px;
+          border-radius: 9px;
+        }
+        .group-name {
+          gap: 7px;
+          font-size: 12px;
+        }
+        .idea .glyph .ico {
+          width: 17px;
+          height: 17px;
+        }
+        .idea .explain {
+          font-size: 12px;
+        }
+        .hero {
+          padding: 20px 17px;
+          gap: 18px;
+        }
+        .art {
+          width: 85%;
+          right: -12%;
+          height: 100%;
+        }
+        .hero p {
+          max-width: 220px;
+          line-height: 1.55;
+          font-size: 13px;
+        }
+        #quick,
+        .hero .primary {
+          font-size: 13px;
+          padding: 0 12px;
+        }
+        .hero-actions {
+          gap: 8px;
+        }
+        #logs {
+          padding: 0 5px;
+          font-size: 13px;
+          gap: 5px;
+        }
+        #editor header {
+          display: flex;
+          flex-wrap: wrap;
+          padding: 9px 16px 12px;
+          gap: 6px;
+        }
+        #modes {
+          order: 2;
+          width: 100%;
+        }
+        #config {
+          padding: 16px 16px 12px;
+          gap: 14px;
+        }
+        #autoPane,
+        #manualPane {
+          gap: 14px;
+        }
+        #preview {
+          padding: 15px 16px;
+          gap: 10px;
+        }
+        .field,
+        dialog label:not(.check, .finder) {
+          gap: 6px;
+          font-size: 12px;
+        }
+        #methods button {
+          font-size: 12px;
+          padding: 0 4px;
+        }
+        #methods [data-method='more'] {
+          font-size: 12px;
+          gap: 2px;
+          padding-inline: 4px;
+        }
+        #topic {
+          padding: 0 9px;
+          gap: 6px;
+        }
+        .suffix {
+          padding-right: 9px;
+        }
+        .suffix span {
+          font-size: 12px;
+        }
+        #topic .ico {
+          width: 16px;
+          height: 16px;
+        }
+        .pair {
+          gap: 10px;
+        }
+        #refine {
+          grid-template-columns: 1fr;
+        }
+        #editor footer {
+          padding: 11px 16px;
+        }
+        .batch summary {
+          gap: 5px;
+          padding: 8px;
+          font-size: 12px;
+          flex-wrap: wrap;
+        }
+        .batch summary > .state {
+          padding: 0 5px;
+        }
+        .batch .record {
+          padding-inline: 5px;
+        }
+        #historyTools {
+          grid-template-columns: 2fr 3fr;
+        }
+        .record {
+          gap: 8px;
+        }
+        .record b {
+          max-width: 34%;
+          font-size: 12px;
+        }
+        .record .glyph {
+          width: 29px;
+          height: 29px;
+        }
+        #history {
+          width: calc(100vw - 24px);
+        }
+        #chooser {
+          width: calc(100vw - 24px);
+        }
+        #chooseSearch {
+          margin-inline: 14px;
+        }
+        #choices {
+          padding-inline: 9px;
+        }
+        #toast {
+          width: max-content;
+        }
+        input[type='date'] {
+          padding: 0 5px;
+          text-align: left;
+        }
+        input[type='date']::-webkit-date-and-time-value {
+          text-align: left;
+          line-height: 39px;
+        }
+      }
+      @media (max-width: 375px) {
+        .wrap {
+          width: calc(100% - 22px);
+        }
+        .top .brand {
+          font-size: 16px;
+          gap: 5px;
+        }
+        .top .icon {
+          width: 32px;
+        }
+        .idea {
+          padding: 12px;
+        }
+        .idea strong {
+          font-size: 14px;
+        }
+        .idea .round .ico {
+          width: 15px;
+        }
+        .segments {
+          gap: 1px;
+          padding: 3px;
+        }
+        #config {
+          padding-inline: 12px;
+        }
+        #methods button {
+          padding-inline: 3px;
+        }
+        #methods [data-method='more'] {
+          padding-inline: 4px;
+        }
+        #topic .glyph,
+        .top #logs .ico {
+          display: none;
+        }
+        .pair {
+          gap: 8px;
+        }
+        #customDates,
+        .entryMore {
+          grid-template-columns: 1fr;
+        }
+        .field,
+        dialog label:not(.check, .finder) {
+          font-size: 12px;
+        }
+      }
+      @media (max-height: 740px) and (max-width: 760px) {
+        #config,
+        #autoPane,
+        #manualPane {
+          gap: 11px;
+        }
+        #config {
+          padding-top: 13px;
+        }
+        dialog header,
+        dialog footer {
+          padding-block: 9px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition: none !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap spread">
+        <div class="row">
+          <div class="brand">
+            <span data-icon="target"></span>
+            AIO Life
+          </div>
+          <nav>
+            任务中心
+            <i data-icon="chevron-right"></i>
+            <b>目标管理</b>
+          </nav>
+        </div>
+        <div class="row">
+          <button id="logs">
+            <i data-icon="rows-3"></i>
+            我的记录
+          </button>
+          <button
+            id="backup"
+            class="icon"
+            title="备份与恢复"
+            aria-label="备份与恢复"
+            data-icon="archive"
+          ></button>
+          <button id="theme" class="icon" title="切换深浅色" aria-label="切换深浅色"></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="hero">
+        <svg class="art" viewBox="0 0 880 200" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x2="0" y2="1">
+              <stop stop-color="#c6e2ff" />
+              <stop offset=".78" stop-color="#f4faff" />
+            </linearGradient>
+            <linearGradient id="peak" x2=".32" y2="1">
+              <stop stop-color="#80adf0" />
+              <stop offset="1" stop-color="#c8e1ff" />
+            </linearGradient>
+            <linearGradient id="shade" x2=".25" y2="1">
+              <stop stop-color="#547fce" />
+              <stop offset="1" stop-color="#abcdfb" />
+            </linearGradient>
+            <linearGradient id="front" x2="0" y2="1">
+              <stop stop-color="#598bd7" />
+              <stop offset="1" stop-color="#3566b5" />
+            </linearGradient>
+            <path id="fir" d="M0 0l-4 12 2-1-5 10 3-1-5 11 7-1v6h4v-6l7 1-5-11 3 1-5-10 2 1z" />
+            <g id="woods">
+              <use href="#fir" transform="translate(0 11) scale(.7)" />
+              <use href="#fir" x="11" />
+              <use href="#fir" transform="translate(22 4) scale(.9)" />
+              <use href="#fir" transform="translate(32 15) scale(.6)" />
+              <use href="#fir" transform="translate(42 7) scale(.8)" />
+            </g>
+          </defs>
+          <rect width="880" height="200" fill="url(#sky)" />
+          <circle cx="499" cy="79" r="47" fill="#fff" opacity=".22" />
+          <circle cx="499" cy="79" r="36" fill="#ffdfaa" />
+          <g fill="white" opacity=".73">
+            <path
+              d="M257 73q14-12 28-10 25-26 55-1 21-5 40 11zm487-4q16-14 33-9 24-30 55-5 13-4 36 14zM416 101q22-10 38-9 23-17 44-2 20-3 43 11Z"
+            />
+          </g>
+          <g stroke="#6489bb" stroke-linecap="round" fill="none" stroke-width="1.6">
+            <path d="M384 48q7 0 10 5 2-6 10-7m-38 17q5 0 7 4 2-5 7-5m38-27q4 0 6 3 2-4 6-5" />
+          </g>
+          <path
+            fill="#cbdefa"
+            d="M0 170l117-33 65 10 119-48 41 14 46-19 52 27 79-20 84 33 110-31 47 9 76-31 44 12v107H0Z"
+          />
+          <path
+            fill="#b2d0f8"
+            d="M0 176l165-28 45 12 94-37 32 8 56-16 59 24 60-12 159 13 52-30 29 4 48-27 81 39v74H0Z"
+          />
+          <path fill="#5075a7" d="M640 62V16h2v46z" />
+          <path fill="#ff774b" d="M642 17c15-8 24 7 41 1l-6 9 6 8c-17 6-26-9-41-1Z" />
+          <path
+            fill="url(#peak)"
+            d="M304 200l138-57 38-22 21 3 51-32 17 4 42-33 12 1 18-12 20 11 20 19 32 6 66 52 101 60Z"
+          />
+          <path
+            fill="url(#shade)"
+            d="M641 52l20 11 20 19 32 6 66 52 101 60H636l-34-49 46-31-22-10 29-18-14-19Z"
+          />
+          <path
+            fill="#eef7ff"
+            d="M552 92l17 4 42-33 12 1 18-12 20 11 20 19 32 6 23 19-42-13-14 2-23-18-7 6-12-13-14 21 2-14-25 19 6-15-29 24Z"
+          />
+          <path fill="#a8cdfa" d="M641 52l-3 19-14 21 2-14-14 7 15-15Z" />
+          <path fill="#83b0eb" d="M880 99l-52 18-42 3-63 33-57 10-53 37h267Z" />
+          <path fill="#97c0f4" d="M0 200l267-38 103-22 47 4 83 27 84 8 58 21Z" />
+          <path fill="#689de3" d="M246 200q103-34 197-18t143-6l86-21 81-7 127 52Z" />
+          <g fill="#6d9dda">
+            <use href="#woods" transform="translate(696 128) scale(.7)" />
+            <use href="#woods" transform="translate(734 125) scale(.8)" />
+            <use href="#woods" transform="translate(460 161) scale(.6)" />
+          </g>
+          <path fill="url(#front)" d="M470 200l90-7 96-12 63-21 58-14 103-30v84Z" />
+          <g fill="#5483cb">
+            <use href="#woods" transform="translate(744 115)" />
+            <use href="#woods" transform="translate(795 84) scale(1.5)" />
+            <use href="#fir" transform="translate(873 66) scale(2.1)" />
+          </g>
+          <g fill="#345fac">
+            <use href="#woods" transform="translate(778 143) scale(1.6)" />
+            <use href="#woods" transform="translate(852 96) scale(2.4)" />
+          </g>
+        </svg>
+        <div>
+          <h1>我的目标</h1>
+          <p id="summary"></p>
+        </div>
+
+        <div class="row hero-actions">
+          <button class="primary" id="new">
+            <i data-icon="plus"></i>
+            新建目标
+          </button>
+          <button id="quick">
+            <i data-icon="pencil-line"></i>
+            记一次
+          </button>
+        </div>
+      </section>
+      <div id="memoryAlert" hidden role="alert"></div>
+      <section id="own" aria-label="我的目标" hidden>
+        <div class="spread findbar">
+          <div class="tabs" id="filters" role="group" aria-label="按状态查看"></div>
+          <label class="finder">
+            <i data-icon="search"></i>
+            <input id="search" type="search" placeholder="搜索目标" aria-label="搜索目标" />
+          </label>
+        </div>
+        <div class="cards" id="goals"></div>
+        <div id="empty" hidden>
+          <h3>没找到符合条件的目标</h3>
+          <button class="link" id="clear">查看全部</button>
+        </div>
+      </section>
+      <section id="ideas">
+        <div class="spread ideas-title">
+          <h2 id="ideasHeading">从一个小目标开始</h2>
+          <button class="link" id="toggleIdeas" hidden aria-expanded="false">展开</button>
+        </div>
+        <div id="templates" class="cards"></div>
+      </section>
+      <div class="foot">
+        <span id="keepHint">目标和记录保存在此浏览器中</span>
+        <button class="link" id="manage">备份与恢复</button>
+      </div>
+    </main>
+    <dialog id="editor" aria-labelledby="editorTitle">
+      <form id="goalForm" novalidate>
+        <header class="spread">
+          <h2 id="editorTitle">新建目标</h2>
+          <div class="segments" id="modes" role="group" aria-label="怎样更新进度">
+            <button type="button" data-mode="auto">
+              <i data-icon="zap"></i>
+              随记录更新
+            </button>
+            <button type="button" data-mode="manual">
+              <i data-icon="pencil-line"></i>
+              自己填写
+            </button>
+          </div>
+          <button type="button" class="icon" data-close aria-label="关闭" data-icon="x"></button>
+        </header>
+        <div class="workspace" id="workspace">
+          <div id="config">
+            <div id="autoPane" class="stack">
+              <div class="pair" id="selectRow">
+                <div class="field">
+                  <label for="topic">想追踪什么</label>
+                  <button type="button" id="topic" aria-haspopup="dialog"></button>
+                </div>
+                <label id="kindWrap">
+                  <span id="kindLabel">项目</span>
+                  <select id="kind"></select>
+                </label>
+              </div>
+              <div class="field">
+                <span id="want">想怎么达成</span>
+                <div class="segments" id="methods" role="group" aria-labelledby="want"></div>
+              </div>
+              <div id="habit" class="pair" hidden>
+                <label id="whenWrap">
+                  <span id="dayLabel">怎样算一天</span>
+                  <select id="when"></select>
+                </label>
+                <label id="eachWrap">
+                  <span id="eachLabel">每天至少</span>
+                  <div class="suffix">
+                    <input id="each" type="text" inputmode="decimal" maxlength="15" autocomplete="off" />
+                    <span id="eachUnit"></span>
+                  </div>
+                </label>
+              </div>
+            </div>
+            <div id="manualPane" class="stack" hidden>
+              <label>
+                想完成什么
+                <input id="manualName" placeholder="例如，学会 10 首钢琴曲" maxlength="72" />
+              </label>
+              <div class="pair">
+                <label>
+                  已完成
+                  <input id="manualValue" type="text" inputmode="decimal" maxlength="15" />
+                </label>
+                <label>
+                  单位
+                  <input id="manualUnit" maxlength="6" placeholder="例如，首" />
+                </label>
+              </div>
+            </div>
+            <div class="pair">
+              <label>
+                <span id="targetLabel">目标</span>
+                <div class="suffix">
+                  <input id="target" type="text" inputmode="decimal" autocomplete="off" maxlength="15" />
+                  <span id="unit"></span>
+                </div>
+              </label>
+              <label>
+                目标期限
+                <select id="period"></select>
+              </label>
+            </div>
+            <div class="pair" id="customDates" hidden>
+              <label>
+                从哪天开始
+                <input id="from" type="date" min="1900-01-01" max="9998-12-31" />
+              </label>
+              <label>
+                到哪天结束
+                <input id="to" type="date" min="1900-01-01" max="9998-12-31" />
+              </label>
+            </div>
+            <div id="problem" role="alert" hidden>
+              <span></span>
+              <button type="button" class="link" id="fix"></button>
+            </div>
+            <details id="more">
+              <summary>
+                <i data-icon="chevron-right"></i>
+                更多设置
+                <span id="moreInfo"></span>
+              </summary>
+              <div class="stack">
+                <label id="customName">
+                  目标名称
+                  <input id="title" maxlength="72" placeholder="根据目标自动命名" />
+                </label>
+                <div class="pair" id="refine">
+                  <label id="matchWrap">
+                    <span id="matchLabel">只看</span>
+                    <input id="match" maxlength="60" list="matchList" placeholder="不限" />
+                    <datalist id="matchList"></datalist>
+                  </label>
+                  <label id="minWrap">
+                    <span id="minLabel">每次至少</span>
+                    <div class="suffix">
+                      <input id="minValue" maxlength="15" inputmode="decimal" placeholder="不限" />
+                      <span id="minUnit"></span>
+                    </div>
+                  </label>
+                </div>
+                <label>
+                  备注
+                  <input id="note" maxlength="220" placeholder="写下想完成这件事的原因" />
+                </label>
+                <div class="optionRow">
+                  <label class="check">
+                    <input type="checkbox" id="strict" />
+                    超过目标才算完成
+                  </label>
+                  <label class="check">
+                    <input type="checkbox" id="pin" />
+                    置顶
+                  </label>
+                  <label class="check" id="pauseWrap">
+                    <input type="checkbox" id="paused" />
+                    暂停
+                  </label>
+                </div>
+              </div>
+            </details>
+          </div>
+          <aside id="preview" aria-live="polite">
+            <div class="spread previewHead">
+              <h3>我的进度</h3>
+              <span id="dates"></span>
+            </div>
+            <div id="valid">
+              <div class="dial">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle cx="60" cy="60" r="53" class="base"></circle>
+                  <circle cx="60" cy="60" r="53" id="arc" pathLength="100"></circle>
+                </svg>
+                <div>
+                  <b id="percent"></b>
+                  <small id="status"></small>
+                </div>
+              </div>
+              <div class="progressText">
+                <h3 id="sentence"></h3>
+                <div id="value"></div>
+                <div id="gap"></div>
+              </div>
+            </div>
+            <div id="advice">
+              <div id="notice"></div>
+              <button type="button" id="see" class="spread">
+                <i data-icon="rows-3"></i>
+                <span></span>
+                <i data-icon="chevron-right"></i>
+              </button>
+            </div>
+          </aside>
+        </div>
+        <footer class="spread">
+          <button
+            class="icon danger"
+            type="button"
+            id="deleteGoal"
+            aria-label="删除目标"
+            title="删除目标"
+            data-icon="trash-2"
+          ></button>
+          <div class="row">
+            <button type="button" data-close>取消</button>
+            <button type="submit" class="primary" id="save">保存目标</button>
+          </div>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="chooser" aria-labelledby="chooseTitle">
+      <header class="spread">
+        <h2 id="chooseTitle">想追踪什么</h2>
+        <button class="icon" data-close aria-label="关闭" data-icon="x"></button>
+      </header>
+      <label class="finder" id="chooseSearch">
+        <i data-icon="search"></i>
+        <input type="search" id="find" aria-label="搜索" placeholder="试试阅读、俯卧撑、电影或收入" />
+      </label>
+      <div id="choices" class="content"></div>
+    </dialog>
+    <dialog id="custom" aria-labelledby="kindTitle">
+      <form id="kindForm">
+        <header class="spread">
+          <h2 id="kindTitle"></h2>
+          <button type="button" class="icon" data-close aria-label="关闭" data-icon="x"></button>
+        </header>
+        <div class="content stack">
+          <label>
+            名称
+            <input id="newKind" required maxlength="48" autocomplete="off" autofocus />
+          </label>
+          <div id="kindError" role="alert" hidden></div>
+        </div>
+        <footer class="row end">
+          <button type="button" data-close>取消</button>
+          <button type="submit" class="primary">使用这个名称</button>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="history" aria-labelledby="historyTitle">
+      <header class="spread">
+        <h2 id="historyTitle">我的记录</h2>
+        <div class="row" id="historyOps"></div>
+      </header>
+      <div class="content stack">
+        <div id="historyHead"></div>
+        <div class="pair" id="historyTools">
+          <select id="historyType" aria-label="记录类别"></select>
+          <label class="finder">
+            <i data-icon="search"></i>
+            <input id="historyQuery" type="search" aria-label="搜索记录" placeholder="搜索记录" />
+          </label>
+        </div>
+        <div id="historyRows"></div>
+      </div>
+      <footer class="spread">
+        <small id="historyCount"></small>
+        <button id="recordNow" class="primary">
+          <i data-icon="plus"></i>
+          记一次
+        </button>
+      </footer>
+    </dialog>
+    <dialog id="entry" aria-labelledby="entryTitle">
+      <form id="entryForm" novalidate>
+        <header class="spread">
+          <h2 id="entryTitle">记一次</h2>
+          <button type="button" class="icon" data-close aria-label="关闭" data-icon="x"></button>
+        </header>
+        <div class="content stack">
+          <div id="entryHeader" hidden></div>
+          <div id="entryDynamic" class="stack"></div>
+          <p id="entryHint"></p>
+          <div id="entryError" role="alert" hidden></div>
+        </div>
+        <footer class="spread">
+          <button
+            class="icon danger"
+            id="deleteRecord"
+            type="button"
+            aria-label="删除记录"
+            title="删除记录"
+            data-icon="trash-2"
+          ></button>
+          <div class="row">
+            <button type="button" data-close>取消</button>
+            <button class="primary" type="submit" id="saveEntry">保存记录</button>
+          </div>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="confirm" aria-labelledby="askTitle">
+      <div class="content stack">
+        <h2 id="askTitle">确认删除？</h2>
+        <p id="askText"></p>
+        <div class="row end">
+          <button data-close autofocus>取消</button>
+          <button id="sure" class="primary">确认</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="data" aria-labelledby="dataTitle">
+      <header class="spread">
+        <h2 id="dataTitle">备份与恢复</h2>
+        <button class="icon" data-close aria-label="关闭" data-icon="x"></button>
+      </header>
+      <div class="content stack">
+        <p id="dataSummary"></p>
+        <p>数据只保存在你现在使用的浏览器中。换浏览器或清理浏览数据前，请先保存一份备份。</p>
+        <button class="primary" id="download">下载备份</button>
+        <button id="import">从备份添加目标和记录</button>
+        <input type="file" accept=".json,application/json" id="file" hidden />
+        <small>已存在的目标和记录会保留原样。备份包含个人记录，请妥善保管。</small>
+        <div id="dataError" role="alert" hidden></div>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script>
+      'use strict';
+      /* Lucide icons via Iconify
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2023 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2025.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The MIT License (MIT) (for portions derived from Feather)
+
+Copyright (c) 2013-2023 Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+      const icons = {
+        target:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></g>',
+        'chevron-right':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 18l6-6l-6-6"/>',
+        moon: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+        sun: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></g>',
+        plus: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-7-7v14"/>',
+        search:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m21 21l-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g>',
+        pin: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4a1 1 0 0 1 1 1z"/>',
+        zap: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+        'pencil-line':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 21h8M15 5l4 4m2.174-2.188a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+        dumbbell:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829zM2.5 21.5l1.4-1.4M20.1 3.9l1.4-1.4M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829zM9.6 14.4l4.8-4.8"/>',
+        'book-open':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 7v14m-9-3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4a4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3a3 3 0 0 0-3-3z"/>',
+        wallet:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></g>',
+        x: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 6L6 18M6 6l12 12"/>',
+        'trash-2':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 11v6m4-6v6m5-11v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+        check:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 6L9 17l-5-5"/>',
+        'chevron-down':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 9l6 6l6-6"/>',
+        'chevron-up':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m18 15l-6-6l-6 6"/>',
+        trophy:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978m7-7.318v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978M18 9h1.5a1 1 0 0 0 0-5H18M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1zm0 0H4.5a1 1 0 0 1 0-5H6"/></g>',
+        clapperboard:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.2 6L3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Zm-14-.7l3.1 3.9m3.1-5.8l3.1 4M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+        ticket:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Zm11-4v2m0 10v2m0-8v2"/>',
+        'circle-play':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"/><circle cx="12" cy="12" r="10"/></g>',
+        'clock-3':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 6v6h4"/><circle cx="12" cy="12" r="10"/></g>',
+        'rows-3':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3m18 6H3"/></g>',
+        video:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m16 13l5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect width="14" height="12" x="2" y="6" rx="2"/></g>',
+      };
+
+      icons.archive =
+        '<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+      const $ = (id) => document.getElementById(id);
+      const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
+      document.querySelectorAll('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+      const esc = (s) =>
+        String(s)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+
+      const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+      const fmt = (n) =>
+        n == null ? '—' : Number(n).toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+      const qty = (n, u) => fmt(n) + (u === '%' ? '' : ' ') + u;
+      const blank = (v) => v == null || v === '';
+      const amountOK = (v, zero = false, decimal = true) =>
+        /^\d{1,10}(\.\d{1,2})?$/.test(String(v).trim()) &&
+        (zero ? Number(v) >= 0 : Number(v) > 0) &&
+        (decimal || Number.isInteger(Number(v)));
+      const uid = () =>
+        globalThis.crypto?.randomUUID?.() ||
+        Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      const glyph = (name) =>
+        '<i class="glyph" style="--accent:var(--' +
+        sources[name].tone +
+        ')">' +
+        icon(sources[name].icon) +
+        '</i>';
+      const tag = (name, label) => glyph(name) + '<span>' + esc(label) + '</span>';
+      const pad = (n) => String(n).padStart(2, '0');
+      function today() {
+        const d = new Date();
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      }
+      const shift = (d, days) =>
+        new Date(Date.parse(d + 'T00:00:00Z') + 86400000 * days).toISOString().slice(0, 10);
+      const isDate = (d) =>
+        typeof d === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(d) &&
+        d >= '1900-01-01' &&
+        d <= '9998-12-31' &&
+        Number.isFinite(Date.parse(d)) &&
+        shift(d, 0) === d;
+      const monday = (d) => shift(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));
+      const showDate = (d, year = false) =>
+        !d
+          ? ''
+          : (year ? d.slice(0, 4) + ' 年 ' : '') +
+            Number(d.slice(5, 7)) +
+            ' 月 ' +
+            Number(d.slice(8)) +
+            ' 日';
+      const periods = {
+        today: '今天',
+        week: '本周',
+        month: '本月',
+        quarter: '本季度',
+        year: '今年',
+        custom: '自选日期',
+        any: '不设期限',
+      };
+      function periodDates(k, ref = today()) {
+        const y = Number(ref.slice(0, 4)),
+          m = Number(ref.slice(5, 7));
+        if (k === 'today') return [ref, ref];
+        if (k === 'week') return [monday(ref), shift(monday(ref), 6)];
+        if (k === 'year') return [y + '-01-01', y + '-12-31'];
+        if (k === 'any') return ['', ''];
+        const len = k === 'quarter' ? 3 : 1,
+          base = Math.floor((m - 1) / len) * len;
+        return [
+          y + '-' + pad(base + 1) + '-01',
+          new Date(Date.UTC(y, base + len, 0)).toISOString().slice(0, 10),
+        ];
+      }
+      function setPeriod(g, k) {
+        g.period = k;
+        if (k !== 'custom' || !g.from || !g.to) [g.from, g.to] = periodDates(k);
+      }
+      const rangeText = (g) => {
+        if (g.period === 'any') return '不设期限';
+        if (!isDate(g.from) || !isDate(g.to)) return '请选择日期';
+        const long = g.from.slice(0, 4) !== today().slice(0, 4) || g.to.slice(0, 4) !== g.from.slice(0, 4);
+        const start = showDate(g.from, long);
+        return g.from === g.to
+          ? start
+          : start + ' – ' + showDate(g.to, g.from.slice(0, 4) !== g.to.slice(0, 4));
+      };
+      function term(g) {
+        if (g.period === 'any') return '不限时间';
+        const [from, to] = periodDates(g.period);
+        if (g.period !== 'custom' && g.from === from && g.to === to) return periods[g.period];
+        return rangeText(g);
+      }
+      function options(el, choices, selected) {
+        el.replaceChildren(
+          ...choices.map((x) => (Array.isArray(x) ? new Option(x[1], x[0]) : new Option(x, x))),
+        );
+        el.value = selected ?? '';
+      }
+      function openBox(el) {
+        if (!el.open) el.showModal();
+        const c = el.querySelector('.content,#config');
+        if (c) c.scrollTop = 0;
+      }
+      function hideError(el, message = '') {
+        el.textContent = message;
+        el.hidden = !message;
+      }
+      function ask(title, text, action, callback) {
+        $('askTitle').textContent = title;
+        $('askText').textContent = text;
+        $('sure').textContent = action;
+        $('sure').classList.toggle('destructive', action === '删除');
+        $('sure').onclick = () => {
+          $('confirm').close();
+          callback();
+        };
+        openBox($('confirm'));
+      }
+      let toastTimer;
+      function toast(message) {
+        clearTimeout(toastTimer);
+        const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+        const t = $('toast');
+        (dialog || document.body).append(t);
+        t.textContent = message;
+        t.hidden = false;
+        toastTimer = setTimeout(() => {
+          t.hidden = true;
+          document.body.append(t);
+        }, 2200);
+      }
+      const defaultState = () => ({ version: 1, revision: 0, goals: [], records: [] });
+      const storageKey = 'aio-life-personal-goals-v5';
+      let store = defaultState(),
+        canKeep = true,
+        blocked = false;
+      let draft = null,
+        modeDrafts = {},
+        topicDrafts = {},
+        goalChoices = {};
+      let shownFilter = '全部',
+        ideasExpanded = false,
+        historyGoal = null,
+        historyReadOnly = false,
+        entry = null;
+
+      // A topic describes what is tracked. Several topics can use a single real-world record.
+      const textField = (key, label, placeholder, optional = false) => ({
+        key,
+        label,
+        placeholder,
+        optional,
+        type: 'text',
+      });
+      const numberField = (
+        key,
+        label,
+        unit,
+        optional = false,
+        decimal = false,
+        cap = 9999999999.99,
+        zero = false,
+      ) => ({ key, label, unit, optional, decimal, cap, zero, type: 'number' });
+      const sources = {
+        move: {
+          name: '运动',
+          icon: 'dumbbell',
+          tone: 'blue',
+          kind: '运动项目',
+          kinds: ['俯卧撑', '深蹲', '引体向上', '仰卧起坐', '开合跳', '跳绳'],
+          custom: true,
+          fields: [numberField('amount', '这次做了多少', '个')],
+        },
+        time: {
+          name: '时间记录',
+          icon: 'clock-3',
+          tone: 'teal',
+          kind: '用在什么事上',
+          kinds: ['阅读', '学习', '专注工作', '运动', '冥想', '练琴', '休息'],
+          custom: true,
+          fields: [numberField('amount', '这次用了多久', '分钟', false, false, 1440)],
+        },
+        read: {
+          name: '阅读',
+          icon: 'book-open',
+          tone: 'purple',
+          kind: '读完了',
+          kinds: ['书籍', '文章'],
+          fields: [
+            textField('name', '作品名', '输入书名或文章标题'),
+            textField('author', '作者', '选填', true),
+            numberField('pages', '全书页数', '页', true),
+          ],
+        },
+        movie: {
+          name: '影视',
+          icon: 'clapperboard',
+          tone: 'rose',
+          kind: '作品类型',
+          kinds: ['电影', '剧集', '动漫', '纪录片'],
+          fields: [
+            textField('name', '片名', '输入片名'),
+            textField('director', '导演', '选填', true),
+            numberField('rating', '我的评分', '分', true, true, 10, true),
+          ],
+        },
+        rank: {
+          name: '影视榜单',
+          icon: 'trophy',
+          tone: 'amber',
+          kind: '哪份片单',
+          kinds: ['豆瓣 Top 250', '获奖影片', '我的片单'],
+          custom: true,
+          fields: [textField('name', '看过的片名', '输入片名')],
+        },
+        video: {
+          name: '视频',
+          icon: 'circle-play',
+          tone: 'indigo',
+          fields: [
+            textField('name', '视频名称', '输入视频名称'),
+            numberField('amount', '这次看了多久', '分钟', false, false, 1440),
+            textField('owner', 'UP 主', '选填', true),
+          ],
+        },
+        event: {
+          name: '活动',
+          icon: 'ticket',
+          tone: 'orange',
+          kind: '哪类活动',
+          kinds: ['音乐演出', '展览', '手作课', '运动赛事', '旅行', '聚会'],
+          custom: true,
+          fields: [
+            textField('name', '活动名称', '输入参加的活动'),
+            textField('city', '城市', '选填', true),
+            numberField('minutes', '活动时长', '分钟', true, false, 1440),
+            numberField('price', '票价', '元', true, true, 9999999999.99, true),
+          ],
+        },
+        income: {
+          name: '收入',
+          icon: 'wallet',
+          tone: 'green',
+          kind: '收入来源',
+          kinds: ['工资', '稿费', '奖金', '兼职', '投资', '其他'],
+          custom: true,
+          fields: [numberField('amount', '这笔税前收入', '元', false, true)],
+        },
+        manual: { name: '自填进度', icon: 'pencil-line', tone: 'blue' },
+      };
+      const topics = {
+        reps: {
+          src: 'move',
+          label: '运动数量',
+          key: 'amount',
+          unit: '个',
+          primary: 'best',
+          suggest: 40,
+          each: 30,
+          period: 'month',
+          singleKind: true,
+        },
+        duration: {
+          src: 'time',
+          label: '投入时间',
+          key: 'amount',
+          unit: '分钟',
+          primary: 'dayCount',
+          suggest: 20,
+          each: 30,
+          period: 'month',
+          singleKind: true,
+        },
+        books: {
+          src: 'read',
+          label: '读完的书或文章',
+          unit: '本',
+          primary: 'total',
+          period: 'year',
+          suggest: 12,
+          singleKind: true,
+          match: 'author',
+          matchLabel: '只看这位作者',
+        },
+        pages: {
+          src: 'read',
+          label: '读完的页数',
+          key: 'pages',
+          unit: '页',
+          primary: 'total',
+          suggest: 500,
+          period: 'month',
+          fixed: '书籍',
+          match: 'author',
+          matchLabel: '只看这位作者',
+        },
+        movies: {
+          src: 'movie',
+          label: '看完的影视作品',
+          unit: '部',
+          primary: 'total',
+          period: 'year',
+          suggest: 12,
+          match: 'director',
+          matchLabel: '只看这位导演',
+        },
+        rating: {
+          src: 'movie',
+          label: '观影评分',
+          key: 'rating',
+          unit: '分',
+          primary: 'mean',
+          period: 'year',
+          suggest: 8,
+          match: 'director',
+          matchLabel: '只看这位导演',
+          score: true,
+        },
+        list: {
+          src: 'rank',
+          label: '看过的榜单电影',
+          unit: '部',
+          primary: 'total',
+          period: 'any',
+          suggest: 25,
+          singleKind: true,
+        },
+        watching: {
+          src: 'video',
+          label: '观看时长',
+          key: 'amount',
+          unit: '分钟',
+          primary: 'total',
+          period: 'month',
+          suggest: 300,
+          each: 20,
+          match: 'owner',
+          matchLabel: '只看这位 UP 主',
+        },
+        videos: {
+          src: 'video',
+          label: '看过的视频',
+          unit: '个',
+          primary: 'unique',
+          period: 'year',
+          suggest: 24,
+          unique: 'name',
+          match: 'owner',
+          matchLabel: '只看这位 UP 主',
+        },
+        activities: {
+          src: 'event',
+          label: '参加活动',
+          unit: '场',
+          primary: 'total',
+          period: 'year',
+          suggest: 12,
+          match: 'city',
+          matchLabel: '只看这座城市',
+          all: true,
+        },
+        eventTime: {
+          src: 'event',
+          label: '活动时长',
+          unit: '分钟',
+          key: 'minutes',
+          primary: 'total',
+          period: 'month',
+          suggest: 240,
+          each: 60,
+          all: true,
+          match: 'city',
+          matchLabel: '只看这座城市',
+        },
+        tickets: {
+          src: 'event',
+          label: '活动票价',
+          unit: '元',
+          key: 'price',
+          primary: 'total',
+          period: 'year',
+          suggest: 500,
+          all: true,
+          match: 'city',
+          matchLabel: '只看这座城市',
+        },
+        salary: {
+          src: 'income',
+          label: '税前收入',
+          unit: '元',
+          key: 'amount',
+          primary: 'monthBest',
+          period: 'year',
+          suggest: 18000,
+          each: 10000,
+          all: true,
+        },
+      };
+      const dimensions = {
+        move: { key: 'kind', title: '运动项目', unit: '种', per: '每种运动' },
+        time: { key: 'kind', title: '事项', unit: '种', per: '每种事项' },
+        read: { key: 'author', title: '作者', unit: '位', per: '每位作者' },
+        movie: { key: 'director', title: '导演', unit: '位', per: '每位导演' },
+        video: { key: 'owner', title: 'UP 主', unit: '位', per: '每位 UP 主' },
+        event: { key: 'city', title: '城市', unit: '座', per: '每座城市' },
+        income: { key: 'kind', title: '收入来源', unit: '种', per: '每种来源' },
+      };
+      const suggestedGoals = [
+        ['duration', '阅读', 'dayCount', 20, 30, '月', '每天阅读 30 分钟', '本月坚持 20 天，不必连续'],
+        ['reps', '俯卧撑', 'best', 40, null, '月', '一次做 40 个俯卧撑', '挑战单次最好成绩'],
+        ['books', '书籍', 'total', 12, null, '年', '一年读完 12 本书', '每读完一本就记一次'],
+        ['salary', '', 'monthBest', 18000, null, '年', '单月收入达到 18,000 元', '合并当月的各项收入'],
+        ['movies', '电影', 'total', 12, null, '年', '看完 12 部电影', '记录今年看过的电影'],
+        ['list', '豆瓣 Top 250', 'total', 25, null, '长期', '看完 25 部榜单电影', '从豆瓣 Top 250 开始'],
+        ['watching', '', 'total', 300, null, '月', '看 300 分钟视频', '累计本月的观看时间'],
+        ['activities', '', 'total', 12, null, '年', '参加 12 场活动', '记录今年的每一次参与'],
+      ];
+      function newGoal(topic = 'reps', kind) {
+        const t = topics[topic],
+          src = sources[t.src];
+        const g = {
+          id: '',
+          topic,
+          manual: false,
+          kind: t.fixed ?? kind ?? (t.all ? '' : src.kinds?.[0] || ''),
+          method: t.primary,
+          when: t.key ? 'sum' : 'times',
+          each: String(t.each || 1),
+          target: String(t.suggest),
+          title: '',
+          note: '',
+          pin: false,
+          paused: false,
+          strict: false,
+          min: '',
+          match: '',
+          unit: '次',
+          current: '0',
+        };
+        setPeriod(g, t.period);
+        return g;
+      }
+      function idea(i) {
+        const [key, kind, method, n, each] = suggestedGoals[i];
+        const g = newGoal(key, kind);
+        g.method = method;
+        g.target = String(n);
+        if (each) g.each = String(each);
+        return g;
+      }
+      const srcKey = (g) => (g.manual ? 'manual' : topics[g.topic].src);
+      const topicOf = (g) => topics[g.topic];
+      const sourceOf = (g) => sources[srcKey(g)];
+      const dimensionFor = (g) => dimensions[srcKey(g)];
+      const groups = { day: '天', week: '周', month: '月', item: '类' };
+      const methods = {
+        total: '累计',
+        best: '单次最多',
+        fewest: '单次最少',
+        mean: '每次平均',
+        unique: '不同视频',
+        count: '记录次数',
+        dayCount: '坚持天数',
+        weekCount: '达标周数',
+        monthCount: '达标月数',
+        dayBest: '单日最多',
+        weekBest: '单周最多',
+        monthBest: '单月最多',
+        dayMean: '平均每天',
+        weekMean: '平均每周',
+        monthMean: '平均每月',
+        itemCount: '不同类别',
+      };
+      function grouping(g) {
+        return g.manual ? '' : Object.keys(groups).find((k) => g.method.startsWith(k)) || '';
+      }
+      const countsGroups = (g) => !!grouping(g) && g.method.endsWith('Count');
+      const baseUnit = (g) =>
+        g.manual ? g.unit.trim() : g.topic === 'books' && g.kind === '文章' ? '篇' : topicOf(g).unit;
+      function targetUnit(g) {
+        if (g.manual) return baseUnit(g);
+        if (countsGroups(g)) {
+          const key = grouping(g);
+          return key === 'item' ? dimensions[srcKey(g)].unit : key === 'month' ? '个月' : groups[key];
+        }
+        return g.method === 'count' ? '次' : baseUnit(g);
+      }
+      function availableMethods(g) {
+        const t = topicOf(g),
+          s = srcKey(g);
+        if (t.score) return ['mean', 'best', 'fewest'];
+        if (t.unique) return ['unique', 'count', 'dayCount', 'weekCount', 'monthCount', 'itemCount'];
+        const list = t.key
+          ? ['total', 'best', 'dayCount', 'mean', 'fewest', 'count']
+          : ['total', 'dayCount', 'monthCount'];
+        for (const key of ['day', 'week', 'month'])
+          for (const suffix of ['Count', 'Best', 'Mean'])
+            if (!list.includes(key + suffix)) list.push(key + suffix);
+        if (dimensions[s]) list.push('itemCount');
+        if (t.primary === 'monthBest')
+          return [
+            t.primary,
+            'total',
+            'monthCount',
+            ...list.filter((x) => ![t.primary, 'total', 'monthCount'].includes(x)),
+          ];
+        return list;
+      }
+      function labelFor(g, mode = g.method) {
+        if (mode === 'itemCount')
+          return {
+            move: '运动项目数',
+            time: '事项种类',
+            read: '读过几位作者',
+            movie: '看过几位导演',
+            video: '看过几位 UP 主',
+            event: '去过几座城市',
+            income: '收入来源数',
+          }[srcKey(g)];
+        if (topicOf(g).score) return { mean: '平均分', best: '最高分', fewest: '最低分' }[mode];
+        if (
+          g.topic === 'salary' &&
+          ['best', 'fewest', 'mean', 'monthBest', 'dayBest', 'weekBest', 'dayCount'].includes(mode)
+        )
+          return {
+            best: '单笔最高',
+            fewest: '单笔最低',
+            mean: '每笔平均',
+            monthBest: '单月最高',
+            weekBest: '单周最高',
+            dayBest: '单日最高',
+            dayCount: '达标天数',
+          }[mode];
+        if (
+          mode === 'dayCount' &&
+          ['tickets', 'activities', 'movies', 'books', 'list', 'pages', 'videos', 'eventTime'].includes(
+            g.topic,
+          )
+        )
+          return '达标天数';
+        if (mode === 'total' && !topicOf(g).key)
+          return '累计' + ({ 本: '本数', 篇: '篇数', 场: '场次', 部: '部数' }[baseUnit(g)] || '数量');
+        return methods[mode];
+      }
+      function kindsFor(src, current = '') {
+        const s = sources[src];
+        if (!s.kinds) return [];
+        return [
+          ...new Set(
+            [
+              ...s.kinds,
+              ...store.records.filter((r) => r.src === src).map((r) => r.kind),
+              ...store.goals.filter((g) => srcKey(g) === src).map((g) => g.kind),
+              current,
+            ].filter(Boolean),
+          ),
+        ];
+      }
+
+      function subject(g) {
+        if (g.manual) return g.title.trim() || '我的目标';
+        const kind = g.kind;
+        switch (g.topic) {
+          case 'duration':
+            return kind || '投入的时间';
+          case 'reps':
+            return kind || '运动';
+          case 'books':
+            return kind === '书籍' ? '读书' : '读文章';
+          case 'pages':
+            return '阅读页数';
+          case 'movies':
+            return '看' + (kind || '影视作品');
+          case 'list':
+            return kind || '我的片单';
+          case 'rating':
+            return (kind || '影视') + '评分';
+          case 'salary':
+            return kind || '税前收入';
+          case 'watching':
+            return '看视频';
+          case 'tickets':
+            return '活动票价';
+          case 'activities':
+            return kind || '参加活动';
+          default:
+            return topicOf(g).label;
+        }
+      }
+      const unitWord = (g) => ({ day: '一天', week: '一周', month: '一个月', item: '一种' })[grouping(g)];
+      const periodAdverb = (k) => ({ day: '每天', week: '每周', month: '每月', item: '每类' })[k];
+      function measureUnit(g) {
+        return g.when === 'times' && topicOf(g).key ? '次' : baseUnit(g);
+      }
+      function eachWords(g) {
+        const k = grouping(g),
+          name = subject(g);
+        const start = k === 'item' ? dimensionFor(g).per : periodAdverb(k),
+          u = measureUnit(g),
+          value = qty(g.each, u);
+        if (k === 'item') {
+          if (g.when === 'any') return start + '有记录就算一次';
+          const action =
+            { books: '读完', pages: '读完', movies: '看完', videos: '看过', activities: '参加' }[g.topic] ||
+            '';
+          return (
+            start +
+            (g.when === 'once' ? '单次至少' : g.when === 'sum' ? '累计至少' : '至少') +
+            action +
+            ' ' +
+            value
+          );
+        }
+        if (g.when === 'any') return start + '有相关记录就算达标';
+        if (g.when === 'once') return start + '至少有一次' + name + '达到 ' + value;
+        if (g.when === 'times') {
+          if (g.topic === 'books') return start + '读完 ' + value + (g.kind === '书籍' ? '书' : '文章');
+          if (g.topic === 'activities') return start + '参加 ' + value + (g.kind || '活动');
+          if (g.topic === 'movies') return start + '看完 ' + value + (g.kind || '影视作品');
+          if (g.topic === 'list') return start + '看完 ' + value + '榜单电影';
+          if (g.topic === 'videos') return start + '看过 ' + value + '视频';
+          return start + name + '至少 ' + value;
+        }
+        return start + name + '累计满 ' + value;
+      }
+      function defaultTitle(g) {
+        if (g.manual) return subject(g);
+        const n = (g.strict ? '超过 ' : '') + qty(g.target, targetUnit(g)),
+          who = subject(g);
+        if (g.method === 'itemCount') {
+          const words = {
+            move: '尝试',
+            time: '记录',
+            read: '读过',
+            movie: '看过',
+            video: '看过',
+            event: '去过',
+            income: '拥有',
+          };
+          const s = srcKey(g);
+          return (
+            words[s] +
+            ' ' +
+            n +
+            (s === 'video' ? ' ' : '') +
+            dimensions[s].title +
+            ({ read: '的作品', movie: '的作品', video: '的视频' }[s] || '')
+          );
+        }
+        if (countsGroups(g)) {
+          if (
+            grouping(g) === 'day' &&
+            ['duration', 'reps', 'books', 'movies', 'watching'].includes(g.topic)
+          )
+            return '坚持' + who + ' ' + n;
+          return who + '达标 ' + n;
+        }
+        if (g.method === 'total') {
+          if (g.topic === 'duration') return '累计' + who + ' ' + n;
+          if (g.topic === 'watching') return '累计看视频 ' + n;
+          if (g.topic === 'books') return '读完 ' + n + (g.kind === '书籍' ? '书' : '文章');
+          if (g.topic === 'movies') return '看完 ' + n + (g.kind || '影视作品');
+          if (g.topic === 'list') return '看完 ' + n + ' ' + g.kind + ' 影片';
+          if (g.topic === 'activities') return '参加 ' + n + (g.kind || '活动');
+          return who + '累计 ' + n;
+        }
+        if (g.method === 'count') return who + ' ' + n;
+        if (g.method === 'unique') return '看过 ' + n + '不同视频';
+        const method = labelFor(g);
+        const title =
+          { dayMean: '平均每天', weekMean: '平均每周', monthMean: '平均每月' }[g.method] || method;
+        if (g.method === 'best' && g.topic === 'reps') return '一次做 ' + n + who;
+        if (g.method === 'best' && g.topic === 'duration') return '一次' + who + ' ' + n;
+        if (g.method === 'best' && g.topic === 'watching') return '一次看视频 ' + n;
+        if (g.method === 'monthBest' && g.topic === 'salary') return '单月' + who + '达到 ' + n;
+        if (g.topic === 'rating') return (g.kind || '影视') + title + ' ' + n;
+        return who + title + ' ' + n;
+      }
+      const getTitle = (g) => g.title.trim() || defaultTitle(g);
+      function ruleLine(g) {
+        if (g.manual) return term(g) + ' · 自己填写进度';
+        const t = topicOf(g);
+        const bits = [term(g)];
+        if (g.method === 'itemCount') bits.push(eachWords(g));
+        else if (countsGroups(g)) bits.push(eachWords(g));
+        else if (g.topic === 'salary' && g.method === 'monthBest')
+          bits.push((g.kind || '全部收入') + ' · 取合计最高的月份');
+        else if (g.method.endsWith('Mean'))
+          bits.push('只算有记录的' + { day: '日子', week: '周', month: '月份' }[grouping(g)]);
+        else bits.push(subject(g) + ' · ' + labelFor(g));
+        if (g.kind && g.method === 'itemCount') bits.push(g.kind);
+        if (g.match.trim()) bits.push(g.match.trim());
+        if (g.min !== '') bits.push('只计单次至少 ' + qty(g.min, t.unit) + ' 的记录');
+        return bits.join(' · ');
+      }
+      function timeKey(d, k) {
+        return k === 'month' ? d.slice(0, 7) : k === 'week' ? monday(d) : d;
+      }
+      function bucketName(key, k, g) {
+        if (k === 'item') return key;
+        if (k === 'month') return key.slice(0, 4) + ' 年 ' + Number(key.slice(5, 7)) + ' 月';
+        if (k === 'week') {
+          const start = g.from && g.from > key ? g.from : key,
+            end = g.to && g.to < shift(key, 6) ? g.to : shift(key, 6);
+          return showDate(start) + ' – ' + showDate(end);
+        }
+        return showDate(key, !g.from || g.from.slice(0, 4) !== g.to.slice(0, 4));
+      }
+      function within(g, date) {
+        return g.period === 'any' || (date >= g.from && date <= g.to);
+      }
+      function needsNumber(g) {
+        return (
+          (g.method !== 'count' && (!countsGroups(g) || !['times', 'any'].includes(g.when))) || g.min !== ''
+        );
+      }
+      function participates(g, r) {
+        if (g.manual || r.src !== srcKey(g) || !within(g, r.date)) return false;
+        if (g.kind && g.kind !== r.kind) return false;
+        const t = topicOf(g);
+        if (g.match.trim() && t.match && g.match.trim() !== String(r[t.match] || '').trim()) return false;
+        if (g.method === 'itemCount' && blank(r[dimensions[r.src].key])) return false;
+        if (t.key && needsNumber(g) && blank(r[t.key])) return false;
+        if (t.key && g.min !== '' && Number(r[t.key]) < Number(g.min)) return false;
+        return true;
+      }
+      const highest = (values) => values.reduce((a, b) => Math.max(a, b), -Infinity);
+      const lowest = (values) => values.reduce((a, b) => Math.min(a, b), Infinity);
+      function sum(values) {
+        return values.reduce((acc, v) => acc + Math.round(Number(v) * 100), 0) / 100;
+      }
+      function calculate(g, records = store.records) {
+        const rows = g.manual
+          ? []
+          : records.filter((r) => participates(g, r)).sort((a, b) => b.date.localeCompare(a.date));
+        const k = grouping(g),
+          buckets = [];
+        let current = Number(g.current),
+          groupsPassed = 0;
+        if (!g.manual) {
+          const t = topicOf(g);
+          const value = (r) => (t.key ? Number(r[t.key]) : 1);
+          if (k) {
+            const map = new Map();
+            for (const row of rows) {
+              const key = k === 'item' ? String(row[dimensions[row.src].key]).trim() : timeKey(row.date, k);
+              if (!map.has(key)) map.set(key, []);
+              map.get(key).push(row);
+            }
+            for (const [key, items] of map) {
+              const values = items.map(value);
+              const count = countsGroups(g);
+              const score =
+                count && ['times', 'any'].includes(g.when)
+                  ? items.length
+                  : count && g.when === 'once'
+                    ? highest(values)
+                    : sum(values);
+              const pass = !count || g.when === 'any' || score >= Number(g.each);
+              buckets.push({ key, items, score, pass, name: bucketName(key, k, g) });
+            }
+            groupsPassed = buckets.filter((b) => b.pass).length;
+            if (countsGroups(g)) current = groupsPassed;
+            else if (!buckets.length) current = null;
+            else
+              current = g.method.endsWith('Mean')
+                ? sum(buckets.map((b) => b.score)) / buckets.length
+                : highest(buckets.map((b) => b.score));
+          } else {
+            const values = rows.map(value);
+            switch (g.method) {
+              case 'total':
+                current = sum(values);
+                break;
+              case 'count':
+                current = rows.length;
+                break;
+              case 'unique':
+                current = new Set(rows.map((r) => r[t.unique].trim())).size;
+                break;
+              case 'mean':
+                current = rows.length ? sum(values) / values.length : null;
+                break;
+              case 'best':
+                current = rows.length ? highest(values) : null;
+                break;
+              case 'fewest':
+                current = rows.length ? lowest(values) : null;
+                break;
+            }
+          }
+        }
+        const target = Number(g.target),
+          hit = current != null && (g.strict ? current > target : current >= target);
+        const percent = hit
+          ? 100
+          : !(target > 0) || current == null
+            ? 0
+            : Math.max(0, Math.min(99, Math.round((current / target) * 100)));
+        const status = g.paused
+          ? '暂停中'
+          : hit
+            ? '已达成'
+            : g.from && today() < g.from
+              ? '未开始'
+              : g.to && today() > g.to
+                ? '已结束'
+                : '进行中';
+        return { rows, buckets, current, target, hit, percent, status, unit: targetUnit(g), groupsPassed };
+      }
+      function gapText(g, x) {
+        if (g.paused) return '已暂停';
+        if (x.current == null || (!g.manual && !x.rows.length))
+          return x.status === '已结束' ? '这段时间没有记录' : '还没有记录';
+        if (x.hit)
+          return x.current - x.target >= 0.005 ? '超出 ' + qty(x.current - x.target, x.unit) : '目标已达成';
+        if (x.status === '已结束') return '目标已结束';
+        if (x.current === x.target && g.strict) return '再多完成一点就达标';
+        if (x.target - x.current > 0 && x.target - x.current < 0.005)
+          return '还差不到 ' + qty(0.01, x.unit);
+        return (g.strict ? '还需增加超过 ' : '还差 ') + qty(x.target - x.current, x.unit);
+      }
+      function capacity(g) {
+        const k = grouping(g);
+        if (!countsGroups(g) || k === 'item' || g.period === 'any' || !isDate(g.from) || !isDate(g.to))
+          return null;
+        if (k === 'month')
+          return (
+            1 +
+            (Number(g.to.slice(0, 4)) - Number(g.from.slice(0, 4))) * 12 +
+            Number(g.to.slice(5, 7)) -
+            Number(g.from.slice(5, 7))
+          );
+        return (
+          1 +
+          (Date.parse(timeKey(g.to, k)) - Date.parse(timeKey(g.from, k))) /
+            (k === 'week' ? 604800000 : 86400000)
+        );
+      }
+      function issue(g, editing = false) {
+        if (g.period !== 'any' && (!isDate(g.from) || !isDate(g.to) || g.from > g.to))
+          return '请检查起止日期';
+        if (g.manual) {
+          if (!editing && !g.title.trim()) return '请写下想完成的目标';
+          if (!g.unit.trim()) return '请填写单位';
+          if (!amountOK(g.current, true)) return '已完成的数量不能为负，最多保留两位小数';
+        } else {
+          if ((topicOf(g).singleKind || topicOf(g).fixed) && !g.kind && g.method !== 'itemCount')
+            return '请先选择' + sourceOf(g).kind;
+          if (countsGroups(g) && g.when !== 'any' && !amountOK(g.each, false, measureUnit(g) === '元'))
+            return measureUnit(g) === '元' ? '请填写大于 0 的金额，最多两位小数' : '请填写大于 0 的整数';
+          if (g.topic === 'rating' && Number(g.min) > 10) return '评分最高 10 分，请降低最低要求';
+          if (g.min !== '' && !amountOK(g.min, false, ['元', '分'].includes(baseUnit(g))))
+            return '请检查单次最低要求';
+        }
+        const decimal =
+          g.manual ||
+          ['元', '分'].includes(targetUnit(g)) ||
+          ['mean'].includes(g.method) ||
+          g.method.endsWith('Mean');
+        if (!amountOK(g.target, false, decimal))
+          return decimal ? '目标要大于 0，最多保留两位小数' : '目标需要填写大于 0 的整数';
+        if (!g.manual && g.topic === 'rating' && Number(g.target) + Number(g.strict) * 0.01 > 10)
+          return '评分最高为 10 分，请调整目标';
+        if (
+          !g.manual &&
+          g.topic === 'list' &&
+          g.kind === '豆瓣 Top 250' &&
+          g.method === 'total' &&
+          Number(g.target) + Number(g.strict) > 250
+        )
+          return '这份片单最多 250 部';
+        const cap = capacity(g);
+        if (cap != null && Number(g.target) + Number(g.strict) > cap)
+          return '这段时间最多只有 ' + qty(cap, targetUnit(g)) + '，请调整目标或延长时间。';
+        return '';
+      }
+
+      function showTheme(dark) {
+        document.documentElement.classList.toggle('dark', dark);
+        $('theme').innerHTML = icon(dark ? 'sun' : 'moon');
+        $('theme').title = dark ? '浅色模式' : '深色模式';
+      }
+      function setTheme() {
+        let dark = matchMedia('(prefers-color-scheme:dark)').matches;
+        try {
+          const saved = localStorage.getItem(storageKey + '-theme');
+          if (saved !== null) dark = saved === 'dark';
+        } catch {}
+        showTheme(dark);
+      }
+      $('theme').onclick = () => {
+        const dark = !document.documentElement.classList.contains('dark');
+        showTheme(dark);
+        try {
+          localStorage.setItem(storageKey + '-theme', dark ? 'dark' : 'light');
+        } catch {}
+      };
+      function drawIdeas() {
+        $('templates').innerHTML = suggestedGoals
+          .map((item, i) => {
+            const g = idea(i),
+              src = sourceOf(g);
+            return (
+              '<button class="tile idea" data-idea="' +
+              i +
+              '" style="--tone:var(--' +
+              src.tone +
+              ')"><span class="spread"><span class="group-name">' +
+              tag(srcKey(g), src.name) +
+              '</span><span class="round">' +
+              icon('plus') +
+              '</span></span><strong>' +
+              esc(item[6]) +
+              '</strong><span class="explain">' +
+              esc(item[7]) +
+              '</span></button>'
+            );
+          })
+          .join('');
+      }
+      function goalCard(g, x) {
+        const src = sourceOf(g);
+        const title = getTitle(g);
+        const progress =
+          '<span><strong>' +
+          fmt(x.current) +
+          '</strong> / ' +
+          (g.strict ? '超过 ' : '') +
+          fmt(x.target) +
+          ' ' +
+          esc(x.unit) +
+          '</span>';
+        return (
+          '<article class="tile goal" style="--tone:var(--' +
+          src.tone +
+          ')"><div class="spread"><span class="group-name">' +
+          tag(srcKey(g), src.name) +
+          '</span><span class="row">' +
+          (g.pin ? icon('pin') : '') +
+          '<span class="state ' +
+          (x.status === '已达成' ? 'won' : '') +
+          '">' +
+          x.status +
+          '</span></span></div>' +
+          '<h3><button class="openGoal" data-details="' +
+          g.id +
+          '">' +
+          esc(title) +
+          '</button></h3>' +
+          '<p class="explain">' +
+          esc(ruleLine(g)) +
+          '</p>' +
+          '<div class="number spread">' +
+          progress +
+          '<b>' +
+          (x.percent + '%') +
+          '</b></div>' +
+          '<div class="track" role="progressbar" aria-label="目标进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+          x.percent +
+          '"><div style="width:' +
+          x.percent +
+          '%"></div></div>' +
+          '<div class="spread tileFoot"><button class="link" data-edit="' +
+          g.id +
+          '" aria-label="编辑 ' +
+          esc(title) +
+          '">' +
+          icon('pencil-line') +
+          '编辑</button>' +
+          '<button class="add" data-record="' +
+          g.id +
+          '">' +
+          icon('plus') +
+          (g.manual ? '更新进度' : g.to && g.to < today() ? '补记一次' : '记一次') +
+          '</button></div></article>'
+        );
+      }
+      function drawHome() {
+        const goals = store.goals.map((g) => ({ g, x: calculate(g) }));
+        const done = goals.filter(({ x }) => x.status === '已达成').length;
+        $('summary').innerHTML = goals.length
+          ? '共 <b>' + goals.length + '</b> 个目标　·　已达成 <b>' + done + '</b> 个'
+          : '选择一个目标，记下每一次进步。';
+        $('own').hidden = !goals.length;
+        const keyword = $('search').value.trim().toLocaleLowerCase();
+        const items = goals.filter(({ g }) =>
+          [getTitle(g), sourceOf(g).name, ruleLine(g), g.note]
+            .join(' ')
+            .toLocaleLowerCase()
+            .includes(keyword),
+        );
+        const tabs = ['全部', '进行中', '已达成', '未开始', '已结束', '暂停中'].filter(
+          (x) => ['全部', '进行中', '已达成'].includes(x) || goals.some((v) => v.x.status === x),
+        );
+        if (!tabs.includes(shownFilter)) shownFilter = '全部';
+        const current = (name) => items.filter((q) => name === '全部' || q.x.status === name);
+        $('filters').innerHTML = tabs
+          .map(
+            (k) =>
+              '<button aria-pressed="' +
+              (k === shownFilter) +
+              '" data-tab="' +
+              k +
+              '">' +
+              k +
+              ' <small>' +
+              current(k).length +
+              '</small></button>',
+          )
+          .join('');
+        const visible = current(shownFilter).sort((a, b) => Number(b.g.pin) - Number(a.g.pin));
+        $('goals').innerHTML = visible.map(({ g, x }) => goalCard(g, x)).join('');
+        $('empty').hidden = !!visible.length;
+        $('toggleIdeas').hidden = !goals.length;
+        $('templates').hidden = !!goals.length && !ideasExpanded;
+        $('ideasHeading').textContent = goals.length ? '常用目标' : '从一个小目标开始';
+        $('toggleIdeas').innerHTML =
+          (ideasExpanded ? '收起' : '展开') + icon(ideasExpanded ? 'chevron-up' : 'chevron-down');
+        $('toggleIdeas').setAttribute('aria-expanded', String(ideasExpanded));
+      }
+      function clearSearch() {
+        shownFilter = '全部';
+        $('search').value = '';
+        drawHome();
+      }
+      $('search').oninput = drawHome;
+      $('filters').onclick = (e) => {
+        const b = e.target.closest('[data-tab]');
+        if (b) {
+          shownFilter = b.dataset.tab;
+          drawHome();
+        }
+      };
+      $('clear').onclick = clearSearch;
+      $('toggleIdeas').onclick = () => {
+        ideasExpanded = !ideasExpanded;
+        drawHome();
+      };
+      $('templates').onclick = (e) => {
+        const b = e.target.closest('[data-idea]');
+        if (b) openEditor(idea(Number(b.dataset.idea)));
+      };
+      $('new').onclick = () => openEditor(newGoal());
+      $('goals').onclick = (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const { details, edit, record } = btn.dataset;
+        const g = store.goals.find((x) => x.id === (details || edit || record));
+        if (!g) return;
+        if (edit) openEditor(g);
+        else if (record) openEntry(g);
+        else openHistory(g);
+      };
+      $('logs').onclick = () => openHistory(null);
+      $('quick').onclick = () => openEntry(null);
+
+      // Each choice has a familiar name and describes its effect on this goal.
+      const addKindValue = '__create__';
+      function kindOptions(el, src, selected, all = false) {
+        const choices = kindsFor(src, selected);
+        if (all)
+          choices.unshift(['', '全部' + ({ movie: '类型', income: '收入', event: '活动' }[src] || '')]);
+        if (sources[src].custom)
+          choices.push([
+            addKindValue,
+            '＋ 新增' +
+              ({ move: '运动项目', time: '事项', rank: '片单', event: '活动类型', income: '收入来源' }[
+                src
+              ] || '项目'),
+          ]);
+        options(el, choices, selected);
+      }
+      function changeKind(el, previous, callback) {
+        if (el.value !== addKindValue) {
+          callback(el.value);
+          return;
+        }
+        const title = el.selectedOptions[0].text.slice(2);
+        el.value = previous;
+        $('kindTitle').textContent = title;
+        $('newKind').value = '';
+        hideError($('kindError'));
+        $('kindForm').onsubmit = (e) => {
+          e.preventDefault();
+          const value = $('newKind').value.trim();
+          if (!value || value === addKindValue) {
+            hideError($('kindError'), '请换一个名称');
+            return;
+          }
+          $('custom').close();
+          callback(value);
+        };
+        openBox($('custom'));
+      }
+      function pick(title, list, choose, search = false) {
+        $('chooseTitle').textContent = title;
+        $('chooseSearch').hidden = !search;
+        $('find').value = '';
+        const render = () => {
+          const q = $('find').value.toLocaleLowerCase().trim();
+          const choices = list
+            .map((item, index) => ({ item, index }))
+            .filter(
+              ({ item }) =>
+                !q || [item.label, item.desc, item.extra].join(' ').toLocaleLowerCase().includes(q),
+            );
+          $('choices').innerHTML =
+            choices
+              .map(
+                ({ item, index }) =>
+                  '<button class="choice" data-choice="' +
+                  index +
+                  '" aria-pressed="' +
+                  !!item.selected +
+                  '">' +
+                  (item.src ? glyph(item.src) : '') +
+                  '<span><strong>' +
+                  esc(item.label) +
+                  '</strong><small>' +
+                  esc(item.desc) +
+                  '</small></span>' +
+                  (item.selected ? icon('check') : icon('chevron-right')) +
+                  '</button>',
+              )
+              .join('') || '<p class="emptyState">没有找到，换个词试试</p>';
+          $('choices').scrollTop = 0;
+        };
+        $('find').oninput = render;
+        $('find').onkeydown = (e) => {
+          if (e.key === 'Enter' && !e.isComposing) {
+            e.preventDefault();
+            $('choices').querySelector('button')?.click();
+          }
+        };
+        $('choices').onclick = (e) => {
+          const b = e.target.closest('button[data-choice]');
+          if (!b) return;
+          const item = list[Number(b.dataset.choice)];
+          $('chooser').close();
+          choose(item);
+        };
+        render();
+        openBox($('chooser'));
+        if (search) $('find').focus();
+        else $('choices').querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
+      }
+      function pickTopic() {
+        const cards = [
+          ['reps', '运动数量', '俯卧撑、深蹲、跳绳等'],
+          ['duration', '阅读时长', '记下每次阅读的时间', '阅读'],
+          ['books', '读完的书或文章', '按读完的本数、篇数或作者来算'],
+          ['pages', '读完的页数', '把读完的书的页数加起来'],
+          ['duration', '投入时间', '学习、运动、练琴等，也可以自己添加', '学习'],
+          ['salary', '税前收入', '合计各项收入，或只看工资、奖金等'],
+          ['movies', '看完的影视作品', '电影、剧集、动漫和纪录片'],
+          ['rating', '观影评分', '看平均分、最高分或最低分'],
+          ['list', '看过的榜单电影', '按片单记录，同一部电影只算一次'],
+          ['watching', '视频观看时长', '把每次观看的时间记下来'],
+          ['videos', '看过的视频', '可按视频名称或 UP 主来算'],
+          ['activities', '参加活动', '音乐演出、展览、旅行等'],
+          ['eventTime', '活动时长', '花在参加活动上的时间'],
+          ['tickets', '活动票价', '按每次活动的票价来算'],
+        ];
+        const choices = cards.map(([topic, label, desc, kind]) => {
+          const src = topics[topic].src;
+          const selected =
+            draft.topic === topic &&
+            (topic !== 'duration' || (draft.kind === '阅读') === (kind === '阅读'));
+          const extra = [
+            sources[src].name,
+            ...kindsFor(src).filter((v) => topic !== 'duration' || (v === '阅读') === (kind === '阅读')),
+          ].join(' ');
+          return { topic, label, desc, src, kind, selected, extra };
+        });
+        pick(
+          '想追踪什么',
+          choices,
+          (item) => {
+            const q = $('find').value.trim().toLocaleLowerCase();
+            const match = q && kindsFor(item.src).find((k) => k.toLocaleLowerCase() === q);
+            const kind = topics[item.topic].fixed || match || item.kind;
+            if (item.selected && (!kind || kind === draft.kind)) return;
+            topicDrafts[draft.topic + '|' + (draft.kind === '阅读')] = draft;
+            const old = draft;
+            const found = topicDrafts[item.topic + '|' + (kind === '阅读')];
+            draft =
+              found ||
+              Object.assign(newGoal(item.topic, kind), {
+                id: old.id,
+                pin: old.pin,
+                paused: old.paused,
+                note: old.note,
+              });
+            if (kind && (!found || match)) draft.kind = kind;
+            if (!found && old.periodEdited) copyPeriod(draft, old);
+            drawEditor();
+          },
+          true,
+        );
+      }
+      $('topic').onclick = pickTopic;
+
+      function methodHint(g, method) {
+        const k = grouping({ ...g, method });
+        const by = periodAdverb(k);
+        const period = { day: '一天', week: '一周', month: '一个月' }[k];
+        const currency = g.topic === 'salary';
+        if (method === 'itemCount')
+          return '同一' + dimensionFor(g).unit + dimensionFor(g).title + '只算一次，可再设最低要求';
+        if (method.endsWith('Count')) return '达到' + by + '的要求，就算完成' + period + '，不必连续';
+        if (method.endsWith('Best')) return '把' + by + '的记录加起来，取最高的那' + period;
+        if (method.endsWith('Mean')) return '只算有记录的' + { day: '日子', week: '周', month: '月份' }[k];
+        return {
+          total: topicOf(g).key ? '把所有符合要求的记录加起来' : '每条记录算一' + baseUnit(g),
+          best: currency ? '收入最多的一笔' : '只看最高的一次',
+          fewest: currency ? '收入最少的一笔' : '只看最低的一次',
+          mean: '把所有记录加起来，除以记录次数',
+          count: '每记一条算一次，不看数量',
+          unique: '同名视频只算一次',
+        }[method];
+      }
+      function copyPeriod(g, from) {
+        for (const k of ['from', 'to', 'period', 'periodEdited']) g[k] = from[k];
+      }
+      function rememberMethod(g) {
+        goalChoices[[g.topic, g.method].join('/')] = Object.fromEntries(
+          ['kind', 'target', 'each', 'when', 'min', 'match'].map((k) => [k, g[k]]),
+        );
+      }
+      function chooseMethod(method) {
+        if (method === draft.method) return;
+        const old = draft,
+          g = { ...draft, method };
+        rememberMethod(old);
+        const prior = goalChoices[g.topic + '/' + method];
+        const field = grouping(g),
+          t = topicOf(g);
+        const allKinds = (goal) => goal.method === 'itemCount' && dimensions[srcKey(goal)].key === 'kind';
+        if (allKinds(old)) g.kind = prior?.kind || newGoal(g.topic).kind;
+        if (old.method === 'itemCount' && prior) g.match = prior.match;
+        if (prior) {
+          for (const key of ['target', 'when', 'each', 'min']) g[key] = prior[key];
+        } else {
+          if (countsGroups(g)) {
+            g.target = String({ day: 20, week: 4, month: 6, item: 3 }[field]);
+            g.each = String(t.each || 1);
+            g.when = t.key ? 'sum' : 'times';
+            if (field === 'item') g.when = t.key ? 'any' : 'times';
+            else if (countsGroups(old) && grouping(old) !== 'item') {
+              g.each = old.each;
+              g.when = old.when;
+            }
+          } else if (targetUnit(g) !== targetUnit(old)) {
+            g.target = String(method === 'count' ? 10 : t.suggest);
+          }
+        }
+        if (!g.periodEdited && !g.id && countsGroups(g) && field !== 'item') {
+          if (g.period !== 'any' && Number(g.target) > capacity(g)) setPeriod(g, 'year');
+        }
+        if (method === 'itemCount') {
+          if (allKinds(g)) g.kind = '';
+          if (t.match === dimensions[srcKey(g)].key) g.match = '';
+          g.min = '';
+        }
+        draft = g;
+        drawEditor();
+      }
+      $('methods').onclick = (e) => {
+        const b = e.target.closest('[data-method]');
+        if (!b) return;
+        if (b.dataset.method === 'more') {
+          const visible = Array.from($('methods').children, (el) => el.dataset.method);
+          pick(
+            '更多方式',
+            availableMethods(draft)
+              .filter((method) => !visible.includes(method))
+              .map((method) => ({
+                method,
+                label: labelFor(draft, method),
+                desc: methodHint(draft, method),
+                selected: method === draft.method,
+              })),
+            (item) => chooseMethod(item.method),
+          );
+        } else chooseMethod(b.dataset.method);
+      };
+      function openEditor(g) {
+        draft = { ...g, periodEdited: !!g.id };
+        modeDrafts = {};
+        topicDrafts = {};
+        goalChoices = {};
+        $('more').open = false;
+        drawEditor();
+        openBox($('editor'));
+        $('workspace').scrollTop = 0;
+      }
+      $('modes').onclick = (e) => {
+        const button = e.target.closest('[data-mode]');
+        if (!button) return;
+        const manual = button.dataset.mode === 'manual';
+        if (manual === draft.manual) return;
+        modeDrafts[draft.manual ? 'manual' : 'auto'] = draft;
+        const old = draft;
+        draft =
+          modeDrafts[button.dataset.mode] ||
+          Object.assign(newGoal(), {
+            id: old.id,
+            manual,
+            pin: old.pin,
+            paused: old.paused,
+            note: old.note,
+            target: '10',
+            unit: '次',
+            title: '',
+          });
+        if (!modeDrafts[button.dataset.mode]) {
+          if (!manual) draft.target = String(topicOf(draft).suggest);
+          copyPeriod(draft, old);
+        }
+        drawEditor();
+      };
+      function drawMethods(g) {
+        const all = availableMethods(g),
+          visible = all.slice(0, 3);
+        if (!visible.includes(g.method)) visible[2] = g.method;
+        $('methods').innerHTML =
+          visible
+            .map(
+              (m) =>
+                '<button type="button" data-method="' +
+                m +
+                '" aria-pressed="' +
+                (m === g.method) +
+                '">' +
+                labelFor(g, m) +
+                '</button>',
+            )
+            .join('') +
+          (all.length > 3
+            ? '<button type="button" data-method="more" aria-haspopup="dialog">更多' +
+              icon('chevron-down') +
+              '</button>'
+            : '');
+        const k = grouping(g),
+          habit = countsGroups(g);
+        $('habit').hidden = !habit;
+        if (!habit) return;
+        $('whenWrap').hidden = !topicOf(g).key;
+        const by = k === 'item' ? dimensionFor(g).per : periodAdverb(k),
+          unit = measureUnit(g),
+          each = g.when !== 'any';
+        const when = topicOf(g).key
+          ? [
+              ['sum', '多次可以累加'],
+              ['once', '单次达到要求'],
+              ['times', '按次数计算'],
+            ]
+          : [
+              [
+                'times',
+                '按' +
+                  ({ 本: '本数', 篇: '篇数', 部: '部数', 场: '场次', 个: '个数' }[unit] || '次数') +
+                  '计算',
+              ],
+            ];
+        when.push(['any', '有记录就算']);
+        options($('when'), when, g.when);
+        $('dayLabel').textContent = k === 'item' ? by + '怎么算' : '怎样算' + unitWord(g);
+        $('eachWrap').hidden = !each;
+        const action = { books: '读完', movies: '看完', list: '看完', activities: '参加' }[g.topic] || '';
+        $('eachLabel').textContent = by + (g.when === 'once' ? '单次至少' : '至少') + action;
+        $('eachUnit').textContent = unit;
+        $('each').inputMode = unit === '元' ? 'decimal' : 'numeric';
+      }
+      function drawEditor() {
+        const g = draft,
+          t = topicOf(g),
+          src = sourceOf(g);
+        $('editorTitle').textContent = g.id ? '编辑目标' : '新建目标';
+        $('deleteGoal').hidden = !g.id;
+        $('pauseWrap').hidden = !g.id;
+        $('autoPane').hidden = $('customName').hidden = g.manual;
+        $('manualPane').hidden = !g.manual;
+        for (const b of $('modes').children)
+          b.setAttribute('aria-pressed', String((b.dataset.mode === 'manual') === g.manual));
+        if (!g.manual) {
+          const dim = g.method === 'itemCount' ? dimensions[srcKey(g)].key : '';
+          $('topic').innerHTML = tag(srcKey(g), t.label) + icon('chevron-down');
+          $('kindWrap').hidden = !src.kinds || !!t.fixed || dim === 'kind';
+          $('kindLabel').textContent = src.kind;
+          if (!$('kindWrap').hidden) kindOptions($('kind'), srcKey(g), g.kind, !t.singleKind);
+          drawMethods(g);
+          $('matchWrap').hidden = !t.match || t.match === dim;
+          $('minWrap').hidden = !t.key || !!dim;
+          if (!$('matchWrap').hidden) {
+            $('matchLabel').textContent = t.matchLabel;
+            const matches = store.records
+              .filter((r) => r.src === srcKey(g) && r[t.match])
+              .map((r) => r[t.match]);
+            $('matchList').replaceChildren(...[...new Set(matches)].map((v) => new Option(v, v)));
+          }
+          $('minLabel').textContent =
+            {
+              rating: '只看不低于这个评分的作品',
+              salary: '只算至少这么多的收入',
+              duration: '只算不短于这段时间的记录',
+              watching: '只算不短于这段时间的记录',
+            }[g.topic] || '只算单次达到这个数的记录';
+          $('minUnit').textContent = baseUnit(g);
+        }
+        $('refine').hidden = g.manual || ($('minWrap').hidden && $('matchWrap').hidden);
+        $('targetLabel').textContent = g.manual
+          ? '想完成多少'
+          : countsGroups(g)
+            ? {
+                day: '坚持多少天',
+                week: '完成多少周',
+                month: '完成多少个月',
+                item: {
+                  read: '想读几位作者的作品',
+                  event: '想去几座城市',
+                  movie: '想看几位导演的作品',
+                  move: '想试几种运动',
+                  time: '想记录几种事项',
+                  video: '想看几位 UP 主的视频',
+                  income: '想有几种收入来源',
+                }[srcKey(g)],
+              }[grouping(g)]
+            : '想完成多少';
+        $('target').inputMode =
+          g.manual || ['元', '分'].includes(targetUnit(g)) || g.method.toLowerCase().endsWith('mean')
+            ? 'decimal'
+            : 'numeric';
+        for (const [id, key] of Object.entries({
+          target: 'target',
+          each: 'each',
+          from: 'from',
+          to: 'to',
+          title: 'title',
+          note: 'note',
+          match: 'match',
+          minValue: 'min',
+          manualName: 'title',
+          manualValue: 'current',
+          manualUnit: 'unit',
+        }))
+          $(id).value = g[key];
+        for (const key of ['strict', 'pin', 'paused']) $(key).checked = g[key];
+        const oldDates = g.period !== 'any' && g.period !== 'custom' && term(g) !== periods[g.period];
+        options($('period'), Object.entries(periods), oldDates ? 'custom' : g.period);
+        $('customDates').hidden = !(g.period === 'custom' || oldDates);
+        updatePreview();
+      }
+
+      function noticeFor(g, x, reference = today()) {
+        if (g.manual) return '点「更新进度」，填写目前一共完成了多少。';
+        const by = grouping(g),
+          each = Number(g.each),
+          unit = measureUnit(g);
+        const time = { day: '同一天', week: '同一周', month: '同一个月' }[by];
+        const period = { day: '天', week: '周', month: '个月' }[by];
+        if (g.method === 'itemCount') {
+          const d = dimensionFor(g);
+          return (
+            '同一' +
+            d.unit +
+            d.title +
+            '只算一次。' +
+            (!['move', 'time', 'income'].includes(srcKey(g)) ? '记得填写' + d.title + '。' : '')
+          );
+        }
+        if (countsGroups(g)) {
+          const current = x.buckets.find((b) => b.key === timeKey(reference, by));
+          if (current) {
+            const now =
+              timeKey(reference, by) === timeKey(today(), by)
+                ? { day: '今天', week: '本周', month: '本月' }[by]
+                : current.name;
+            const amount = qty(current.score, g.when === 'any' ? '次' : unit);
+            const leading =
+              now + (g.when === 'once' ? '单次最多 ' : g.when === 'any' ? '已记录 ' : '累计 ') + amount;
+            if (current.pass) return leading + '，已达标。' + time + '只算 1 ' + period + '。';
+            return g.when === 'once'
+              ? leading + '，需要单次达到 ' + qty(each, unit) + '。'
+              : leading + '，还差 ' + qty(each - current.score, unit) + '就达标。';
+          }
+          if (g.when === 'sum' && each >= 2) {
+            const a = each >= 3 ? Math.floor(each / 3) : 1;
+            if (g.topic === 'duration') {
+              const verb = g.kind === '阅读' ? '读' : '投入';
+              return (
+                time + verb + ' ' + qty(a, unit) + '，再' + verb + ' ' + qty(each - a, unit) + '就达标。'
+              );
+            }
+            return (
+              time + '完成 ' + qty(a, unit) + ' 和 ' + qty(each - a, unit) + '，合起来算 1 ' + period + '。'
+            );
+          }
+          if (g.when === 'once')
+            return time + '只要有一次达到 ' + qty(each, unit) + ' 就算 1 ' + period + '，多次不相加。';
+          return time + '最多算 1 ' + period + '，不要求连续。';
+        }
+        if (g.topic === 'salary' && g.method === 'monthBest')
+          return (
+            '同月' +
+            (g.kind ? g.kind + '的每笔收入' : '的工资、奖金等收入') +
+            '会自动相加，只看总额最高的月份。'
+          );
+        if (g.topic === 'list') return '片单中同一部电影只算一次。';
+        if (g.topic === 'pages') return '读完一本书后，记下这本书的总页数。';
+        if (g.topic === 'rating') return '只计算你已经打过分的作品，满分 10 分。';
+        if (g.method === 'best') return '只看最好的一次，多次记录不会相加。';
+        if (g.method === 'fewest') return '每一次都要达到要求，才算完成。';
+        return methodHint(g, g.method) + '。';
+      }
+      function updatePreview(submitting = false) {
+        const g = draft;
+        const error = issue(g, !submitting);
+        $('preview').style.setProperty('--tone', 'var(--' + sourceOf(g).tone + ')');
+        $('dates').textContent = rangeText(g);
+        $('unit').textContent = targetUnit(g);
+        $('problem').hidden = !error;
+        $('problem').querySelector('span').textContent = error;
+        $('save').disabled = !!error && !(!g.title.trim() && g.manual && !issue(g, true));
+        $('valid').hidden = !!error;
+        const max = capacity(g);
+        const canFix =
+          error && max != null && max > Number(g.strict) && Number(g.target) + Number(g.strict) > max;
+        $('fix').hidden = !canFix;
+        if (canFix) {
+          const n = max - Number(g.strict);
+          $('fix').textContent = '改为 ' + qty(n, targetUnit(g));
+          $('fix').onclick = () => {
+            g.target = String(n);
+            drawEditor();
+          };
+        }
+        $('moreInfo').textContent = [
+          g.pin && '已置顶',
+          g.paused && '已暂停',
+          g.strict && '需要超过目标',
+          !g.manual && g.match.trim(),
+          !g.manual && g.min !== '' && '单次至少 ' + qty(g.min, baseUnit(g)),
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        if (error) {
+          $('see').hidden = true;
+          $('notice').textContent = '调整目标后就能查看进度。';
+          return;
+        }
+        const x = calculate(g);
+        $('title').placeholder = defaultTitle(g);
+        $('arc').style.strokeDasharray = x.percent + ' 100';
+        $('percent').textContent = x.percent + '%';
+        $('status').textContent = x.status;
+        $('sentence').textContent = getTitle(g);
+        $('value').innerHTML =
+          '<b>' +
+          fmt(x.current) +
+          '</b> / ' +
+          (g.strict ? '超过 ' : '') +
+          fmt(g.target) +
+          ' ' +
+          esc(x.unit);
+        $('gap').textContent = gapText(g, x);
+        const detail = g.manual
+          ? ''
+          : countsGroups(g) && (grouping(g) !== 'item' || g.when !== 'any')
+            ? eachWords(g) + '。'
+            : g.title.trim()
+              ? defaultTitle(g) + '。'
+              : '';
+        $('notice').innerHTML =
+          (detail ? '<strong>' + esc(detail) + '</strong>' : '') + esc(noticeFor(g, x));
+        $('see').hidden = !x.rows.length;
+        $('see').querySelector('span').textContent = '查看 ' + x.rows.length + ' 条记录';
+      }
+      $('kind').onchange = () =>
+        changeKind($('kind'), draft.kind, (value) => {
+          draft.kind = value;
+          drawEditor();
+        });
+      $('when').onchange = () => {
+        const g = draft,
+          now = $('when').value;
+        const prev = measureUnit(g),
+          key = g.topic + '/' + g.method + '/';
+        if (g.when !== 'any') goalChoices[key + prev] = g.each;
+        g.when = now;
+        if (now !== 'any' && (prev !== measureUnit(g) || goalChoices[key + prev] != null)) {
+          g.each = goalChoices[key + measureUnit(g)] ?? String(now === 'times' ? 1 : topicOf(g).each || 1);
+        }
+        drawEditor();
+      };
+      $('period').onchange = () => {
+        draft.periodEdited = true;
+        setPeriod(draft, $('period').value);
+        drawEditor();
+      };
+      for (const [id, key] of Object.entries({
+        target: 'target',
+        each: 'each',
+        from: 'from',
+        to: 'to',
+        title: 'title',
+        note: 'note',
+        match: 'match',
+        minValue: 'min',
+        manualName: 'title',
+        manualValue: 'current',
+        manualUnit: 'unit',
+      })) {
+        $(id).oninput = () => {
+          if (id === 'from' || id === 'to') {
+            draft.period = 'custom';
+            draft.periodEdited = true;
+          }
+          draft[key] = $(id).value;
+          updatePreview();
+        };
+      }
+      for (const key of ['strict', 'pin', 'paused'])
+        $(key).onchange = () => {
+          draft[key] = $(key).checked;
+          updatePreview();
+        };
+      $('see').onclick = () => openHistory({ ...draft }, true);
+      $('goalForm').onsubmit = (e) => {
+        e.preventDefault();
+        if (issue(draft)) {
+          updatePreview(true);
+          if (draft.manual && !draft.title.trim()) $('manualName').focus();
+          else $('problem').scrollIntoView({ block: 'nearest' });
+          return;
+        }
+        const g = { ...draft };
+        delete g.periodEdited;
+        for (const key of ['title', 'note', 'unit', 'match', 'min', 'current', 'target', 'each'])
+          g[key] = g[key].trim();
+        const changed = !!g.id;
+        if (!changed) g.id = uid();
+        const goals = changed ? store.goals.map((old) => (old.id === g.id ? g : old)) : [g, ...store.goals];
+        if (commit({ goals })) {
+          $('editor').close();
+          ideasExpanded = false;
+          clearSearch();
+          $('goals')
+            .querySelector('[data-details="' + g.id + '"]')
+            ?.scrollIntoView({ block: 'nearest' });
+          toast(changed ? '已更新目标' : '已创建目标');
+        }
+      };
+      $('deleteGoal').onclick = () => {
+        const g = draft;
+        ask(
+          '删除这个目标？',
+          g.manual ? '已填写的进度也会删除。' : '已有记录会保留，其他目标的进度不受影响。',
+          '删除',
+          () => {
+            if (commit({ goals: store.goals.filter((old) => old.id !== g.id) })) {
+              $('editor').close();
+              toast('已删除目标');
+            }
+          },
+        );
+      };
+
+      const recordTypes = Object.keys(sources)
+        .filter((k) => k !== 'manual')
+        .map((k) => [k, sources[k].name]);
+      function sourceError(r) {
+        const src = sources[r.src];
+        if (!isDate(r.date)) return '请选择记录日期';
+        if (
+          src.kinds &&
+          (!r.kind.trim() || r.kind === addKindValue || (!src.custom && !src.kinds.includes(r.kind)))
+        )
+          return '请选择一项' + src.kind;
+        for (const f of src.fields) {
+          const value = r[f.key];
+          if (f.optional && blank(value)) continue;
+          if (f.type === 'text') {
+            if (typeof value !== 'string' || !value.trim()) return '请填写' + f.label;
+            if (value.length > 120) return f.label + '最多 120 个字';
+          } else {
+            if (typeof value !== 'string' || !amountOK(value, f.zero, f.decimal))
+              return (
+                f.label +
+                '需填写' +
+                (f.zero ? '不小于 0 的' : '大于 0 的') +
+                (f.decimal ? '数字，最多两位小数' : '整数')
+              );
+            if (Number(value) > f.cap) return f.label + '最多为 ' + qty(f.cap, f.unit);
+          }
+        }
+        return '';
+      }
+      function duplicateList(r, rows) {
+        return (
+          r.src === 'rank' &&
+          rows.some(
+            (old) =>
+              old.id !== r.id &&
+              old.src === r.src &&
+              old.kind === r.kind &&
+              old.name.trim() === r.name.trim(),
+          )
+        );
+      }
+      function blankRecord(src, g) {
+        const r = { src, id: '', date: today(), kind: g?.kind || sources[src].kinds?.[0] || '', note: '' };
+        if (g?.to && r.date > g.to) r.date = g.to;
+        for (const field of sources[src].fields)
+          r[field.key] = g && topicOf(g).match === field.key ? g.match : '';
+        return r;
+      }
+      function openEntry(g = null, r = null, src = '') {
+        const manual = g?.manual || false;
+        const form = r
+          ? { ...r }
+          : manual
+            ? { current: g.current }
+            : blankRecord(g ? srcKey(g) : src || 'move', g);
+        entry = { form, g, manual, editable: !!r, versions: {} };
+        $('entryTitle').textContent = r
+          ? '编辑记录'
+          : manual
+            ? '更新进度'
+            : g?.to && g.to < today()
+              ? '补记一次'
+              : '记一次';
+        $('entryHeader').hidden = !g;
+        if (g) $('entryHeader').innerHTML = tag(srcKey(g), getTitle(g));
+        $('saveEntry').textContent = manual ? '保存进度' : '保存记录';
+        $('deleteRecord').hidden = !r;
+        renderEntry();
+        openBox($('entry'));
+        if (g && matchMedia('(pointer:fine)').matches) {
+          const input = $('entryDynamic').querySelector('input[data-prop]');
+          input?.focus();
+          input?.select();
+        }
+      }
+      function entryField(f) {
+        const id = 'r_' + f.key;
+        const label = esc(f.label);
+        const r = entry.form,
+          val = esc(r[f.key] ?? '');
+        if (f.type === 'text')
+          return (
+            '<label>' +
+            label +
+            '<input id="' +
+            id +
+            '" data-prop="' +
+            f.key +
+            '" maxlength="120" placeholder="' +
+            esc(f.placeholder) +
+            '" value="' +
+            val +
+            '"></label>'
+          );
+        return (
+          '<label id="field_' +
+          f.key +
+          '"><span>' +
+          label +
+          '</span><span class="suffix"><input id="' +
+          id +
+          '" data-prop="' +
+          f.key +
+          '" inputmode="' +
+          (f.decimal ? 'decimal' : 'numeric') +
+          '" maxlength="15" placeholder="' +
+          (f.optional ? '选填' : '请输入') +
+          '" value="' +
+          val +
+          '"><span>' +
+          esc(f.unit) +
+          '</span></span></label>'
+        );
+      }
+      function renderEntry() {
+        const { form: r, g, manual, editable } = entry;
+        const host = $('entryDynamic');
+        hideError($('entryError'));
+        if (manual)
+          host.innerHTML = entryField(numberField('current', '目前一共完成了多少', g.unit, false, true));
+        else {
+          const src = sources[r.src];
+          const fields = src.fields.map((f) => {
+            const required =
+              g &&
+              ((topicOf(g).key === f.key && needsNumber(g)) ||
+                (g.method === 'itemCount' && dimensions[r.src].key === f.key));
+            return entryField(required ? { ...f, optional: false, placeholder: '请输入' + f.label } : f);
+          });
+          host.innerHTML =
+            '<div class="pair">' +
+            (!g && !editable ? '<label>记录什么<select id="r_src"></select></label>' : '') +
+            (src.kinds && !g?.kind
+              ? '<label>' + esc(src.kind) + '<select id="r_kind"></select></label>'
+              : '') +
+            '</div>' +
+            fields.join('') +
+            '<div class="pair entryMore"><label>日期<input id="r_date" data-prop="date" type="date" min="1900-01-01" max="' +
+            today() +
+            '" value="' +
+            esc(r.date) +
+            '"></label>' +
+            entryField(textField('note', '备注', '选填', true)) +
+            '</div>';
+          if ($('r_src')) {
+            options($('r_src'), recordTypes, r.src);
+            $('r_src').onchange = () => {
+              const key = $('r_src').value;
+              entry.versions[r.src] = r;
+              entry.form = entry.versions[key] || { ...blankRecord(key, null), date: r.date };
+              renderEntry();
+            };
+          }
+          if ($('r_kind')) {
+            kindOptions($('r_kind'), r.src, r.kind);
+            $('r_kind').onchange = () =>
+              changeKind($('r_kind'), r.kind, (value) => {
+                r.kind = value;
+                kindOptions($('r_kind'), r.src, value);
+                refreshEntry();
+              });
+          }
+        }
+        host.oninput = (e) => {
+          if (!e.target.dataset.prop) return;
+          r[e.target.dataset.prop] = e.target.value;
+          hideError($('entryError'));
+          refreshEntry();
+        };
+        refreshEntry();
+      }
+      function refreshEntry() {
+        const { form: r, g, manual, editable } = entry;
+        const hint = $('entryHint');
+        if (manual) {
+          hint.textContent = '目标为 ' + qty(g.target, g.unit) + '，填写后会替换原来的进度。';
+          return;
+        }
+        if ($('field_pages')) $('field_pages').hidden = r.kind !== '书籍';
+        let message = '';
+        if (g) {
+          if (!within(g, r.date)) message = '目标期限为 ' + rangeText(g) + '，这一天的记录不会计入。';
+          else if (!sourceError(r) && !participates(g, r))
+            message = '这条记录不符合目标要求，不会改变进度。';
+          else if (!sourceError(r) && r.date <= today()) {
+            const x = calculate(g, [r, ...store.records.filter((row) => row.id !== r.id)]);
+            message =
+              countsGroups(g) && grouping(g) !== 'item'
+                ? '保存后，' + noticeFor(g, x, r.date)
+                : '保存后为 ' + qty(x.current, x.unit) + '。' + gapText(g, x) + '。';
+          } else message = ruleLine(g);
+        } else if (editable) message = '保存后，相关目标也会一起更新。';
+        else if (r.src === 'rank') message = '同一部电影在一份片单里只算一次。';
+        else if (r.src === 'video') message = '看同一条视频时，记下这一次观看的时间。';
+        else if (r.src === 'read') message = '每读完一部作品，记一次。';
+        else if (r.src === 'movie') message = '看完一部再记，评分最高 10 分。';
+        else message = '保存后，符合要求的目标会自动更新。';
+        hint.textContent = message;
+      }
+      function entryError(message) {
+        const el = $('entryError');
+        hideError(el, message);
+        el.scrollIntoView({ block: 'nearest' });
+      }
+      function afterEntry(message) {
+        $('entry').close();
+        if ($('history').open) {
+          if (historyGoal) historyGoal = store.goals.find((g) => g.id === historyGoal.id);
+          drawHistory();
+        }
+        toast(message);
+      }
+      $('entryForm').onsubmit = (e) => {
+        e.preventDefault();
+        const { form, g, manual, editable } = entry;
+        if (manual) {
+          if (!amountOK(form.current, true)) return entryError('请填写不小于 0 的数字，最多保留两位小数。');
+          const goals = store.goals.map((old) =>
+            old.id === g.id ? { ...old, current: form.current.trim() } : old,
+          );
+          if (commit({ goals })) afterEntry('已更新进度');
+          return;
+        }
+        const r = { ...form };
+        for (const k of Object.keys(r)) if (typeof r[k] === 'string') r[k] = r[k].trim();
+        if (r.src === 'read' && r.kind !== '书籍') r.pages = '';
+        const why = sourceError(r);
+        if (why) return entryError(why);
+        if (r.date > today()) return entryError('请选择今天或更早的日期');
+        if (duplicateList(r, store.records)) return entryError('这部电影已在这份片单中记过了。');
+        if (!editable) r.id = uid();
+        const save = () => {
+          const records = editable
+            ? store.records.map((old) => (old.id === r.id ? r : old))
+            : [r, ...store.records];
+          const affected = store.goals.filter((goal) => participates(goal, r));
+          if (commit({ records }))
+            afterEntry(
+              editable
+                ? '记录已更新'
+                : affected.length
+                  ? '已记录，已计入 ' + affected.length + ' 个目标'
+                  : '已保存记录',
+            );
+        };
+        if (g && !participates(g, r)) {
+          const t = topicOf(g);
+          let why = '这条记录会留在「我的记录」里，当前目标的进度不变。';
+          if (!within(g, r.date)) why = '日期不在目标期限内，记录不会计入当前目标。';
+          else if (g.kind && r.kind !== g.kind) why = '此目标只计算「' + g.kind + '」，这条记录不会计入。';
+          else if (g.match && String(r[t.match] || '').trim() !== g.match.trim())
+            why = '此目标只看「' + g.match.trim() + '」的记录。';
+          else if (g.min && Number(r[t.key]) < Number(g.min))
+            why = '单次至少需要 ' + qty(g.min, baseUnit(g)) + ' 才会计入这个目标。';
+          else if (g.method === 'itemCount' && blank(r[dimensions[r.src].key]))
+            why = '请填写' + dimensions[r.src].title + '，才能计入当前目标。';
+          else if (t.key && blank(r[t.key]))
+            why =
+              '填写' + sources[r.src].fields.find((f) => f.key === t.key).label + '后，才能计入当前目标。';
+          ask('这条记录不会计入当前目标', why, '仍然保存', save);
+        } else save();
+      };
+      $('deleteRecord').onclick = () => {
+        const id = entry.form.id;
+        ask('删除这条记录？', '相关目标的进度会一起更新，删除后无法撤销。', '删除', () => {
+          if (commit({ records: store.records.filter((r) => r.id !== id) })) afterEntry('已删除记录');
+        });
+      };
+
+      function recordInfo(r) {
+        const src = sources[r.src];
+        const title = r.name || r.kind;
+        const amount = src.fields
+          .filter((f) => f.type === 'number' && !blank(r[f.key]))
+          .map((f) => qty(r[f.key], f.unit))
+          .join(' · ');
+        const date = showDate(r.date, r.date.slice(0, 4) !== today().slice(0, 4));
+        const sub = [date, r.name && r.kind, r.author, r.owner, r.city, r.director, r.note]
+          .filter(Boolean)
+          .join(' · ');
+        return { title, amount, sub };
+      }
+      function recordRow(r) {
+        const { title, amount, sub } = recordInfo(r);
+        const contents =
+          glyph(r.src) +
+          '<span class="text"><strong>' +
+          esc(title) +
+          '</strong><small>' +
+          esc(sub) +
+          '</small></span><b>' +
+          esc(amount) +
+          '</b>';
+        return historyReadOnly
+          ? '<div class="record">' + contents + '</div>'
+          : '<button class="record" data-open-record="' +
+              r.id +
+              '">' +
+              contents +
+              icon('chevron-right') +
+              '</button>';
+      }
+      function groupDetails(g, b, i) {
+        const k = grouping(g),
+          count = countsGroups(g);
+        let info = '';
+        if (count && g.when === 'any') info = b.items.length + ' 条记录';
+        else if (count) {
+          const unit = measureUnit(g);
+          info = (g.when === 'once' ? '单次最多 ' : '') + fmt(b.score) + ' / ' + qty(g.each, unit);
+        } else info = qty(b.score, baseUnit(g));
+        const status =
+          count && (k !== 'item' || g.when !== 'any')
+            ? '<span class="state ' +
+              (b.pass ? 'won' : '') +
+              '">' +
+              (b.pass ? '达标' : '还差 ' + qty(Number(g.each) - b.score, measureUnit(g))) +
+              '</span>'
+            : '';
+        return (
+          '<details class="batch" ' +
+          (i === 0 ? 'open' : '') +
+          '><summary>' +
+          icon('chevron-right') +
+          '<strong>' +
+          esc(b.name) +
+          '</strong><span>' +
+          esc(info) +
+          '</span>' +
+          status +
+          '</summary>' +
+          b.items.map(recordRow).join('') +
+          '</details>'
+        );
+      }
+      function drawHistory() {
+        const g = historyGoal;
+        $('historyTitle').textContent = g ? getTitle(g) : '我的记录';
+        $('historyHead').hidden = !g;
+        $('historyTools').hidden = !!g;
+        $('historyOps').innerHTML =
+          (g && !historyReadOnly
+            ? '<button class="icon" id="editFromHistory" title="编辑目标" aria-label="编辑目标">' +
+              icon('pencil-line') +
+              '</button>'
+            : '') +
+          '<button class="icon" data-close aria-label="关闭">' +
+          icon('x') +
+          '</button>';
+        if ($('editFromHistory'))
+          $('editFromHistory').onclick = () => {
+            $('history').close();
+            openEditor(store.goals.find((old) => old.id === g.id));
+          };
+        $('recordNow').hidden = historyReadOnly;
+        $('recordNow').innerHTML =
+          icon(g?.manual ? 'pencil-line' : 'plus') +
+          (g?.manual ? '更新进度' : g?.to && g.to < today() ? '补记一次' : '记一次');
+        let rows, html;
+        if (g) {
+          const x = calculate(g);
+          rows = x.rows;
+          $('historyHead').style.setProperty('--tone', 'var(--' + sourceOf(g).tone + ')');
+          $('historyHead').innerHTML =
+            '<div class="spread"><span><b>' +
+            fmt(x.current) +
+            '</b> / ' +
+            (g.strict ? '超过 ' : '') +
+            esc(qty(g.target, x.unit)) +
+            '</span><strong>' +
+            esc(x.hit ? '已达成' : gapText(g, x)) +
+            '</strong></div><div class="track"><div style="width:' +
+            x.percent +
+            '%"></div></div><p>' +
+            esc(ruleLine(g)) +
+            '</p>' +
+            (g.note ? '<p>' + esc(g.note) + '</p>' : '');
+          html = x.buckets.length
+            ? x.buckets.map((b, i) => groupDetails(g, b, i)).join('')
+            : rows.map(recordRow).join('');
+          if (g.manual) html = '<p class="emptyState">进度由你自己填写。</p>';
+        } else {
+          const type = $('historyType').value,
+            q = $('historyQuery').value.trim().toLocaleLowerCase();
+          rows = store.records
+            .filter(
+              (r) =>
+                (!type || r.src === type) &&
+                [...Object.values(recordInfo(r)), r.date, sources[r.src].name]
+                  .join(' ')
+                  .toLocaleLowerCase()
+                  .includes(q),
+            )
+            .sort((a, b) => b.date.localeCompare(a.date));
+          html = rows.map(recordRow).join('');
+        }
+        $('historyCount').textContent = g?.manual ? '' : '共 ' + rows.length + ' 条记录';
+        $('historyRows').innerHTML =
+          html ||
+          '<p class="emptyState">' +
+            (g
+              ? '这个目标还没有相关记录'
+              : store.records.length
+                ? '没找到符合条件的记录'
+                : '还没有记录，记下你的第一次进步吧') +
+            '</p>';
+      }
+      function openHistory(g, preview = false) {
+        historyGoal = g;
+        historyReadOnly = preview;
+        $('historyQuery').value = '';
+        options($('historyType'), [['', '全部记录'], ...recordTypes], '');
+        drawHistory();
+        openBox($('history'));
+      }
+      $('historyRows').onclick = (e) => {
+        const button = e.target.closest('[data-open-record]');
+        if (!button || historyReadOnly) return;
+        const record = store.records.find((r) => r.id === button.dataset.openRecord);
+        if (record) openEntry(null, record);
+      };
+      $('historyQuery').oninput = $('historyType').onchange = drawHistory;
+      $('recordNow').onclick = () => openEntry(historyGoal, null, $('historyType').value);
+
+      function readable(data) {
+        if (
+          !data ||
+          data.version !== 1 ||
+          !Array.isArray(data.goals) ||
+          !Array.isArray(data.records) ||
+          !Number.isSafeInteger(data.revision)
+        )
+          throw Error('请选择由此页面下载的完整备份。');
+        const ids = new Set();
+        const basic = (o, keys) =>
+          o && typeof o === 'object' && keys.every((k) => typeof o[k] === 'string' && o[k].length <= 240);
+        for (const x of [...data.goals, ...data.records]) {
+          if (!x || typeof x.id !== 'string' || !/^[a-zA-Z0-9_-]{1,90}$/.test(x.id) || ids.has(x.id))
+            throw Error('文件中有重复或不完整的内容。');
+          ids.add(x.id);
+        }
+        for (const r of data.records) {
+          if (
+            !basic(r, ['id', 'kind', 'date', 'note', 'src']) ||
+            !own(sources, r.src) ||
+            r.src === 'manual' ||
+            !isDate(r.date) ||
+            sourceError(r)
+          )
+            throw Error('备份中有无法读取的记录。');
+        }
+        for (const g of data.goals) {
+          if (
+            !basic(g, [
+              'id',
+              'topic',
+              'method',
+              'unit',
+              'when',
+              'period',
+              'from',
+              'to',
+              'note',
+              'title',
+              'kind',
+              'min',
+              'match',
+              'current',
+              'target',
+              'each',
+            ]) ||
+            !own(topics, g.topic) ||
+            !own(periods, g.period) ||
+            !['manual', 'pin', 'strict', 'paused'].every((k) => typeof g[k] === 'boolean') ||
+            !['once', 'any', 'sum', 'times'].includes(g.when) ||
+            (!g.manual && !availableMethods(g).includes(g.method)) ||
+            issue(g)
+          )
+            throw Error('备份中有无法读取的目标。');
+        }
+        return data;
+      }
+      function readSaved() {
+        const value = localStorage.getItem(storageKey);
+        return value ? readable(JSON.parse(value)) : defaultState();
+      }
+      function startStorage() {
+        try {
+          store = readSaved();
+        } catch (e) {
+          if (['SecurityError', 'NotAllowedError'].includes(e.name)) {
+            canKeep = false;
+            $('keepHint').textContent = '关闭前请下载备份';
+            hideError($('memoryAlert'), '当前浏览器未允许保存，关闭前请下载备份。');
+          } else {
+            blocked = true;
+            $('keepHint').textContent = '暂时无法保存';
+            hideError($('memoryAlert'), '已有内容读取失败，已停止保存以免覆盖。可以先下载原有备份。');
+          }
+        }
+      }
+      function commit(patch) {
+        const next = { ...store, ...patch, revision: store.revision + 1 };
+        try {
+          if (blocked) throw Error('暂时无法保存，请先下载原有备份。');
+          readable(next);
+          if (canKeep) {
+            const prior = readSaved();
+            if (prior.revision !== store.revision) throw Error('另一页面已经更新，请刷新后重试。');
+            localStorage.setItem(storageKey, JSON.stringify(next));
+          }
+        } catch (e) {
+          toast(
+            e.name === 'QuotaExceededError'
+              ? '浏览器空间不足，未保存。请先下载备份。'
+              : e.message || '保存失败，请稍后再试。',
+          );
+          return false;
+        }
+        store = next;
+        drawHome();
+        return true;
+      }
+      function manageData() {
+        $('dataSummary').textContent =
+          '共 ' + store.goals.length + ' 个目标，' + store.records.length + ' 条记录。';
+        hideError($('dataError'));
+        $('import').disabled = blocked;
+        openBox($('data'));
+      }
+      $('backup').onclick = $('manage').onclick = manageData;
+      $('download').onclick = () => {
+        const contents = blocked ? localStorage.getItem(storageKey) : JSON.stringify(store, null, 2);
+        const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'AIO-Life-目标-' + today() + '.json';
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      };
+      $('import').onclick = () => {
+        $('file').value = '';
+        $('file').click();
+      };
+      $('file').onchange = async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        hideError($('dataError'));
+        try {
+          if (file.size > 20000000) throw Error('备份文件太大，请选择小于 20 MB 的文件。');
+          const incoming = readable(JSON.parse(await file.text()));
+          const ids = new Set([...store.records, ...store.goals].map((x) => x.id));
+          const fresh = incoming.goals.filter((g) => !ids.has(g.id));
+          const records = incoming.records.filter(
+            (r) => !ids.has(r.id) && !duplicateList(r, store.records),
+          );
+          if (!fresh.length && !records.length) {
+            hideError($('dataError'), '备份里的内容已经都在这里了。');
+            return;
+          }
+          ask(
+            '添加备份中的内容？',
+            '将添加 ' + fresh.length + ' 个目标和 ' + records.length + ' 条记录。已有内容不会被覆盖。',
+            '添加',
+            () => {
+              if (commit({ goals: [...fresh, ...store.goals], records: [...records, ...store.records] })) {
+                $('data').close();
+                clearSearch();
+                toast('已添加备份中的内容');
+              }
+            },
+          );
+        } catch (e) {
+          hideError(
+            $('dataError'),
+            e instanceof SyntaxError ? '文件无法读取，请选择完整的目标备份。' : e.message,
+          );
+        }
+      };
+
+      document.addEventListener('click', (event) => {
+        const close = event.target.closest('[data-close]');
+        if (close) close.closest('dialog')?.close();
+      });
+      setTheme();
+      startStorage();
+      drawIdeas();
+      drawHome();
+      const shortcuts = { '#reading': 0, '#pushups': 1, '#income': 3 };
+      if (own(shortcuts, location.hash)) openEditor(idea(shortcuts[location.hash]));
+      if (location.hash === '#new') openEditor(newGoal());
+      if (location.hash && $('editor').open) {
+        try {
+          history.replaceState(null, '', location.href.split('#')[0]);
+        } catch {}
+      }
+    </script>
+  </body>
+</html>

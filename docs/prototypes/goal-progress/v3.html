@@ -1,0 +1,5163 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>我的目标 · 自定义统计 · AIO Life</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --bg: #f5f7fb;
+        --paper: #fff;
+        --ink: #182337;
+        --sub: #64738a;
+        --line: #e4e9f1;
+        --soft: #f1f4f9;
+        --blue: #285ee8;
+        --green: #12956a;
+        --red: #d74442;
+        --amber: #c6760b;
+        --purple: #8256d9;
+        --teal: #089995;
+        --rose: #d55383;
+        --sky: #e7f1ff;
+        --shadow: 0 2px 5px #21376805, 0 4px 18px #21376804;
+        --wash: color-mix(in srgb, var(--blue) 7%, var(--paper));
+        color-scheme: light;
+      }
+      :root.dark {
+        --bg: #10141c;
+        --paper: #1b212c;
+        --ink: #f0f4fa;
+        --sub: #a9b5c9;
+        --line: #303a49;
+        --soft: #272f3d;
+        --blue: #83aaff;
+        --green: #51cba0;
+        --amber: #f3b655;
+        --red: #ff928b;
+        --purple: #b29bff;
+        --teal: #52ccc0;
+        --rose: #ff8ab2;
+        --sky: #1b304e;
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        font:
+          14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+        min-width: 0;
+      }
+      button {
+        background: none;
+        cursor: pointer;
+        border: 0;
+        font-weight: 500;
+        border-radius: 9px;
+        padding: 0 13px;
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        white-space: nowrap;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      button:hover {
+        background: var(--soft);
+      }
+      :focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--blue) 45%, transparent);
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.52;
+        cursor: default;
+      }
+      .primary {
+        background: #285ee8;
+        color: white;
+        box-shadow: 0 3px 7px #1646b21c;
+        padding: 0 17px;
+      }
+      .primary:hover {
+        background: #204fc7;
+      }
+      .icon {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        color: var(--sub);
+        flex: none;
+      }
+      svg.ico {
+        width: 18px;
+        height: 18px;
+        vertical-align: middle;
+        flex: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      .wrap {
+        width: min(1240px, 92%);
+        margin: auto;
+      }
+      .row,
+      .spread,
+      .brand,
+      .top nav,
+      .state,
+      .meta,
+      .chip,
+      .rule,
+      .inline {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .spread {
+        justify-content: space-between;
+      }
+      .top {
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+      }
+      .top > .wrap {
+        height: 64px;
+      }
+      .brand {
+        font-size: 20px;
+        letter-spacing: -0.6px;
+        font-weight: 700;
+        gap: 10px;
+      }
+      .brand span {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(140deg, #568bff, #204fe0);
+        border-radius: 10px;
+        color: white;
+      }
+      .brand svg.ico {
+        width: 23px;
+        height: 23px;
+      }
+      .top nav {
+        color: var(--sub);
+        font-size: 13px;
+        gap: 12px;
+      }
+      .top nav:before {
+        content: '';
+        height: 18px;
+        width: 1px;
+        background: var(--line);
+        margin: 0 8px 0 14px;
+      }
+      .top nav b {
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .top nav svg.ico {
+        width: 14px;
+      }
+      .demo {
+        color: var(--sub);
+        font-size: 12px;
+        margin-right: 6px;
+      }
+      .hero {
+        margin: 28px 0 24px;
+        position: relative;
+        isolation: isolate;
+        border-radius: 20px;
+        background: var(--sky);
+        overflow: hidden;
+        padding: 28px 36px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 18px;
+      }
+      .art {
+        height: 100%;
+        width: 63%;
+        position: absolute;
+        right: 0;
+        top: 0;
+        z-index: -1;
+        mask-image: linear-gradient(90deg, transparent, #000 48%);
+      }
+      .dark .art {
+        filter: brightness(0.58) hue-rotate(8deg) saturate(0.87);
+      }
+      .hero h1 {
+        font-size: 30px;
+        letter-spacing: -0.8px;
+        line-height: 1.3;
+      }
+      .hero p {
+        margin-top: 7px;
+        color: color-mix(in srgb, var(--ink) 72%, transparent);
+        font-size: 14px;
+      }
+      .hero p b {
+        font-weight: 600;
+      }
+      .filters {
+        margin: 0 0 18px;
+        gap: 15px;
+        flex-wrap: wrap;
+      }
+      .tabs {
+        gap: 5px;
+        display: flex;
+      }
+      .tabs button {
+        color: var(--sub);
+        font-size: 14px;
+        height: 36px;
+        gap: 6px;
+      }
+      .tabs button[aria-pressed='true'] {
+        color: var(--blue);
+        background: color-mix(in srgb, var(--blue) 10%, var(--paper));
+        font-weight: 600;
+      }
+      .tabs small {
+        font-size: 12px;
+      }
+      input,
+      select,
+      textarea {
+        background: var(--paper);
+        width: 100%;
+        height: 38px;
+        padding: 0 11px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      input::placeholder {
+        color: color-mix(in srgb, var(--sub) 82%, transparent);
+      }
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: var(--blue);
+        outline: none;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 10%, transparent);
+      }
+      select {
+        cursor: pointer;
+        appearance: none;
+        padding-right: 28px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%238795a9' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-position: right 10px center;
+        background-repeat: no-repeat;
+      }
+      #filter {
+        width: 117px;
+      }
+      .search {
+        position: relative;
+        width: 210px;
+      }
+      .search input {
+        padding-left: 36px;
+      }
+      .search svg {
+        position: absolute;
+        left: 11px;
+        top: 10px;
+        color: var(--sub);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+      }
+      .card {
+        background: var(--paper);
+        border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+        border-radius: 17px;
+        padding: 21px;
+        position: relative;
+        box-shadow: var(--shadow);
+        transition:
+          box-shadow 0.2s,
+          transform 0.2s;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px #142e6010;
+      }
+      .badge {
+        display: grid;
+        place-items: center;
+        color: var(--tone);
+        background: color-mix(in srgb, var(--tone) 10%, var(--paper));
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+      }
+      .badge svg {
+        width: 23px;
+        height: 23px;
+      }
+      .state {
+        color: var(--sub);
+        font-size: 12px;
+        gap: 6px;
+      }
+      .state:before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--status);
+      }
+      .pin {
+        position: relative;
+        z-index: 2;
+        width: 30px;
+        height: 32px;
+        margin-right: -5px;
+      }
+      .pin svg {
+        width: 16px;
+        height: 16px;
+      }
+      .pin[aria-pressed='true'] {
+        color: var(--blue);
+      }
+      .pin[aria-pressed='true'] path:first-child {
+        fill: currentColor;
+      }
+      .pin[aria-pressed='false'] {
+        opacity: 0;
+      }
+      .card:hover .pin,
+      .pin:focus-visible {
+        opacity: 1;
+      }
+      .card h3 {
+        margin: 15px 0 5px;
+        font-size: 17px;
+        line-height: 1.45;
+      }
+      .edit {
+        height: auto;
+        padding: 0;
+        text-align: left;
+        white-space: normal;
+        display: block;
+        font-weight: 600;
+        width: 100%;
+        overflow-wrap: anywhere;
+      }
+      .edit:after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border-radius: 17px;
+      }
+      .edit:hover {
+        background: none;
+      }
+      .edit:focus-visible {
+        outline: none;
+      }
+      .edit:focus-visible:after {
+        outline: 2px solid var(--blue);
+      }
+      .rule,
+      .meta {
+        font-size: 12px;
+        color: var(--sub);
+        gap: 5px;
+      }
+      .rule {
+        margin-bottom: 22px;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      .rule svg,
+      .meta svg {
+        width: 14px;
+        height: 14px;
+      }
+      .rule.auto svg {
+        color: var(--tone);
+      }
+      .progress {
+        margin-top: auto;
+      }
+      .number {
+        font-size: 13px;
+        color: var(--sub);
+        overflow-wrap: anywhere;
+      }
+      .number b {
+        font-size: 23px;
+        letter-spacing: -0.5px;
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .percent {
+        font-size: 14px;
+        color: var(--tone);
+        font-weight: 600;
+      }
+      .track {
+        height: 6px;
+        border-radius: 6px;
+        background: var(--soft);
+        margin: 7px 0 15px;
+        overflow: hidden;
+      }
+      .track i {
+        display: block;
+        height: 100%;
+        background: var(--tone);
+        border-radius: 6px;
+      }
+      .chip {
+        padding: 2px 7px;
+        background: var(--soft);
+        color: var(--sub);
+        font-size: 12px;
+        border-radius: 5px;
+      }
+      #empty {
+        text-align: center;
+        padding: 70px 5px;
+        color: var(--sub);
+      }
+      #empty button {
+        color: var(--blue);
+        margin: 12px auto;
+      }
+      .foot {
+        text-align: center;
+        font-size: 12px;
+        color: var(--sub);
+        margin: 26px auto 32px;
+      }
+      dialog {
+        background: var(--paper);
+        color: var(--ink);
+        border: 0;
+        box-shadow: 0 20px 90px #07173936;
+        padding: 0;
+        width: min(630px, 94vw);
+        border-radius: 20px;
+        max-height: 94dvh;
+      }
+      dialog::backdrop {
+        background: rgba(18, 30, 51, 0.36);
+        backdrop-filter: blur(4px);
+      }
+      body:has(dialog[open]) {
+        overflow: hidden;
+      }
+      #toast {
+        position: fixed;
+        bottom: 32px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        color: var(--paper);
+        background: var(--ink);
+        padding: 10px 18px;
+        box-shadow: var(--shadow);
+        border-radius: 10px;
+        width: max-content;
+        max-width: 92vw;
+      }
+      @media (max-width: 1120px) {
+        .grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .tabs button {
+          padding: 0 9px;
+        }
+      }
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .filters > .row {
+          width: 100%;
+        }
+        .search {
+          flex: 1;
+          width: auto;
+          min-width: 0;
+        }
+        .hero {
+          padding: 24px;
+        }
+        .art {
+          width: 92%;
+        }
+      }
+      @media (pointer: coarse) {
+        .pin[aria-pressed='false'] {
+          opacity: 0.7;
+        }
+        .segment button,
+        .metrics button,
+        input,
+        select,
+        button {
+          min-height: 42px;
+        }
+        .pin {
+          min-height: 38px;
+          width: 36px;
+        }
+        .edit {
+          min-height: 0;
+        }
+        .search svg {
+          top: 12px;
+        }
+        .unit span {
+          top: 11px;
+        }
+      }
+      @media (max-width: 620px) {
+        .wrap {
+          width: calc(100% - 28px);
+        }
+        .top > .wrap {
+          height: 55px;
+        }
+        .top nav,
+        .demo {
+          display: none;
+        }
+        .brand {
+          font-size: 18px;
+        }
+        .brand span {
+          height: 29px;
+          width: 29px;
+        }
+        .hero {
+          padding: 19px 18px;
+          gap: 13px;
+          margin: 16px 0;
+          border-radius: 16px;
+        }
+        .hero h1 {
+          font-size: 24px;
+        }
+        .hero p {
+          font-size: 12px;
+        }
+        .hero .primary {
+          min-height: 36px;
+          height: 36px;
+          font-size: 13px;
+          padding: 0 12px;
+        }
+        .art {
+          width: 100%;
+          mask-image: linear-gradient(90deg, transparent 18%, #000 68%);
+        }
+        .tabs {
+          width: 100%;
+          justify-content: space-between;
+          gap: 0;
+        }
+        .tabs button {
+          font-size: 13px;
+          gap: 4px;
+          padding: 0 7px;
+          min-height: 34px;
+        }
+        .filters {
+          gap: 12px;
+          margin-bottom: 14px;
+        }
+        .grid {
+          gap: 11px;
+        }
+        .card {
+          padding: 14px 12px;
+          border-radius: 14px;
+        }
+        .card h3 {
+          font-size: 15px;
+          margin: 12px 0 5px;
+        }
+        .rule {
+          font-size: 11px;
+          gap: 3px;
+          margin-bottom: 14px;
+        }
+        .badge {
+          width: 32px;
+          height: 32px;
+          border-radius: 10px;
+        }
+        .badge svg {
+          height: 18px;
+          width: 18px;
+        }
+        .card .row {
+          gap: 3px;
+        }
+        .pin {
+          width: 24px;
+          height: 30px;
+          min-height: 30px;
+        }
+        .pin svg {
+          height: 14px;
+          width: 14px;
+        }
+        .state {
+          font-size: 11px;
+          gap: 4px;
+        }
+        .number,
+        .meta,
+        .chip {
+          font-size: 11px;
+        }
+        .card .number b {
+          font-size: 18px;
+        }
+        .percent {
+          font-size: 12px;
+        }
+        .card .spread {
+          gap: 3px;
+          flex-wrap: wrap;
+        }
+        .card .track {
+          margin: 6px 0 12px;
+          height: 5px;
+        }
+        .chip {
+          padding: 1px 4px;
+        }
+        .meta {
+          gap: 3px;
+        }
+        .foot {
+          margin-top: 19px;
+        }
+        #filter {
+          width: 102px;
+        }
+        .card .progress > .spread:first-child {
+          align-items: baseline;
+        }
+      }
+      @media (max-width: 450px) {
+        .card .wide-number {
+          font-size: 10px;
+          letter-spacing: -0.2px;
+        }
+        .card .wide-number b {
+          font-size: 16px;
+        }
+        .card .progress .percent {
+          font-size: 11px;
+        }
+      }
+      /* Goal list */
+      :root {
+        --indigo: #585bd4;
+        --orange: #dc632c;
+      }
+      :root.dark {
+        --indigo: #aaaaff;
+        --orange: #ff9d69;
+      }
+      #bySource {
+        width: 117px;
+      }
+      .filters {
+        gap: 10px;
+      }
+      .rule {
+        margin-bottom: 18px;
+      }
+      .rule .ico {
+        color: var(--tone);
+      }
+      .card .spread {
+        flex-wrap: wrap;
+      }
+      .card h3 {
+        margin-top: 13px;
+      }
+      .mark {
+        color: var(--green);
+        font-weight: 600;
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .mark .ico {
+        width: 15px;
+        height: 15px;
+      }
+      button.edit {
+        transition: none;
+      }
+      #toast {
+        position: fixed;
+        bottom: 32px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        color: var(--paper);
+        background: var(--ink);
+        padding: 10px 18px;
+        box-shadow: var(--shadow);
+        border-radius: 10px;
+        width: max-content;
+        max-width: 92vw;
+      }
+      dialog {
+        max-width: 96vw;
+        max-height: 94dvh;
+      }
+      dialog > header,
+      form > header,
+      form > footer {
+        padding: 14px 22px;
+        flex: none;
+      }
+      dialog h2 {
+        font-size: 18px;
+        font-weight: 600;
+      }
+      dialog h3 {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      dialog button .ico {
+        width: 16px;
+        height: 16px;
+      }
+      dialog small {
+        font-size: 12px;
+        color: var(--sub);
+      }
+      dialog p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.65;
+      }
+      dialog header .icon {
+        margin-right: -6px;
+      }
+      dialog label,
+      dialog .field {
+        display: grid;
+        gap: 6px;
+        color: var(--sub);
+        font-size: 13px;
+        min-width: 0;
+      }
+      dialog input,
+      dialog select,
+      dialog textarea,
+      #dateToggle {
+        font-size: 14px;
+        color: var(--ink);
+        border-color: color-mix(in srgb, var(--line) 80%, var(--sub));
+      }
+      dialog input[type='date'] {
+        min-width: 0;
+        max-width: 100%;
+        padding: 0 8px;
+        display: flex;
+        align-items: center;
+      }
+      dialog select {
+        padding-right: 30px;
+      }
+      dialog .fields {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .fields.split {
+        grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+      }
+      #editor {
+        width: min(968px, 96vw);
+        padding: 0;
+        overflow: hidden;
+      }
+      #form {
+        display: flex;
+        flex-direction: column;
+        max-height: 94dvh;
+      }
+      form > header {
+        border-bottom: 1px solid var(--line);
+        display: grid !important;
+        grid-template-columns: 1fr auto 1fr;
+      }
+      form > header .icon {
+        justify-self: end;
+      }
+      .segment {
+        display: flex;
+        background: var(--soft);
+        padding: 3px;
+        border-radius: 10px;
+        gap: 2px;
+      }
+      .segment button {
+        height: 32px;
+        min-height: 0;
+        color: var(--sub);
+        font-size: 13px;
+        border-radius: 8px;
+        padding: 0 18px;
+      }
+      .segment button[aria-pressed='true'] {
+        background: var(--paper);
+        color: var(--blue);
+        box-shadow: 0 1px 4px #17244416;
+        font-weight: 600;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+        min-height: 0;
+        flex: 1 1 auto;
+      }
+      #config,
+      #preview,
+      .panelBody {
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        min-width: 0;
+      }
+      #config {
+        padding: 20px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        scroll-padding: 14px;
+      }
+      #config > * {
+        flex: none;
+        min-width: 0;
+      }
+      #auto,
+      #periods,
+      #window,
+      #more > div,
+      .panelBody {
+        display: grid;
+        gap: 14px;
+      }
+      #auto .field {
+        gap: 10px;
+      }
+      .field h3 {
+        color: var(--ink);
+      }
+      .link {
+        font-size: 13px;
+        color: var(--blue);
+        height: auto;
+        min-height: 24px;
+        padding: 0 1px;
+        gap: 4px;
+        justify-self: start;
+      }
+      .link:hover {
+        background: transparent;
+        text-decoration: underline;
+      }
+      #periods,
+      #window {
+        gap: 8px;
+      }
+      #dateToggle {
+        border: 1px solid color-mix(in srgb, var(--line) 80%, var(--sub));
+        font-size: 13px;
+        justify-content: flex-start;
+        padding: 0 10px;
+        gap: 7px;
+        min-width: 0;
+        white-space: normal;
+        text-align: left;
+        height: auto;
+        min-height: 38px;
+      }
+      #dateToggle .ico {
+        color: var(--sub);
+        width: 15px;
+      }
+      #dateToggle .ico:last-child {
+        margin-left: auto;
+      }
+      #dateToggle[aria-expanded='true'] .ico:last-child {
+        transform: rotate(180deg);
+      }
+      #goalSpan {
+        line-height: 1.4;
+      }
+      .unit {
+        position: relative;
+        display: flex;
+      }
+      .unit input {
+        padding-right: 58px;
+      }
+      .unit span {
+        position: absolute;
+        right: 11px;
+        top: 50%;
+        transform: translateY(-50%);
+        max-width: 40%;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .title-field .spread {
+        min-height: 20px;
+      }
+      .title-field button {
+        font-size: 12px;
+        min-height: 20px;
+      }
+      #more summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        color: var(--sub);
+        width: max-content;
+        font-size: 13px;
+      }
+      #more summary::-webkit-details-marker {
+        display: none;
+      }
+      #more summary .ico {
+        width: 16px;
+        height: 16px;
+      }
+      #more[open] summary .ico {
+        transform: rotate(90deg);
+      }
+      #more > div {
+        margin-top: 12px;
+      }
+      #more small {
+        margin-top: -8px;
+      }
+      #more .pin-check {
+        display: flex;
+        gap: 8px;
+        cursor: pointer;
+        color: var(--ink);
+      }
+      .pin-check input {
+        height: 16px;
+        width: 16px;
+        accent-color: var(--blue);
+        cursor: pointer;
+      }
+      #preview {
+        --tone: var(--blue);
+        background: linear-gradient(
+          165deg,
+          color-mix(in srgb, var(--tone) 7%, var(--paper)),
+          color-mix(in srgb, var(--tone) 3%, var(--paper))
+        );
+        padding: 22px 25px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        overflow-wrap: anywhere;
+      }
+      .previewHead span {
+        font-size: 12px;
+        color: var(--sub);
+      }
+      #valid {
+        display: grid;
+        gap: 21px;
+        text-align: center;
+        margin: auto 0;
+      }
+      .dial {
+        width: 154px;
+        height: 154px;
+        position: relative;
+        justify-self: center;
+      }
+      .dial svg {
+        width: 100%;
+        height: 100%;
+        fill: none;
+        stroke-width: 9;
+        transform: rotate(-90deg);
+        display: block;
+      }
+      .arcBase {
+        stroke: color-mix(in srgb, var(--tone) 13%, var(--paper));
+      }
+      #arc {
+        stroke: var(--tone);
+        stroke-linecap: round;
+        stroke-dasharray: 0 100;
+        transition: stroke-dasharray 0.28s ease;
+      }
+      .dial div {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      #percent {
+        font-size: 33px;
+        line-height: 1.2;
+        letter-spacing: -1px;
+        font-weight: 650;
+      }
+      #achieved {
+        font-size: 13px;
+        color: var(--tone);
+        margin-top: 5px;
+        font-weight: 500;
+      }
+      #sentence {
+        font-size: 16px;
+        font-weight: 550;
+        text-wrap: balance;
+      }
+      #value {
+        color: var(--sub);
+        font-size: 15px;
+        margin: 8px 0 3px;
+      }
+      #value b {
+        font-size: 26px;
+        color: var(--tone);
+        font-weight: 600;
+        letter-spacing: -0.4px;
+      }
+      #gap {
+        font-size: 13px;
+        color: var(--sub);
+      }
+      .evidence {
+        display: grid;
+        gap: 8px;
+        flex: none;
+      }
+      #rangeText {
+        font-weight: 550;
+        font-size: 13px;
+      }
+      #inspect {
+        padding: 0 12px;
+        background: var(--paper);
+        font-size: 13px;
+        height: 40px;
+        color: var(--ink);
+        margin-top: 5px;
+        gap: 7px;
+        min-width: 0;
+        box-shadow: var(--shadow);
+      }
+      #inspect:hover {
+        color: var(--blue);
+      }
+      #inspect .ico {
+        color: var(--tone);
+      }
+      #inspect span {
+        flex: 1;
+        text-align: left;
+      }
+      #feedback {
+        font-size: 14px;
+        color: var(--red);
+        line-height: 1.65;
+        margin: auto 0;
+      }
+      form > footer {
+        border-top: 1px solid var(--line);
+      }
+      #delete,
+      .danger {
+        color: var(--red);
+      }
+      #confirm {
+        font-size: 13px;
+      }
+      #confirm button {
+        padding: 0 8px;
+      }
+      #records,
+      #advancedView {
+        width: min(590px, 94vw);
+      }
+      #records[open],
+      #advancedView[open] {
+        display: flex;
+        flex-direction: column;
+      }
+      .panelBody {
+        padding: 2px 22px 24px;
+        gap: 10px;
+        display: flex;
+        flex-direction: column;
+      }
+      .panelBody > * {
+        flex: none;
+      }
+      #proofRange {
+        margin-top: -7px;
+      }
+      #explain {
+        color: var(--ink);
+        padding: 12px;
+        background: var(--wash);
+        border-radius: 10px;
+      }
+      .record {
+        display: grid;
+        align-items: center;
+        grid-template-columns: 90px minmax(0, 1fr) auto;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      .record:last-child {
+        border: 0;
+      }
+      .record span:first-child,
+      .record small {
+        font-size: 12px;
+        color: var(--sub);
+      }
+      .record small {
+        display: block;
+        margin-top: 3px;
+      }
+      .record span:last-child {
+        text-align: right;
+      }
+      .record.best span:last-child {
+        font-weight: 600;
+        color: var(--blue);
+      }
+      #advancedView textarea {
+        padding: 10px;
+        height: 184px;
+        resize: vertical;
+        font:
+          12px/1.6 ui-monospace,
+          monospace;
+        background: var(--soft);
+      }
+      #advancedView #variables {
+        height: 114px;
+      }
+      #advancedView input {
+        font-family: ui-monospace, monospace;
+        font-size: 13px;
+      }
+      @media (max-width: 1080px) {
+        .filters > .row {
+          width: 100%;
+        }
+        .search {
+          flex: 1;
+          min-width: 0;
+        }
+      }
+      @media (max-width: 970px) {
+        .workspace {
+          grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+        }
+        #preview,
+        #config {
+          padding: 18px;
+        }
+      }
+      @media (max-height: 805px) and (min-width: 801px) {
+        #config,
+        #auto {
+          gap: 10px;
+        }
+        #config {
+          padding: 15px 20px;
+        }
+        form > header,
+        form > footer {
+          padding: 10px 20px;
+        }
+        .dial {
+          width: 138px;
+          height: 138px;
+        }
+      }
+      @media (max-width: 800px) {
+        #editor {
+          width: min(96vw, 600px);
+          border-radius: 16px;
+        }
+        form > header,
+        form > footer {
+          padding: 10px 16px;
+        }
+        .workspace {
+          display: flex;
+          flex-direction: column;
+        }
+        #config {
+          flex: 1 1 auto;
+          padding: 14px 16px;
+        }
+        #preview {
+          flex: none;
+          gap: 6px;
+          padding: 12px 18px;
+          max-height: 34dvh;
+        }
+        .previewHead {
+          display: none;
+        }
+        #valid {
+          display: flex;
+          text-align: left;
+          align-items: center;
+          gap: 15px;
+        }
+        .dial {
+          width: 76px;
+          height: 76px;
+          flex: none;
+        }
+        #percent {
+          font-size: 19px;
+          letter-spacing: -0.4px;
+        }
+        #achieved {
+          margin: 0;
+          font-size: 10px;
+        }
+        #sentence {
+          font-size: 14px;
+        }
+        #value {
+          margin: 2px 0;
+          font-size: 13px;
+        }
+        #value b {
+          font-size: 19px;
+        }
+        #gap {
+          font-size: 12px;
+        }
+        .evidence {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          column-gap: 6px;
+          row-gap: 1px;
+        }
+        #rangeText {
+          font-weight: 400;
+          font-size: 12px;
+          color: var(--sub);
+        }
+        #hint {
+          display: none;
+        }
+        #inspect {
+          height: 28px;
+          min-height: 30px;
+          font-size: 12px;
+          color: var(--blue);
+          background: transparent;
+          box-shadow: none;
+          padding: 0;
+          gap: 1px;
+          margin: 0;
+        }
+        #inspect .ico:first-child {
+          display: none;
+        }
+        #inspect .ico:last-child {
+          width: 14px;
+        }
+      }
+      @media (max-width: 620px) {
+        .filters .row {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 96px 86px;
+          gap: 5px;
+        }
+        #bySource,
+        #filter {
+          font-size: 13px;
+          width: 100%;
+          padding-left: 7px;
+          padding-right: 18px;
+          background-position: right 5px center;
+        }
+        .search {
+          width: 100%;
+        }
+        .search input {
+          padding-left: 28px;
+          font-size: 13px;
+        }
+        .search svg {
+          left: 8px;
+          width: 14px;
+        }
+        .rule {
+          margin-bottom: 15px;
+          font-size: 11px;
+        }
+        .card h3 {
+          font-size: 15px;
+        }
+        .card .mark {
+          font-size: 11px;
+        }
+        .card .mark .ico {
+          width: 12px;
+          height: 12px;
+        }
+        #editor {
+          max-height: 97dvh;
+        }
+        #form {
+          max-height: 97dvh;
+        }
+        form > header {
+          grid-template-columns: auto 1fr auto !important;
+          gap: 6px !important;
+        }
+        .segment {
+          justify-self: center;
+        }
+        .segment button {
+          padding: 0 10px;
+        }
+        .segment .ico {
+          display: none;
+        }
+        form h2 {
+          font-size: 16px;
+        }
+        #auto,
+        #config {
+          gap: 12px;
+        }
+        #auto .field {
+          gap: 7px;
+        }
+        #config .fields {
+          gap: 8px;
+        }
+        #config select,
+        #config input,
+        #dateToggle {
+          font-size: 13px;
+        }
+        #config select {
+          padding-left: 7px;
+          padding-right: 21px;
+          background-position: right 6px center;
+        }
+        #config input {
+          padding-left: 8px;
+        }
+        #dateToggle {
+          padding: 0 4px;
+          gap: 3px;
+          justify-content: center;
+        }
+        #dateToggle .ico {
+          display: none;
+        }
+        #dateToggle[aria-expanded='true'] {
+          color: var(--blue);
+        }
+        #confirm {
+          gap: 4px;
+        }
+        #confirm button {
+          font-size: 13px;
+        }
+        #confirm:not([hidden]) {
+          flex: 1;
+        }
+        #editor:has(#confirm:not([hidden])) #actions {
+          display: none;
+        }
+        .panelBody {
+          padding: 3px 15px 20px;
+        }
+        .record {
+          font-size: 12px;
+          grid-template-columns: 76px minmax(0, 1fr) auto;
+          gap: 6px;
+        }
+      }
+      @media (max-width: 359px) {
+        .tabs small {
+          display: none;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .card {
+          padding: 16px;
+        }
+        .filters .row {
+          grid-template-columns: 1fr 1fr;
+        }
+        .search {
+          grid-column: 1/-1;
+        }
+        .segment button {
+          font-size: 12px;
+          padding: 0 5px;
+        }
+        #config,
+        #preview {
+          padding: 10px 12px;
+        }
+        #config select,
+        #config #dateToggle {
+          font-size: 12px;
+        }
+        #config .dates {
+          grid-template-columns: 1fr;
+        }
+        #valid {
+          gap: 8px;
+        }
+        .dial {
+          width: 66px;
+          height: 66px;
+        }
+        #percent {
+          font-size: 16px;
+        }
+        #sentence {
+          font-size: 13px;
+        }
+      }
+      @media (max-height: 540px) {
+        form > header,
+        form > footer {
+          padding: 5px 12px;
+        }
+        #preview {
+          padding: 9px;
+        }
+        .dial {
+          height: 60px;
+          width: 60px;
+        }
+        #valid {
+          gap: 7px;
+        }
+        #percent {
+          font-size: 15px;
+        }
+        #achieved {
+          font-size: 10px;
+        }
+        #gap,
+        #rangeText {
+          font-size: 11px;
+        }
+        #inspect {
+          min-height: 28px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+      #editorTitle:focus {
+        outline: none;
+      }
+      #preview,
+      #valid {
+        min-width: 0;
+      }
+      #preview > * {
+        flex-shrink: 0;
+      }
+      #outcome {
+        min-width: 0;
+      }
+      dialog .unit input {
+        min-width: 0;
+      }
+      #config [aria-invalid='true'] {
+        border-color: var(--red);
+      }
+      #delete:focus-visible {
+        outline-color: var(--red);
+      }
+      @media (max-width: 800px) {
+        #preview {
+          box-shadow: 0 -3px 12px #21376807;
+        }
+        #dateToggle {
+          min-height: 38px;
+        }
+      }
+      @media (max-width: 620px) {
+        #bySource,
+        #filter {
+          font-size: 12px;
+        }
+        #config #dateToggle {
+          overflow-wrap: anywhere;
+        }
+        .card .wide-number {
+          font-size: 10px;
+        }
+        .card .wide-number b {
+          font-size: 16px;
+        }
+      }
+
+      @media (pointer: coarse) {
+        #config .pin-check {
+          min-height: 36px;
+        }
+        #inspect {
+          min-height: 36px;
+        }
+        #dateToggle {
+          min-height: 42px;
+        }
+      }
+      @media (max-width: 800px) and (max-height: 516px) {
+        #form {
+          max-height: 98dvh;
+        }
+        #preview {
+          padding: 5px 12px;
+          gap: 3px;
+        }
+        #rangeText {
+          font-size: 11px;
+        }
+        #value {
+          margin: 0;
+        }
+        #value b {
+          font-size: 15px;
+        }
+        #sentence {
+          font-size: 12px;
+        }
+        #gap {
+          font-size: 11px;
+        }
+        #inspect {
+          height: 25px;
+          min-height: 25px;
+        }
+      }
+      /* 所有来源共享的统计与筛选控件 */
+      #editor {
+        width: min(1000px, 96vw);
+      }
+      #config {
+        gap: 16px;
+      }
+      #auto {
+        gap: 12px;
+      }
+      .calc-grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: 1fr 1.15fr 1fr;
+      }
+      .source-pick {
+        position: relative;
+        display: flex;
+      }
+      #sourceIcon {
+        position: absolute;
+        inset: 0 auto 0 10px;
+        color: var(--selected);
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+      }
+      #sourceIcon .ico {
+        width: 17px;
+        height: 17px;
+      }
+      #source {
+        padding-left: 34px;
+        font-weight: 550;
+      }
+      #fieldDesc {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        line-height: 1.5;
+        font-size: 12px;
+        color: var(--sub);
+        margin-top: -4px;
+        flex-wrap: wrap;
+      }
+      #fieldDesc:empty,
+      #windowNote:empty,
+      #breakdown:empty {
+        display: none;
+      }
+      #fieldDesc .extra,
+      #modeHint.extra,
+      .extra {
+        color: var(--amber);
+        font-size: 12px;
+      }
+      #fieldDesc .extra {
+        display: inline-block;
+        border-radius: 5px;
+        white-space: nowrap;
+        font-weight: 500;
+        background: color-mix(in srgb, var(--amber) 10%, var(--paper));
+        padding: 1px 6px;
+      }
+      #filtersPanel {
+        display: grid;
+        gap: 7px;
+        min-width: 0;
+      }
+      .filter-heading h3 {
+        font-size: 13px;
+        color: var(--sub);
+        font-weight: 400;
+      }
+      .filter-heading small {
+        color: var(--sub);
+        font-size: 12px;
+      }
+      #conditions {
+        display: grid;
+        gap: 7px;
+        min-width: 0;
+      }
+      #conditions .criterion {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.84fr) minmax(0, 1.4fr) 28px;
+        align-items: center;
+      }
+      .criterion button {
+        width: 28px;
+        min-height: 32px;
+        padding: 0;
+      }
+      .criterion button .ico {
+        width: 15px;
+        height: 15px;
+      }
+      .criterion input,
+      .criterion select {
+        font-size: 13px;
+      }
+      .criterion .unit span {
+        color: var(--sub);
+        font-size: 12px;
+      }
+      .criterion .unit input {
+        padding-right: 44px;
+      }
+      .criterion .unit input:only-child {
+        padding-right: 9px;
+      }
+      .criterion .unit input[type='time'] {
+        padding: 0 6px;
+      }
+      .criterion .locked {
+        width: 100%;
+        min-width: 0;
+        text-align: center;
+        color: var(--sub);
+        font-size: 12px;
+      }
+      #conditions .blank {
+        font-size: 12px;
+        color: var(--sub);
+        padding: 9px;
+        background: var(--soft);
+        border-radius: 8px;
+        text-align: center;
+      }
+      #periods {
+        gap: 14px;
+      }
+      #windowNote {
+        line-height: 1.5;
+      }
+      #preview {
+        gap: 16px;
+      }
+      #valid {
+        gap: 18px;
+      }
+      .dial {
+        height: 140px;
+        width: 140px;
+      }
+      #sentence {
+        font-size: 16px;
+        letter-spacing: 0.1px;
+      }
+      #value {
+        margin-top: 6px;
+      }
+      #breakdown {
+        font-variant-numeric: tabular-nums;
+        line-height: 1.7;
+        font-size: 13px;
+        color: var(--ink);
+        padding: 10px 12px;
+        background: color-mix(in srgb, var(--tone) 6%, var(--paper));
+        border-radius: 9px;
+        overflow-wrap: anywhere;
+      }
+      #breakdown b {
+        color: var(--tone);
+        font-weight: 600;
+      }
+      #breakdown small {
+        display: block;
+        font-size: 12px;
+        color: var(--sub);
+      }
+      #hint:empty {
+        display: none;
+      }
+      #config select:disabled {
+        opacity: 1;
+        color: var(--sub);
+        background-image: none;
+        background-color: var(--soft);
+        cursor: default;
+      }
+      #config select:disabled#rangeField {
+        color: var(--ink);
+      }
+      #editor #autoName {
+        min-height: 24px;
+      }
+      #records .record {
+        grid-template-columns: 92px 1fr minmax(66px, 36%);
+        gap: 9px;
+      }
+      #records .record b {
+        color: var(--blue);
+        font-weight: 600;
+      }
+      #records .record .faded {
+        color: var(--sub);
+      }
+      #records .fieldkey {
+        padding: 5px 0 3px;
+        font-size: 12px;
+        color: var(--sub);
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      #records .record:nth-child(2) {
+        border-top: 1px solid var(--line);
+      }
+      #advancedView #code {
+        height: 215px;
+      }
+      #advancedView #variables {
+        height: 156px;
+      }
+      #records .panelBody {
+        min-height: 0;
+      }
+      #advancedView .panelBody {
+        min-height: 0;
+      }
+      #modeHint {
+        line-height: 1.3;
+        text-align: right;
+      }
+      #config,
+      #config > .fields,
+      #filtersPanel,
+      #auto,
+      #periods,
+      #window {
+        min-width: 0;
+      }
+      #config > * {
+        max-width: 100%;
+      }
+      #config input[type='date'] {
+        min-width: 0;
+      }
+      @media (max-height: 805px) and (min-width: 801px) {
+        #config,
+        #periods {
+          gap: 11px;
+        }
+        #preview {
+          gap: 12px;
+        }
+        .dial {
+          height: 126px;
+          width: 126px;
+        }
+      }
+      @media (max-width: 965px) {
+        #config {
+          padding: 14px;
+        }
+        #conditions .criterion,
+        .calc-grid {
+          gap: 6px;
+        }
+        #config select {
+          padding-left: 8px;
+          padding-right: 22px;
+          background-position: right 6px center;
+        }
+        #config #source {
+          padding-left: 30px;
+        }
+        #sourceIcon {
+          left: 8px;
+        }
+        .criterion .unit input {
+          padding-left: 6px;
+        }
+      }
+      @media (max-width: 800px) {
+        #editor {
+          width: min(96vw, 600px);
+        }
+        #config {
+          padding: 15px 16px;
+          gap: 13px;
+        }
+        #auto,
+        #periods {
+          gap: 12px;
+        }
+        #preview {
+          gap: 5px;
+        }
+        .dial {
+          width: 75px;
+          height: 75px;
+        }
+        #valid {
+          gap: 14px;
+        }
+        #sentence {
+          font-size: 14px;
+        }
+        #value {
+          margin: 1px 0;
+          font-size: 13px;
+        }
+        #breakdown {
+          display: none;
+        }
+        #feedback {
+          font-size: 13px;
+        }
+        #rangeText {
+          font-size: 11px;
+        }
+        #editor #more summary {
+          min-height: 32px;
+        }
+      }
+      @media (max-width: 550px) {
+        #config {
+          padding: 12px;
+        }
+        .calc-grid {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 9px;
+        }
+        .select-source {
+          grid-column: 1/-1;
+        }
+        #config #source {
+          padding-left: 34px;
+        }
+        #sourceIcon {
+          left: 10px;
+        }
+        #config .criterion {
+          grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.85fr) minmax(0, 1.21fr) 25px;
+          gap: 4px;
+        }
+        #config .criterion .icon {
+          width: 100%;
+        }
+        #config .criterion select {
+          font-size: 12px;
+          padding-left: 6px;
+          padding-right: 17px;
+          background-position: right 3px center;
+          background-size: 12px;
+        }
+        #config .criterion select:disabled {
+          padding-right: 4px;
+        }
+        #config .criterion input {
+          font-size: 13px;
+          padding-right: 28px;
+        }
+        #config .criterion input:only-child {
+          padding-right: 4px;
+        }
+        #config .criterion .unit span {
+          right: 4px;
+          font-size: 10px;
+        }
+        #config .criterion input[type='time'] {
+          padding: 0 1px;
+        }
+        #config #addFilter {
+          min-height: 30px;
+        }
+        #config #fieldDesc {
+          font-size: 12px;
+        }
+        #conditions {
+          gap: 6px;
+        }
+        #records .record {
+          grid-template-columns: 78px 1fr minmax(55px, 32%);
+          gap: 6px;
+        }
+        #config #scope {
+          padding-right: 20px;
+        }
+      }
+      @media (max-width: 360px) {
+        #config .criterion {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 0.81fr) minmax(0, 1fr) 22px;
+        }
+        #config .criterion .locked {
+          font-size: 11px;
+        }
+        #config .criterion select {
+          font-size: 11px;
+          padding-left: 4px;
+        }
+        #config .criterion input {
+          padding-left: 4px;
+        }
+        #config #fieldDesc {
+          font-size: 11px;
+        }
+        .dial {
+          width: 65px;
+          height: 65px;
+        }
+        #valid {
+          gap: 9px;
+        }
+        #sentence {
+          font-size: 13px;
+        }
+      }
+      @media (max-height: 510px) and (max-width: 800px) {
+        .dial {
+          width: 55px;
+          height: 55px;
+        }
+        #sentence {
+          font-size: 12px;
+        }
+        #preview {
+          padding: 6px 12px;
+        }
+        #value b {
+          font-size: 16px;
+        }
+      }
+
+      #bySource {
+        width: 128px;
+      }
+      #rangeText.extra:before {
+        color: var(--amber);
+      }
+      #rangeText.extra:before {
+        content: '仅模拟 · ';
+        display: none;
+      }
+      @media (max-width: 800px) {
+        #rangeText.extra:before {
+          display: inline;
+        }
+      }
+      @media (max-width: 620px) {
+        #bySource {
+          width: 100%;
+        }
+        .filters .row {
+          grid-template-columns: minmax(0, 1fr) 98px 88px;
+        }
+        .card .rule {
+          font-size: 11px;
+          line-height: 1.45;
+        }
+      }
+      @media (max-width: 360px) {
+        .filters .row {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap spread">
+        <div class="row">
+          <div class="brand">
+            <span data-icon="target"></span>
+            AIO Life
+          </div>
+          <nav>
+            任务中心
+            <i data-icon="chevron-right"></i>
+            <b>目标管理</b>
+          </nav>
+        </div>
+        <div class="row">
+          <span class="demo">示例数据 · 2026 年 12 月</span>
+          <button
+            id="reset"
+            class="icon"
+            title="还原示例数据"
+            aria-label="还原示例数据"
+            data-icon="rotate-ccw"
+          ></button>
+          <button id="theme" class="icon" aria-label="切换主题"></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="hero">
+        <svg class="art" viewBox="0 0 880 200" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x2="0" y2="1">
+              <stop stop-color="#c6e2ff" />
+              <stop offset=".78" stop-color="#f4faff" />
+            </linearGradient>
+            <linearGradient id="peak" x2=".32" y2="1">
+              <stop stop-color="#80adf0" />
+              <stop offset="1" stop-color="#c8e1ff" />
+            </linearGradient>
+            <linearGradient id="shade" x2=".25" y2="1">
+              <stop stop-color="#547fce" />
+              <stop offset="1" stop-color="#abcdfb" />
+            </linearGradient>
+            <linearGradient id="front" x2="0" y2="1">
+              <stop stop-color="#598bd7" />
+              <stop offset="1" stop-color="#3566b5" />
+            </linearGradient>
+            <path id="fir" d="M0 0l-4 12 2-1-5 10 3-1-5 11 7-1v6h4v-6l7 1-5-11 3 1-5-10 2 1z" />
+            <g id="woods">
+              <use href="#fir" transform="translate(0 11) scale(.7)" />
+              <use href="#fir" x="11" />
+              <use href="#fir" transform="translate(22 4) scale(.9)" />
+              <use href="#fir" transform="translate(32 15) scale(.6)" />
+              <use href="#fir" transform="translate(42 7) scale(.8)" />
+            </g>
+          </defs>
+          <rect width="880" height="200" fill="url(#sky)" />
+          <circle cx="499" cy="79" r="47" fill="#fff" opacity=".22" />
+          <circle cx="499" cy="79" r="36" fill="#ffdfaa" />
+          <g fill="white" opacity=".73">
+            <path
+              d="M257 73q14-12 28-10 25-26 55-1 21-5 40 11zm487-4q16-14 33-9 24-30 55-5 13-4 36 14zM416 101q22-10 38-9 23-17 44-2 20-3 43 11Z"
+            />
+          </g>
+          <g stroke="#6489bb" stroke-linecap="round" fill="none" stroke-width="1.6">
+            <path d="M384 48q7 0 10 5 2-6 10-7m-38 17q5 0 7 4 2-5 7-5m38-27q4 0 6 3 2-4 6-5" />
+          </g>
+          <path
+            fill="#cbdefa"
+            d="M0 170l117-33 65 10 119-48 41 14 46-19 52 27 79-20 84 33 110-31 47 9 76-31 44 12v107H0Z"
+          />
+          <path
+            fill="#b2d0f8"
+            d="M0 176l165-28 45 12 94-37 32 8 56-16 59 24 60-12 159 13 52-30 29 4 48-27 81 39v74H0Z"
+          />
+          <path fill="#5075a7" d="M640 62V16h2v46z" />
+          <path fill="#ff774b" d="M642 17c15-8 24 7 41 1l-6 9 6 8c-17 6-26-9-41-1Z" />
+          <path
+            fill="url(#peak)"
+            d="M304 200l138-57 38-22 21 3 51-32 17 4 42-33 12 1 18-12 20 11 20 19 32 6 66 52 101 60Z"
+          />
+          <path
+            fill="url(#shade)"
+            d="M641 52l20 11 20 19 32 6 66 52 101 60H636l-34-49 46-31-22-10 29-18-14-19Z"
+          />
+          <path
+            fill="#eef7ff"
+            d="M552 92l17 4 42-33 12 1 18-12 20 11 20 19 32 6 23 19-42-13-14 2-23-18-7 6-12-13-14 21 2-14-25 19 6-15-29 24Z"
+          />
+          <path fill="#a8cdfa" d="M641 52l-3 19-14 21 2-14-14 7 15-15Z" />
+          <path fill="#83b0eb" d="M880 99l-52 18-42 3-63 33-57 10-53 37h267Z" />
+          <path fill="#97c0f4" d="M0 200l267-38 103-22 47 4 83 27 84 8 58 21Z" />
+          <path fill="#689de3" d="M246 200q103-34 197-18t143-6l86-21 81-7 127 52Z" />
+          <g fill="#6d9dda">
+            <use href="#woods" transform="translate(696 128) scale(.7)" />
+            <use href="#woods" transform="translate(734 125) scale(.8)" />
+            <use href="#woods" transform="translate(460 161) scale(.6)" />
+          </g>
+          <path fill="url(#front)" d="M470 200l90-7 96-12 63-21 58-14 103-30v84Z" />
+          <g fill="#5483cb">
+            <use href="#woods" transform="translate(744 115)" />
+            <use href="#woods" transform="translate(795 84) scale(1.5)" />
+            <use href="#fir" transform="translate(873 66) scale(2.1)" />
+          </g>
+          <g fill="#345fac">
+            <use href="#woods" transform="translate(778 143) scale(1.6)" />
+            <use href="#woods" transform="translate(852 96) scale(2.4)" />
+          </g>
+        </svg>
+        <div>
+          <h1>我的目标</h1>
+          <p id="summary"></p>
+        </div>
+        <button class="primary" id="new">
+          <i data-icon="plus"></i>
+          新建目标
+        </button>
+      </section>
+      <div class="filters spread">
+        <div class="tabs" role="group" aria-label="按状态筛选" id="tabs"></div>
+        <div class="row">
+          <label class="search">
+            <i data-icon="search"></i>
+            <input aria-label="搜索目标" id="search" type="search" placeholder="搜索目标或字段" />
+          </label>
+          <select id="bySource" aria-label="按数据源筛选"></select>
+          <select id="filter" aria-label="按周期筛选"></select>
+        </div>
+      </div>
+      <section id="cards" class="grid" aria-label="目标列表"></section>
+      <div id="empty" hidden>
+        <h3>没有找到目标</h3>
+        <button id="clear">清空筛选</button>
+      </div>
+      <p class="foot">仅供体验 · 使用 2026 年示例数据，刷新页面即还原</p>
+    </main>
+    <dialog id="editor" aria-labelledby="editorTitle">
+      <form id="form" novalidate>
+        <header class="spread">
+          <h2 id="editorTitle" tabindex="-1">新建目标</h2>
+          <div id="modes" class="segment" role="group" aria-label="进度来源">
+            <button type="button" data-mode="auto">
+              <i data-icon="zap"></i>
+              自动计算
+            </button>
+            <button type="button" data-mode="manual">
+              <i data-icon="pencil-line"></i>
+              手动填写
+            </button>
+          </div>
+          <button type="button" class="icon" aria-label="关闭" id="close" data-icon="x"></button>
+        </header>
+        <div class="workspace">
+          <div id="config">
+            <div id="auto">
+              <div class="calc-grid">
+                <label class="select-source">
+                  数据源
+                  <div class="source-pick">
+                    <span id="sourceIcon"></span>
+                    <select id="source" aria-label="数据源"></select>
+                  </div>
+                </label>
+                <label>
+                  统计字段
+                  <select id="field"></select>
+                </label>
+                <label>
+                  统计方式
+                  <select id="aggregation"></select>
+                </label>
+              </div>
+              <div class="field-desc" id="fieldDesc"></div>
+              <div id="filtersPanel">
+                <div class="spread filter-heading">
+                  <div class="row">
+                    <h3>筛选条件</h3>
+                    <small id="relation"></small>
+                  </div>
+                  <button type="button" class="link" id="addFilter">
+                    <i data-icon="plus"></i>
+                    添加条件
+                  </button>
+                </div>
+                <div id="conditions"></div>
+              </div>
+            </div>
+            <div id="manual" hidden>
+              <div class="fields">
+                <label>
+                  当前值
+                  <input type="text" inputmode="decimal" id="current" />
+                </label>
+                <label>
+                  单位
+                  <input id="manualUnit" maxlength="6" placeholder="如 本、次、公里" />
+                </label>
+              </div>
+            </div>
+            <div class="fields split">
+              <label>
+                达标条件
+                <select id="op">
+                  <option value="gte">达到 ≥</option>
+                  <option value="gt">超过 ＞</option>
+                </select>
+              </label>
+              <label>
+                目标值
+                <div class="unit">
+                  <input type="text" inputmode="decimal" id="target" maxlength="15" autocomplete="off" />
+                  <span id="unit"></span>
+                </div>
+              </label>
+            </div>
+            <div id="periods">
+              <div class="fields split">
+                <label>
+                  目标周期
+                  <select id="type"></select>
+                </label>
+                <div class="field">
+                  <span>起止日期</span>
+                  <button type="button" id="dateToggle" aria-expanded="false" aria-controls="dates">
+                    <i data-icon="calendar-days"></i>
+                    <span id="goalSpan"></span>
+                    <i data-icon="chevron-down"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="fields dates" id="dates" hidden>
+                <label>
+                  开始日期
+                  <input type="date" id="start" min="1900-01-01" max="9998-12-31" />
+                </label>
+                <label>
+                  结束日期
+                  <input type="date" id="end" min="1900-01-01" max="9998-12-31" />
+                </label>
+              </div>
+
+              <div id="window">
+                <div id="rangeControls" class="fields split">
+                  <label>
+                    日期字段
+                    <select id="rangeField"></select>
+                  </label>
+                  <label>
+                    统计范围
+                    <select id="scope">
+                      <option value="follow">跟随目标周期</option>
+                      <option value="custom">自定义日期</option>
+                    </select>
+                  </label>
+                </div>
+                <small id="windowNote"></small>
+                <div class="fields dates" id="custom" hidden>
+                  <label>
+                    统计开始
+                    <input id="from" type="date" min="1900-01-01" max="9998-12-31" />
+                  </label>
+                  <label>
+                    统计结束
+                    <input id="to" type="date" min="1900-01-01" max="9998-12-31" />
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="field title-field">
+              <div class="spread">
+                <label for="title">目标标题</label>
+                <button type="button" id="autoName" class="link">恢复自动命名</button>
+                <small id="named">随规则自动更新</small>
+              </div>
+              <input id="title" maxlength="120" autocomplete="off" placeholder="给目标起个名字" />
+            </div>
+            <details id="more">
+              <summary>
+                <i data-icon="chevron-right"></i>
+                更多设置
+              </summary>
+              <div>
+                <div class="fields">
+                  <label>
+                    管理状态
+                    <select id="status"></select>
+                  </label>
+                  <label>
+                    标签
+                    <input id="tags" maxlength="100" placeholder="用逗号分隔" />
+                  </label>
+                </div>
+                <small>状态由你维护，统计结果只决定是否达标。</small>
+                <label>
+                  描述
+                  <input id="description" maxlength="240" placeholder="补充目标说明" />
+                </label>
+                <label class="row pin-check">
+                  <input type="checkbox" id="pinned" />
+                  固定到首页
+                </label>
+                <button type="button" id="advanced" class="link">
+                  <i data-icon="code-xml"></i>
+                  高级查询 · GraphQL
+                </button>
+              </div>
+            </details>
+          </div>
+          <aside id="preview">
+            <div class="previewHead spread">
+              <h3>进度试算</h3>
+              <span id="modeHint">示例数据</span>
+            </div>
+            <div id="feedback" role="alert" hidden></div>
+            <div id="valid" aria-live="polite" aria-atomic="true">
+              <div class="dial">
+                <svg viewBox="0 0 128 128" aria-hidden="true">
+                  <circle class="arcBase" cx="64" cy="64" r="56" />
+                  <circle id="arc" cx="64" cy="64" r="56" pathLength="100" />
+                </svg>
+                <div>
+                  <b id="percent"></b>
+                  <span id="achieved"></span>
+                </div>
+              </div>
+              <div id="outcome">
+                <div id="sentence"></div>
+                <div id="value"></div>
+                <div id="gap"></div>
+              </div>
+            </div>
+            <div class="evidence">
+              <div id="breakdown"></div>
+              <div id="rangeText"></div>
+              <p id="hint"></p>
+              <button type="button" id="inspect" class="spread" aria-haspopup="dialog">
+                <i data-icon="rows-3"></i>
+                <span id="recordCount"></span>
+                <i data-icon="chevron-right"></i>
+              </button>
+            </div>
+          </aside>
+        </div>
+        <footer class="spread">
+          <div class="row">
+            <button
+              type="button"
+              id="delete"
+              class="icon"
+              aria-label="删除目标"
+              data-icon="trash-2"
+            ></button>
+            <div id="confirm" class="row" hidden>
+              确定删除目标？
+              <button type="button" id="keep">取消</button>
+              <button type="button" id="remove" class="danger">删除</button>
+            </div>
+          </div>
+          <div class="row" id="actions">
+            <button type="button" id="cancel">取消</button>
+            <button type="submit" class="primary" id="save">保存目标</button>
+          </div>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="records" aria-labelledby="recordsTitle">
+      <header class="spread">
+        <h2 id="recordsTitle">计算明细</h2>
+        <button
+          type="button"
+          class="icon"
+          data-icon="x"
+          aria-label="关闭明细"
+          onclick="this.closest('dialog').close()"
+        ></button>
+      </header>
+      <div class="panelBody">
+        <h3 id="proofTitle"></h3>
+        <p id="proofRange"></p>
+        <p id="explain"></p>
+        <div id="rows"></div>
+      </div>
+    </dialog>
+    <dialog id="advancedView" aria-labelledby="advancedTitle">
+      <header class="spread">
+        <h2 id="advancedTitle">高级查询</h2>
+        <button
+          type="button"
+          class="icon"
+          data-icon="x"
+          aria-label="关闭高级查询"
+          onclick="this.closest('dialog').close()"
+        ></button>
+      </header>
+      <div class="panelBody">
+        <p>由当前规则生成，使用演示数据中的类型 ID。离线页面只展示查询，未连接 Query 服务。</p>
+        <label>
+          GraphQL
+          <textarea id="code" spellcheck="false" readonly></textarea>
+        </label>
+        <label>
+          本次变量
+          <textarea id="variables" spellcheck="false" readonly></textarea>
+        </label>
+        <label>
+          结果路径
+          <input id="path" readonly />
+        </label>
+        <div class="spread">
+          <small id="queryNote"></small>
+          <button id="copy" type="button" class="link">
+            <i data-icon="copy"></i>
+            复制查询
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="restore" aria-labelledby="restoreTitle" style="max-width: min(380px, 94vw); padding: 24px">
+      <h2 id="restoreTitle" style="font-size: 18px">还原示例数据？</h2>
+      <p style="margin: 12px 0 20px; color: var(--sub)">本次打开页面后新增或修改的目标会被清除。</p>
+      <div class="row" style="justify-content: flex-end">
+        <button id="back">取消</button>
+        <button class="primary" id="yes">还原</button>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script>
+      /* Lucide icons via Iconify
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2023 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2025.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The MIT License (MIT) (for portions derived from Feather)
+
+Copyright (c) 2013-2023 Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+      const icons = {
+        target:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></g>',
+        'chevron-right':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 18l6-6l-6-6"/>',
+        'rotate-ccw':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></g>',
+        moon: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+        sun: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></g>',
+        plus: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-7-7v14"/>',
+        search:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m21 21l-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g>',
+        'calendar-days':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M8 2v4m8-4v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></g>',
+        pin: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4a1 1 0 0 1 1 1z"/>',
+        zap: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+        'pencil-line':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 21h8M15 5l4 4m2.174-2.188a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+        dumbbell:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829zM2.5 21.5l1.4-1.4M20.1 3.9l1.4-1.4M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829zM9.6 14.4l4.8-4.8"/>',
+        'book-open':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 7v14m-9-3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4a4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3a3 3 0 0 0-3-3z"/>',
+        wallet:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></g>',
+        timer:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M10 2h4m-2 12l3-3"/><circle cx="12" cy="14" r="8"/></g>',
+        x: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 6L6 18M6 6l12 12"/>',
+        'trash-2':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 11v6m4-6v6m5-11v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+        'code-xml':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m18 16l4-4l-4-4M6 8l-4 4l4 4m8.5-12l-5 16"/>',
+        check:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 6L9 17l-5-5"/>',
+        'circle-check':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12l2 2l4-4"/></g>',
+        'chevron-down':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 9l6 6l6-6"/>',
+        'chevron-up':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m18 15l-6-6l-6 6"/>',
+        trophy:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978m7-7.318v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978M18 9h1.5a1 1 0 0 0 0-5H18M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1zm0 0H4.5a1 1 0 0 1 0-5H6"/></g>',
+        film: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18M3 7.5h4M3 12h18M3 16.5h4M17 3v18m0-13.5h4m-4 9h4"/></g>',
+        clapperboard:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.2 6L3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Zm-14-.7l3.1 3.9m3.1-5.8l3.1 4M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+        ticket:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Zm11-4v2m0 10v2m0-8v2"/>',
+        tv: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m17 2l-5 5l-5-5"/><rect width="20" height="15" x="2" y="7" rx="2"/></g>',
+        play: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>',
+        'circle-play':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"/><circle cx="12" cy="12" r="10"/></g>',
+        'list-filter':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 5h20M6 12h12m-9 7h6"/>',
+        'clock-3':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 6v6h4"/><circle cx="12" cy="12" r="10"/></g>',
+        'list-checks':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5h8m-8 7h8m-8 7h8M3 17l2 2l4-4M3 7l2 2l4-4"/>',
+        copy: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></g>',
+        'settings-2':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M14 17H5M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></g>',
+        'arrow-right':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-7-7l7 7l-7 7"/>',
+        'sliders-horizontal':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 5H3m9 14H3M14 3v4m2 10v4m5-9h-9m9 7h-5m5-14h-7m-6 5v4m0-2H3"/>',
+        'rows-3':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3m18 6H3"/></g>',
+        library:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m16 6l4 14M12 6v14M8 8v12M4 4v16"/>',
+        medal:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M7.21 15L2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15M11 12L5.12 2.2M13 12l5.88-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/></g>',
+        video:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m16 13l5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect width="14" height="12" x="2" y="6" rx="2"/></g>',
+        'list-music':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M16 5H3m8 7H3m8 7H3m18-3V5"/><circle cx="18" cy="16" r="3"/></g>',
+        'book-marked':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M10 2v8l3-3l3 3V2"/><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></g>',
+        'hand-coins':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21l1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9M2 16l6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></g>',
+        coins:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18M7 6h1v4"/><path d="m16.71 13.88l.7.71l-2.82 2.82"/></g>',
+        'chart-no-axes-combined':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 16v5m4-7v7m4-11v11m2-18l-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15m2 3v3m4-7v7"/>',
+        'book-open-check':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 21V7m4 5l2 2l4-4"/><path d="M22 6V4a1 1 0 0 0-1-1h-5a4 4 0 0 0-4 4a4 4 0 0 0-4-4H3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h6a3 3 0 0 1 3 3a3 3 0 0 1 3-3h6a1 1 0 0 0 1-1v-1.3"/></g>',
+        'chart-column':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v16a2 2 0 0 0 2 2h16m-3-4V9m-5 8V5M8 17v-3"/>',
+        'external-link':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 3h6v6m-11 5L21 3m-3 10v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+        'calendar-range':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M3 10h18M8 2v4m9 8h-6m2 4H7m0-4h.01M17 18h.01"/></g>',
+        info: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></g>',
+        'chevrons-up-down':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m7 15l5 5l5-5M7 9l5-5l5 5"/>',
+        'chevron-left':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 18l-6-6l6-6"/>',
+        'circle-x':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m15 9l-6 6m0-6l6 6"/></g>',
+        'check-check':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 6L7 17l-5-5m20-2l-7.5 7.5L13 16"/>',
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
+      document.querySelectorAll('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+      const esc = (s) =>
+        String(s)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+      const fmt = (n) => n.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+      const iso = (d) => d.toISOString().slice(0, 10);
+      const shift = (s, days) => iso(new Date(Date.parse(s) + days * 86400000));
+      const monthEnd = (s) => {
+        const d = new Date(s);
+        d.setUTCMonth(d.getUTCMonth() + 1, 0);
+        return iso(d);
+      };
+      const period = ['日', '周', '月', '季度', '半年', '年度', '三年', '五年', '十年', '终生'];
+      const statuses = ['进行中', '已完成', '待开始', '搁置'];
+      const options = (el, names, value) => {
+        el.replaceChildren(...names.map((n) => new Option(n, n)));
+        el.value = value ?? names[0];
+      };
+      const date = '2026-12-19';
+      function bounds(type) {
+        const i = period.indexOf(type);
+        const start = [date, '2026-12-14', '2026-12-01', '2026-10-01', '2026-07-01'][i] || '2026-01-01';
+        const end = [
+          date,
+          '2026-12-20',
+          '2026-12-31',
+          '2026-12-31',
+          '2026-12-31',
+          '2026-12-31',
+          '2028-12-31',
+          '2030-12-31',
+          '2035-12-31',
+          '',
+        ][i];
+        return { start, end };
+      }
+      // 数据源快照：字段种类、日期范围和原生聚合取自 Query 的 datasets.json。演示记录仅用于本地试算。
+      const sourceMap = {
+        exercise_record: {
+          label: '运动',
+          icon: 'dumbbell',
+          tone: 'blue',
+          root: 'exerciseRecordStats',
+          rangeFields: ['exerciseDate'],
+          required: [],
+          fields: {
+            exerciseCount: {
+              label: '运动数量',
+              kind: 'INT',
+              nullable: false,
+              native: ['sum', 'max', 'min'],
+              unit: '个',
+              distinctUnit: '个',
+              numeric: true,
+            },
+            exerciseTypeId: {
+              label: '运动类型',
+              kind: 'ID',
+              nullable: true,
+              native: [],
+              distinctUnit: '种',
+              options: [
+                ['101', '俯卧撑'],
+                ['102', '深蹲'],
+                ['103', '引体向上'],
+                ['104', '仰卧起坐'],
+              ],
+            },
+            exerciseDate: {
+              label: '运动日期',
+              kind: 'DATE',
+              nullable: false,
+              native: [],
+              distinctUnit: '天',
+              isDate: true,
+            },
+          },
+          defaults: ['exerciseCount', 'max', 40, 'exerciseDate', [['exerciseTypeId', 'eq', '101']]],
+          identity: 'exerciseTypeId',
+          base: '次',
+          requiredWhenMeasuring: 'exerciseTypeId',
+          data: [
+            { exerciseTypeId: '101', exerciseCount: 12, exerciseDate: '2026-12-02' },
+            { exerciseTypeId: '101', exerciseCount: 18, exerciseDate: '2026-12-06' },
+            { exerciseTypeId: '101', exerciseCount: 26, exerciseDate: '2026-12-10' },
+            { exerciseTypeId: '101', exerciseCount: 10, exerciseDate: '2026-12-17' },
+            { exerciseTypeId: '102', exerciseCount: 40, exerciseDate: '2026-12-01' },
+            { exerciseTypeId: '102', exerciseCount: 50, exerciseDate: '2026-12-03' },
+            { exerciseTypeId: '102', exerciseCount: 35, exerciseDate: '2026-12-04' },
+            { exerciseTypeId: '102', exerciseCount: 50, exerciseDate: '2026-12-08' },
+            { exerciseTypeId: '102', exerciseCount: 40, exerciseDate: '2026-12-12' },
+            { exerciseTypeId: '102', exerciseCount: 60, exerciseDate: '2026-12-15' },
+            { exerciseTypeId: '102', exerciseCount: 45, exerciseDate: '2026-12-18' },
+            { exerciseTypeId: '103', exerciseCount: 4, exerciseDate: '2026-12-06' },
+            { exerciseTypeId: '103', exerciseCount: 6, exerciseDate: '2026-12-12' },
+            { exerciseTypeId: '103', exerciseCount: 8, exerciseDate: '2026-12-17' },
+          ],
+        },
+        time_record: {
+          label: '时迹',
+          icon: 'clock-3',
+          tone: 'teal',
+          root: 'timeRecordStats',
+          rangeFields: ['date'],
+          required: [],
+          fields: {
+            durationMinutes: {
+              label: '时长',
+              kind: 'INT',
+              nullable: false,
+              native: ['sum', 'max', 'min'],
+              unit: '分钟',
+              distinctUnit: '个',
+              numeric: true,
+            },
+            date: {
+              label: '记录日期',
+              kind: 'DATE',
+              nullable: false,
+              native: ['countDistinct'],
+              distinctUnit: '天',
+              isDate: true,
+            },
+            categoryId: {
+              label: '时迹分类',
+              kind: 'ID',
+              nullable: true,
+              native: [],
+              distinctUnit: '种',
+              options: [
+                ['201', '阅读'],
+                ['202', '冥想'],
+                ['203', '学习'],
+                ['204', '休息'],
+              ],
+            },
+            startMinute: {
+              label: '开始时间',
+              kind: 'INT',
+              nullable: false,
+              native: [],
+              distinctUnit: '个',
+              clock: true,
+            },
+            endMinute: {
+              label: '结束时间',
+              kind: 'INT',
+              nullable: false,
+              native: [],
+              distinctUnit: '个',
+              clock: true,
+            },
+          },
+          defaults: ['date', 'countDistinct', 20, 'date', [['categoryId', 'eq', '201']]],
+          identity: 'categoryId',
+          base: '段',
+          derived: {
+            label: '每天累计时长',
+            kind: 'INT',
+            unit: '分钟',
+            group: 'date',
+            sumOf: 'durationMinutes',
+          },
+          data: [
+            {
+              categoryId: '201',
+              date: '2026-12-01',
+              durationMinutes: 30,
+              startMinute: 480,
+              endMinute: 509,
+            },
+            {
+              categoryId: '201',
+              date: '2026-12-02',
+              durationMinutes: 25,
+              startMinute: 480,
+              endMinute: 504,
+            },
+            {
+              categoryId: '201',
+              date: '2026-12-02',
+              durationMinutes: 15,
+              startMinute: 1200,
+              endMinute: 1214,
+            },
+            {
+              categoryId: '201',
+              date: '2026-12-04',
+              durationMinutes: 40,
+              startMinute: 1200,
+              endMinute: 1239,
+            },
+            {
+              categoryId: '201',
+              date: '2026-12-05',
+              durationMinutes: 30,
+              startMinute: 480,
+              endMinute: 509,
+            },
+            {
+              categoryId: '201',
+              date: '2026-12-08',
+              durationMinutes: 35,
+              startMinute: 1200,
+              endMinute: 1234,
+            },
+            {
+              categoryId: '201',
+              date: '2026-12-09',
+              durationMinutes: 45,
+              startMinute: 480,
+              endMinute: 524,
+            },
+            {
+              categoryId: '201',
+              date: '2026-12-11',
+              durationMinutes: 30,
+              startMinute: 1200,
+              endMinute: 1229,
+            },
+            {
+              categoryId: '201',
+              date: '2026-12-12',
+              durationMinutes: 60,
+              startMinute: 480,
+              endMinute: 539,
+            },
+            {
+              categoryId: '201',
+              date: '2026-12-14',
+              durationMinutes: 30,
+              startMinute: 1200,
+              endMinute: 1229,
+            },
+            {
+              categoryId: '201',
+              date: '2026-12-15',
+              durationMinutes: 25,
+              startMinute: 480,
+              endMinute: 504,
+            },
+            {
+              categoryId: '201',
+              date: '2026-12-17',
+              durationMinutes: 40,
+              startMinute: 1200,
+              endMinute: 1239,
+            },
+            {
+              categoryId: '201',
+              date: '2026-12-18',
+              durationMinutes: 45,
+              startMinute: 480,
+              endMinute: 524,
+            },
+            {
+              categoryId: '202',
+              date: '2026-12-01',
+              durationMinutes: 10,
+              startMinute: 1260,
+              endMinute: 1269,
+            },
+            {
+              categoryId: '202',
+              date: '2026-12-03',
+              durationMinutes: 10,
+              startMinute: 425,
+              endMinute: 434,
+            },
+            {
+              categoryId: '202',
+              date: '2026-12-03',
+              durationMinutes: 15,
+              startMinute: 1260,
+              endMinute: 1274,
+            },
+            {
+              categoryId: '202',
+              date: '2026-12-04',
+              durationMinutes: 15,
+              startMinute: 425,
+              endMinute: 439,
+            },
+            {
+              categoryId: '202',
+              date: '2026-12-05',
+              durationMinutes: 20,
+              startMinute: 1260,
+              endMinute: 1279,
+            },
+            {
+              categoryId: '202',
+              date: '2026-12-06',
+              durationMinutes: 15,
+              startMinute: 425,
+              endMinute: 439,
+            },
+            {
+              categoryId: '202',
+              date: '2026-12-08',
+              durationMinutes: 10,
+              startMinute: 1260,
+              endMinute: 1269,
+            },
+            {
+              categoryId: '202',
+              date: '2026-12-10',
+              durationMinutes: 10,
+              startMinute: 425,
+              endMinute: 434,
+            },
+            {
+              categoryId: '202',
+              date: '2026-12-11',
+              durationMinutes: 20,
+              startMinute: 1260,
+              endMinute: 1279,
+            },
+            {
+              categoryId: '202',
+              date: '2026-12-13',
+              durationMinutes: 15,
+              startMinute: 425,
+              endMinute: 439,
+            },
+            {
+              categoryId: '202',
+              date: '2026-12-14',
+              durationMinutes: 10,
+              startMinute: 1260,
+              endMinute: 1269,
+            },
+            {
+              categoryId: '202',
+              date: '2026-12-15',
+              durationMinutes: 10,
+              startMinute: 425,
+              endMinute: 434,
+            },
+            {
+              categoryId: '203',
+              date: '2026-12-03',
+              durationMinutes: 55,
+              startMinute: 1020,
+              endMinute: 1074,
+            },
+            {
+              categoryId: '203',
+              date: '2026-12-06',
+              durationMinutes: 80,
+              startMinute: 1020,
+              endMinute: 1099,
+            },
+            {
+              categoryId: '203',
+              date: '2026-12-12',
+              durationMinutes: 60,
+              startMinute: 1020,
+              endMinute: 1079,
+            },
+            {
+              categoryId: '203',
+              date: '2026-12-14',
+              durationMinutes: 90,
+              startMinute: 1020,
+              endMinute: 1109,
+            },
+            {
+              categoryId: '203',
+              date: '2026-12-17',
+              durationMinutes: 35,
+              startMinute: 1020,
+              endMinute: 1054,
+            },
+            {
+              categoryId: '203',
+              date: '2026-12-19',
+              durationMinutes: 65,
+              startMinute: 1020,
+              endMinute: 1084,
+            },
+            { categoryId: '204', date: '2026-12-02', durationMinutes: 355, startMinute: 0, endMinute: 354 },
+            { categoryId: '204', date: '2026-12-04', durationMinutes: 435, startMinute: 0, endMinute: 434 },
+            {
+              categoryId: '204',
+              date: '2026-12-05',
+              durationMinutes: 60,
+              startMinute: 760,
+              endMinute: 819,
+            },
+            { categoryId: '204', date: '2026-12-06', durationMinutes: 390, startMinute: 0, endMinute: 389 },
+            {
+              categoryId: '204',
+              date: '2026-12-09',
+              durationMinutes: 45,
+              startMinute: 810,
+              endMinute: 854,
+            },
+            { categoryId: '204', date: '2026-12-10', durationMinutes: 360, startMinute: 0, endMinute: 359 },
+            { categoryId: '204', date: '2026-12-15', durationMinutes: 360, startMinute: 0, endMinute: 359 },
+            { categoryId: '204', date: '2026-12-17', durationMinutes: 445, startMinute: 0, endMinute: 444 },
+            { categoryId: '204', date: '2026-12-18', durationMinutes: 390, startMinute: 0, endMinute: 389 },
+          ],
+        },
+        read_record: {
+          label: '阅读',
+          icon: 'book-open',
+          tone: 'purple',
+          root: 'readRecordStats',
+          rangeFields: ['createdAt', 'startDate', 'finishDate'],
+          required: [],
+          fields: {
+            title: { label: '标题', kind: 'TEXT', nullable: false, native: [], distinctUnit: '个' },
+            author: { label: '作者', kind: 'TEXT', nullable: true, native: [], distinctUnit: '位' },
+            type: {
+              label: '阅读类型',
+              kind: 'INT',
+              nullable: false,
+              native: [],
+              distinctUnit: '种',
+              options: [
+                [1, '书籍'],
+                [2, '文章'],
+              ],
+            },
+            status: {
+              label: '状态',
+              kind: 'STATUS',
+              nullable: true,
+              native: [],
+              distinctUnit: '种',
+              options: [
+                ['completed', '已完成'],
+                ['in_progress', '进行中'],
+                ['not_started', '待开始'],
+                ['on_hold', '搁置'],
+              ],
+            },
+            finishDate: {
+              label: '读完日期',
+              kind: 'DATE',
+              nullable: true,
+              native: [],
+              distinctUnit: '天',
+              isDate: true,
+            },
+            startDate: {
+              label: '开读日期',
+              kind: 'DATE',
+              nullable: true,
+              native: [],
+              distinctUnit: '天',
+              isDate: true,
+            },
+            createdAt: {
+              label: '创建日期',
+              kind: 'DATETIME',
+              nullable: false,
+              native: [],
+              distinctUnit: '天',
+              isDate: true,
+            },
+            currentProgress: {
+              label: '当前进度',
+              kind: 'INT',
+              nullable: true,
+              native: [],
+              distinctUnit: '个',
+              numeric: true,
+              unitsBy: { field: 'type', values: { 1: '页', 2: '%' } },
+            },
+            totalProgress: {
+              label: '总进度',
+              kind: 'INT',
+              nullable: true,
+              native: [],
+              distinctUnit: '个',
+              numeric: true,
+              unitsBy: { field: 'type', values: { 1: '页', 2: '%' } },
+            },
+          },
+          defaults: [
+            'rows',
+            'count',
+            12,
+            'finishDate',
+            [
+              ['type', 'eq', '1'],
+              ['status', 'eq', 'completed'],
+            ],
+          ],
+          identity: 'title',
+          base: '条',
+          rowUnitBy: { field: 'type', values: { 1: '本', 2: '篇' } },
+          period: '年度',
+          data: [
+            {
+              title: '边城',
+              type: 1,
+              finishDate: '2026-01-20',
+              startDate: '2026-01-16',
+              createdAt: '2026-01-14',
+              status: 'completed',
+              author: '沈从文',
+              totalProgress: 232,
+              currentProgress: 232,
+            },
+            {
+              title: '小王子',
+              type: 1,
+              finishDate: '2026-03-15',
+              startDate: '2026-03-11',
+              createdAt: '2026-03-09',
+              status: 'completed',
+              author: '圣埃克苏佩里',
+              totalProgress: 126,
+              currentProgress: 126,
+            },
+            {
+              title: '面纱',
+              type: 1,
+              finishDate: '2026-05-03',
+              startDate: '2026-04-29',
+              createdAt: '2026-04-27',
+              status: 'completed',
+              author: '毛姆',
+              totalProgress: 294,
+              currentProgress: 294,
+            },
+            {
+              title: '瓦尔登湖',
+              type: 1,
+              finishDate: '2026-06-12',
+              startDate: '2026-06-08',
+              createdAt: '2026-06-06',
+              status: 'completed',
+              author: '梭罗',
+              totalProgress: 352,
+              currentProgress: 352,
+            },
+            {
+              title: '城南旧事',
+              type: 1,
+              finishDate: '2026-07-02',
+              startDate: '2026-06-28',
+              createdAt: '2026-06-26',
+              status: 'completed',
+              author: '林海音',
+              totalProgress: 208,
+              currentProgress: 208,
+            },
+            {
+              title: '局外人',
+              type: 1,
+              finishDate: '2026-09-22',
+              startDate: '2026-09-18',
+              createdAt: '2026-09-16',
+              status: 'completed',
+              author: '加缪',
+              totalProgress: 160,
+              currentProgress: 160,
+            },
+            {
+              title: '月亮与六便士',
+              type: 1,
+              finishDate: '2026-11-19',
+              startDate: '2026-11-15',
+              createdAt: '2026-11-13',
+              status: 'completed',
+              author: '毛姆',
+              totalProgress: 328,
+              currentProgress: 328,
+            },
+            {
+              title: '山茶文具店',
+              type: 1,
+              finishDate: '2026-12-07',
+              startDate: '2026-12-03',
+              createdAt: '2026-12-01',
+              status: 'completed',
+              author: '小川糸',
+              totalProgress: 288,
+              currentProgress: 288,
+            },
+            {
+              title: '人间草木',
+              type: 1,
+              finishDate: '2026-12-14',
+              startDate: '2026-12-10',
+              createdAt: '2026-12-08',
+              status: 'completed',
+              author: '汪曾祺',
+              totalProgress: 256,
+              currentProgress: 256,
+            },
+            {
+              title: '长日将尽',
+              type: 1,
+              finishDate: '',
+              startDate: '2026-12-17',
+              createdAt: '2026-12-15',
+              status: 'in_progress',
+              author: '石黑一雄',
+              totalProgress: 320,
+              currentProgress: 85,
+            },
+            {
+              title: '从小路到远方',
+              type: 2,
+              finishDate: '2026-12-06',
+              startDate: '2026-12-02',
+              createdAt: '2026-11-30',
+              status: 'completed',
+              author: '林川',
+              totalProgress: 100,
+              currentProgress: 100,
+            },
+            {
+              title: '城市与书店',
+              type: 2,
+              finishDate: '2026-12-09',
+              startDate: '2026-12-05',
+              createdAt: '2026-12-03',
+              status: 'completed',
+              author: '何安',
+              totalProgress: 100,
+              currentProgress: 100,
+            },
+            {
+              title: '风从哪里来',
+              type: 2,
+              finishDate: '2026-12-12',
+              startDate: '2026-12-08',
+              createdAt: '2026-12-06',
+              status: 'completed',
+              author: '林川',
+              totalProgress: 100,
+              currentProgress: 100,
+            },
+            {
+              title: '十二月手记',
+              type: 2,
+              finishDate: '2026-12-15',
+              startDate: '2026-12-11',
+              createdAt: '2026-12-09',
+              status: 'completed',
+              author: '何安',
+              totalProgress: 100,
+              currentProgress: 100,
+            },
+            {
+              title: '山中的早晨',
+              type: 2,
+              finishDate: '',
+              startDate: '2026-12-17',
+              createdAt: '2026-12-15',
+              status: 'in_progress',
+              author: '林川',
+              totalProgress: 100,
+              currentProgress: 30,
+            },
+          ],
+        },
+        movie: {
+          label: '影视',
+          icon: 'clapperboard',
+          tone: 'rose',
+          root: 'movieStats',
+          rangeFields: ['createdAt', 'startDate', 'finishDate'],
+          required: [],
+          fields: {
+            title: { label: '标题', kind: 'TEXT', nullable: false, native: [], distinctUnit: '个' },
+            director: { label: '导演', kind: 'TEXT', nullable: true, native: [], distinctUnit: '位' },
+            type: {
+              label: '影视类型',
+              kind: 'INT',
+              nullable: false,
+              native: [],
+              distinctUnit: '种',
+              options: [
+                [1, '电影'],
+                [2, '剧集'],
+                [3, '动漫'],
+                [4, '纪录片'],
+              ],
+            },
+            status: {
+              label: '状态',
+              kind: 'STATUS',
+              nullable: true,
+              native: [],
+              distinctUnit: '种',
+              options: [
+                ['completed', '已完成'],
+                ['in_progress', '进行中'],
+                ['not_started', '待开始'],
+                ['on_hold', '搁置'],
+              ],
+            },
+            rating: {
+              label: '个人评分',
+              kind: 'INT',
+              nullable: true,
+              native: [],
+              unit: '分',
+              distinctUnit: '个',
+              numeric: true,
+            },
+            finishDate: {
+              label: '看完日期',
+              kind: 'DATE',
+              nullable: true,
+              native: [],
+              distinctUnit: '天',
+              isDate: true,
+            },
+            startDate: {
+              label: '开看日期',
+              kind: 'DATE',
+              nullable: true,
+              native: [],
+              distinctUnit: '天',
+              isDate: true,
+            },
+            createdAt: {
+              label: '创建日期',
+              kind: 'DATETIME',
+              nullable: false,
+              native: [],
+              distinctUnit: '天',
+              isDate: true,
+            },
+          },
+          defaults: [
+            'rows',
+            'count',
+            12,
+            'finishDate',
+            [
+              ['type', 'eq', '1'],
+              ['status', 'eq', 'completed'],
+            ],
+          ],
+          identity: 'title',
+          base: '部',
+          period: '年度',
+          data: [
+            {
+              title: '海上钢琴师',
+              type: 1,
+              finishDate: '2026-01-04',
+              startDate: '2026-01-04',
+              createdAt: '2026-01-02',
+              status: 'completed',
+              director: '朱塞佩·托纳多雷',
+              rating: 8,
+            },
+            {
+              title: '心灵奇旅',
+              type: 1,
+              finishDate: '2026-02-07',
+              startDate: '2026-02-07',
+              createdAt: '2026-02-05',
+              status: 'completed',
+              director: '彼特·道格特',
+              rating: 9,
+            },
+            {
+              title: '飞屋环游记',
+              type: 1,
+              finishDate: '2026-03-11',
+              startDate: '2026-03-11',
+              createdAt: '2026-03-09',
+              status: 'completed',
+              director: '彼特·道格特',
+              rating: 9,
+            },
+            {
+              title: '触不可及',
+              type: 1,
+              finishDate: '2026-04-08',
+              startDate: '2026-04-08',
+              createdAt: '2026-04-06',
+              status: 'completed',
+              director: '奥利维埃·纳卡什',
+              rating: 8,
+            },
+            {
+              title: '罗马假日',
+              type: 1,
+              finishDate: '2026-05-01',
+              startDate: '2026-05-01',
+              createdAt: '2026-04-29',
+              status: 'completed',
+              director: '威廉·惠勒',
+              rating: 9,
+            },
+            {
+              title: '疯狂动物城',
+              type: 1,
+              finishDate: '2026-06-12',
+              startDate: '2026-06-12',
+              createdAt: '2026-06-10',
+              status: 'completed',
+              director: '拜伦·霍华德',
+              rating: 8,
+            },
+            {
+              title: '寻梦环游记',
+              type: 1,
+              finishDate: '2026-07-01',
+              startDate: '2026-07-01',
+              createdAt: '2026-06-29',
+              status: 'completed',
+              director: '李·昂克里奇',
+              rating: 10,
+            },
+            {
+              title: '千与千寻',
+              type: 1,
+              finishDate: '2026-09-22',
+              startDate: '2026-09-22',
+              createdAt: '2026-09-20',
+              status: 'completed',
+              director: '宫崎骏',
+              rating: 10,
+            },
+            {
+              title: '龙猫',
+              type: 1,
+              finishDate: '2026-11-14',
+              startDate: '2026-11-14',
+              createdAt: '2026-11-12',
+              status: 'completed',
+              director: '宫崎骏',
+              rating: 9,
+            },
+            {
+              title: '楚门的世界',
+              type: 1,
+              finishDate: '2026-12-05',
+              startDate: '2026-12-05',
+              createdAt: '2026-12-03',
+              status: 'completed',
+              director: '彼得·威尔',
+              rating: 9,
+            },
+            {
+              title: '放牛班的春天',
+              type: 1,
+              finishDate: '2026-12-12',
+              startDate: '2026-12-12',
+              createdAt: '2026-12-10',
+              status: 'completed',
+              director: '克里斯托夫·巴拉蒂',
+              rating: 8,
+            },
+            {
+              title: '机器人总动员',
+              type: 1,
+              finishDate: '2026-12-17',
+              startDate: '2026-12-17',
+              createdAt: '2026-12-15',
+              status: 'completed',
+              director: '安德鲁·斯坦顿',
+              rating: 10,
+            },
+            {
+              title: '漫长的季节',
+              type: 2,
+              finishDate: '2026-05-03',
+              startDate: '2026-05-03',
+              createdAt: '2026-05-01',
+              status: 'completed',
+              director: '辛爽',
+              rating: 8,
+            },
+            {
+              title: '山海情',
+              type: 2,
+              finishDate: '2026-12-03',
+              startDate: '2026-12-03',
+              createdAt: '2026-12-01',
+              status: 'completed',
+              director: '孔笙',
+              rating: 9,
+            },
+            {
+              title: '去有风的地方',
+              type: 2,
+              finishDate: '',
+              startDate: '2026-12-17',
+              createdAt: '2026-12-15',
+              status: 'in_progress',
+              director: '丁梓光',
+              rating: null,
+            },
+            {
+              title: '夏目友人帐',
+              type: 3,
+              finishDate: '2026-12-02',
+              startDate: '2026-12-02',
+              createdAt: '2026-11-30',
+              status: 'completed',
+              director: '大森贵弘',
+              rating: 9,
+            },
+            {
+              title: '蓝色时期',
+              type: 3,
+              finishDate: '',
+              startDate: '2026-12-17',
+              createdAt: '2026-12-15',
+              status: 'in_progress',
+              director: '浅野胜也',
+              rating: null,
+            },
+            {
+              title: '河西走廊',
+              type: 4,
+              finishDate: '2026-12-01',
+              startDate: '2026-12-01',
+              createdAt: '2026-11-29',
+              status: 'completed',
+              director: '王新建',
+              rating: 8,
+            },
+            {
+              title: '人间世',
+              type: 4,
+              finishDate: '2026-12-09',
+              startDate: '2026-12-09',
+              createdAt: '2026-12-07',
+              status: 'completed',
+              director: '周全',
+              rating: 9,
+            },
+          ],
+        },
+        movie_ranking: {
+          label: '影视榜单',
+          icon: 'trophy',
+          tone: 'amber',
+          root: 'movieRankingStats',
+          rangeFields: [],
+          required: ['rankingListKey'],
+          fields: {
+            title: { label: '标题', kind: 'TEXT', nullable: false, native: [], distinctUnit: '个' },
+            rank: {
+              label: '名次',
+              kind: 'INT',
+              nullable: true,
+              native: [],
+              unit: '名',
+              distinctUnit: '个',
+              numeric: true,
+              limitsOnly: true,
+            },
+            rankingListKey: {
+              label: '榜单',
+              kind: 'TEXT',
+              nullable: false,
+              native: [],
+              distinctUnit: '个',
+              options: [
+                ['movie_top250', '豆瓣 Top 250'],
+                ['movie_awards', '获奖电影榜'],
+              ],
+            },
+          },
+          defaults: ['rows', 'count', 25, null, [['rankingListKey', 'eq', 'movie_top250']]],
+          identity: 'title',
+          base: '部',
+          period: '终生',
+          limit: { field: 'rankingListKey', key: 'movie_top250', max: 250 },
+          data: [
+            { rankingListKey: 'movie_top250', rank: 7, title: '千与千寻' },
+            { rankingListKey: 'movie_top250', rank: 11, title: '机器人总动员' },
+            { rankingListKey: 'movie_top250', rank: 12, title: '楚门的世界' },
+            { rankingListKey: 'movie_top250', rank: 21, title: '龙猫' },
+            { rankingListKey: 'movie_top250', rank: 25, title: '海上钢琴师' },
+            { rankingListKey: 'movie_top250', rank: 34, title: '触不可及' },
+            { rankingListKey: 'movie_top250', rank: 43, title: '飞屋环游记' },
+            { rankingListKey: 'movie_top250', rank: 47, title: '放牛班的春天' },
+            { rankingListKey: 'movie_top250', rank: 59, title: '心灵奇旅' },
+            { rankingListKey: 'movie_top250', rank: 67, title: '寻梦环游记' },
+            { rankingListKey: 'movie_top250', rank: 82, title: '罗马假日' },
+            { rankingListKey: 'movie_top250', rank: 97, title: '疯狂动物城' },
+            { rankingListKey: 'movie_top250', rank: 114, title: '天堂电影院' },
+            { rankingListKey: 'movie_top250', rank: 139, title: '音乐之声' },
+            { rankingListKey: 'movie_top250', rank: 160, title: '小森林 夏秋篇' },
+            { rankingListKey: 'movie_top250', rank: 218, title: '美丽人生' },
+            { rankingListKey: 'movie_awards', rank: 2, title: '心灵奇旅' },
+            { rankingListKey: 'movie_awards', rank: 5, title: '飞屋环游记' },
+            { rankingListKey: 'movie_awards', rank: 7, title: '罗马假日' },
+            { rankingListKey: 'movie_awards', rank: 14, title: '寻梦环游记' },
+            { rankingListKey: 'movie_awards', rank: 19, title: '千与千寻' },
+            { rankingListKey: 'movie_awards', rank: 26, title: '机器人总动员' },
+            { rankingListKey: 'movie_awards', rank: 42, title: '美丽人生' },
+          ],
+        },
+        b_video: {
+          label: '视频',
+          icon: 'circle-play',
+          tone: 'indigo',
+          root: 'bVideoStats',
+          rangeFields: ['createdAt', 'lastWatched'],
+          required: [],
+          fields: {
+            durationSeconds: {
+              label: '视频时长',
+              kind: 'INT',
+              nullable: false,
+              native: ['sum', 'max', 'min'],
+              unit: '分钟',
+              distinctUnit: '个',
+              numeric: true,
+              factor: 60,
+            },
+            watchedDurationSeconds: {
+              label: '已观看时长',
+              kind: 'INT',
+              nullable: false,
+              native: ['sum', 'max', 'min'],
+              unit: '分钟',
+              distinctUnit: '个',
+              numeric: true,
+              factor: 60,
+            },
+            ownerName: {
+              label: 'UP 主',
+              kind: 'TEXT',
+              nullable: true,
+              native: [],
+              distinctUnit: '位',
+              options: [
+                ['轻装旅行', '轻装旅行'],
+                ['光影笔记', '光影笔记'],
+                ['一页画室', '一页画室'],
+              ],
+            },
+            title: { label: '标题', kind: 'TEXT', nullable: false, native: [], distinctUnit: '个' },
+            status: {
+              label: '状态',
+              kind: 'STATUS',
+              nullable: false,
+              native: [],
+              distinctUnit: '种',
+              options: [
+                ['completed', '已完成'],
+                ['in_progress', '进行中'],
+                ['not_started', '待开始'],
+                ['on_hold', '搁置'],
+              ],
+            },
+            lastWatched: {
+              label: '最后观看日期',
+              kind: 'DATETIME',
+              nullable: true,
+              native: [],
+              distinctUnit: '天',
+              isDate: true,
+            },
+            createdAt: {
+              label: '收藏日期',
+              kind: 'DATETIME',
+              nullable: false,
+              native: [],
+              distinctUnit: '天',
+              isDate: true,
+            },
+          },
+          defaults: ['rows', 'count', 8, 'lastWatched', [['status', 'eq', 'completed']]],
+          identity: 'title',
+          base: '个',
+          data: [
+            {
+              title: '山野航拍入门',
+              ownerName: '轻装旅行',
+              createdAt: '2026-12-01',
+              lastWatched: '2026-12-02',
+              durationSeconds: 900,
+              watchedDurationSeconds: 900,
+              status: 'completed',
+            },
+            {
+              title: '人像用光',
+              ownerName: '光影笔记',
+              createdAt: '2026-12-02',
+              lastWatched: '2026-12-09',
+              durationSeconds: 2100,
+              watchedDurationSeconds: 2100,
+              status: 'completed',
+            },
+            {
+              title: '自然光下的静物',
+              ownerName: '光影笔记',
+              createdAt: '2026-12-04',
+              lastWatched: '2026-12-10',
+              durationSeconds: 3000,
+              watchedDurationSeconds: 2400,
+              status: 'in_progress',
+            },
+            {
+              title: '一周速写练习',
+              ownerName: '一页画室',
+              createdAt: '2026-12-06',
+              lastWatched: '2026-12-08',
+              durationSeconds: 1800,
+              watchedDurationSeconds: 1500,
+              status: 'in_progress',
+            },
+            {
+              title: '城市慢跑路线',
+              ownerName: '轻装旅行',
+              createdAt: '2026-12-07',
+              lastWatched: '2026-12-09',
+              durationSeconds: 1320,
+              watchedDurationSeconds: 1320,
+              status: 'completed',
+            },
+            {
+              title: '街头构图',
+              ownerName: '光影笔记',
+              createdAt: '2026-12-11',
+              lastWatched: '2026-12-11',
+              durationSeconds: 2700,
+              watchedDurationSeconds: 2700,
+              status: 'completed',
+            },
+            {
+              title: '水彩调色课',
+              ownerName: '一页画室',
+              createdAt: '2026-12-14',
+              lastWatched: '2026-12-17',
+              durationSeconds: 3600,
+              watchedDurationSeconds: 2880,
+              status: 'in_progress',
+            },
+            {
+              title: '公路旅行清单',
+              ownerName: '轻装旅行',
+              createdAt: '2026-12-16',
+              lastWatched: '2026-12-18',
+              durationSeconds: 1500,
+              watchedDurationSeconds: 600,
+              status: 'in_progress',
+            },
+            {
+              title: '雨天摄影',
+              ownerName: '光影笔记',
+              createdAt: '2026-12-18',
+              lastWatched: '',
+              durationSeconds: 1560,
+              watchedDurationSeconds: 0,
+              status: 'not_started',
+            },
+            {
+              title: '旅行拍摄指南',
+              ownerName: '轻装旅行',
+              createdAt: '2026-11-29',
+              lastWatched: '2026-12-15',
+              durationSeconds: 2400,
+              watchedDurationSeconds: 1800,
+              status: 'in_progress',
+            },
+          ],
+        },
+        event_record: {
+          label: '活动',
+          icon: 'ticket',
+          tone: 'orange',
+          root: 'eventRecordStats',
+          rangeFields: ['eventDate'],
+          required: [],
+          fields: {
+            durationMinutes: {
+              label: '时长',
+              kind: 'INT',
+              nullable: true,
+              native: ['sum', 'max', 'min'],
+              unit: '分钟',
+              distinctUnit: '个',
+              numeric: true,
+            },
+            ticketPrice: {
+              label: '票价',
+              kind: 'DECIMAL',
+              nullable: false,
+              native: ['sum', 'max', 'min'],
+              unit: '元',
+              distinctUnit: '个',
+              numeric: true,
+            },
+            eventType: {
+              label: '活动类型',
+              kind: 'TEXT',
+              nullable: false,
+              native: [],
+              distinctUnit: '种',
+              options: [
+                ['concert', '音乐演出'],
+                ['exhibit', '展览'],
+                ['class', '手作课'],
+              ],
+            },
+            city: { label: '城市', kind: 'TEXT', nullable: false, native: [], distinctUnit: '个' },
+            title: { label: '标题', kind: 'TEXT', nullable: false, native: [], distinctUnit: '个' },
+            eventDate: {
+              label: '活动日期',
+              kind: 'DATE',
+              nullable: false,
+              native: [],
+              distinctUnit: '天',
+              isDate: true,
+            },
+          },
+          defaults: ['rows', 'count', 12, 'eventDate', []],
+          identity: 'title',
+          base: '场',
+          period: '年度',
+          data: [
+            {
+              title: '春日音乐节',
+              eventType: 'concert',
+              city: '杭州',
+              eventDate: '2026-03-13',
+              ticketPrice: 280,
+              durationMinutes: 150,
+            },
+            {
+              title: '印象派光影展',
+              eventType: 'exhibit',
+              city: '上海',
+              eventDate: '2026-05-18',
+              ticketPrice: 99,
+              durationMinutes: 70,
+            },
+            {
+              title: '户外爵士夜',
+              eventType: 'concert',
+              city: '上海',
+              eventDate: '2026-08-22',
+              ticketPrice: 198,
+              durationMinutes: 100,
+            },
+            {
+              title: '民谣现场',
+              eventType: 'concert',
+              city: '杭州',
+              eventDate: '2026-10-11',
+              ticketPrice: 160,
+              durationMinutes: 100,
+            },
+            {
+              title: '城市摄影展',
+              eventType: 'exhibit',
+              city: '杭州',
+              eventDate: '2026-11-17',
+              ticketPrice: 58.5,
+              durationMinutes: 90,
+            },
+            {
+              title: '湖畔手作课',
+              eventType: 'class',
+              city: '杭州',
+              eventDate: '2026-12-02',
+              ticketPrice: 120,
+              durationMinutes: 150,
+            },
+            {
+              title: '冬日室内乐',
+              eventType: 'concert',
+              city: '上海',
+              eventDate: '2026-12-08',
+              ticketPrice: 260,
+              durationMinutes: 120,
+            },
+            {
+              title: '冬季插画展',
+              eventType: 'exhibit',
+              city: '上海',
+              eventDate: '2026-12-11',
+              ticketPrice: 88,
+              durationMinutes: 80,
+            },
+            {
+              title: '周末陶艺课',
+              eventType: 'class',
+              city: '杭州',
+              eventDate: '2026-12-16',
+              ticketPrice: 95.5,
+              durationMinutes: 120,
+            },
+          ],
+        },
+        income_month: {
+          label: '收入',
+          icon: 'wallet',
+          tone: 'green',
+          root: 'incomeMonthStats',
+          rangeFields: ['month'],
+          required: [],
+          fields: {
+            monthlyAmount: {
+              label: '税前月收入',
+              kind: 'DECIMAL',
+              nullable: true,
+              native: ['sum', 'max', 'min'],
+              unit: '元',
+              distinctUnit: '个',
+              numeric: true,
+            },
+            incomeTypeId: {
+              label: '收入类型',
+              kind: 'ID',
+              nullable: true,
+              native: [],
+              distinctUnit: '种',
+              options: [
+                ['301', '工资'],
+                ['302', '稿费'],
+                ['303', '奖金'],
+              ],
+            },
+            month: {
+              label: '收入月份',
+              kind: 'DATE',
+              nullable: false,
+              native: [],
+              distinctUnit: '个月',
+              isDate: true,
+            },
+          },
+          defaults: ['monthlyAmount', 'max', 18000, 'month', [['incomeTypeId', 'eq', '301']]],
+          identity: 'incomeTypeId',
+          base: '条',
+          period: '年度',
+          months: true,
+          requireTypeForMonth: 'incomeTypeId',
+          data: [
+            { incomeTypeId: '301', month: '2026-01-01', monthlyAmount: 9500 },
+            { incomeTypeId: '301', month: '2026-02-01', monthlyAmount: 10000 },
+            { incomeTypeId: '301', month: '2026-03-01', monthlyAmount: 10400 },
+            { incomeTypeId: '301', month: '2026-04-01', monthlyAmount: 10500 },
+            { incomeTypeId: '301', month: '2026-05-01', monthlyAmount: 9800 },
+            { incomeTypeId: '301', month: '2026-06-01', monthlyAmount: 12000 },
+            { incomeTypeId: '301', month: '2026-07-01', monthlyAmount: 11500 },
+            { incomeTypeId: '301', month: '2026-08-01', monthlyAmount: 11900 },
+            { incomeTypeId: '301', month: '2026-09-01', monthlyAmount: 12400 },
+            { incomeTypeId: '301', month: '2026-10-01', monthlyAmount: 13000 },
+            { incomeTypeId: '301', month: '2026-11-01', monthlyAmount: 15300 },
+            { incomeTypeId: '301', month: '2026-12-01', monthlyAmount: 12600 },
+            { incomeTypeId: '302', month: '2026-01-01', monthlyAmount: 600 },
+            { incomeTypeId: '302', month: '2026-02-01', monthlyAmount: 850 },
+            { incomeTypeId: '302', month: '2026-03-01', monthlyAmount: 400 },
+            { incomeTypeId: '302', month: '2026-04-01', monthlyAmount: 900 },
+            { incomeTypeId: '302', month: '2026-05-01', monthlyAmount: 1500 },
+            { incomeTypeId: '302', month: '2026-06-01', monthlyAmount: 320 },
+            { incomeTypeId: '302', month: '2026-07-01', monthlyAmount: 500 },
+            { incomeTypeId: '302', month: '2026-08-01', monthlyAmount: 1100 },
+            { incomeTypeId: '302', month: '2026-09-01', monthlyAmount: 750 },
+            { incomeTypeId: '302', month: '2026-10-01', monthlyAmount: 2300 },
+            { incomeTypeId: '302', month: '2026-11-01', monthlyAmount: 570 },
+            { incomeTypeId: '302', month: '2026-12-01', monthlyAmount: 2450 },
+            { incomeTypeId: '303', month: '2026-02-01', monthlyAmount: 3500 },
+            { incomeTypeId: '303', month: '2026-08-01', monthlyAmount: 1200 },
+            { incomeTypeId: '303', month: '2026-12-01', monthlyAmount: 2200 },
+          ],
+        },
+      };
+
+      // 持久化语义为 {source, field, aggregation, date, filters, scope}，不需要为每个业务枚举指标。
+      const sources = Object.keys(sourceMap);
+      const money = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+      const operations = {
+        count: '计数',
+        nonempty: '非空计数',
+        countDistinct: '去重计数',
+        sum: '求和',
+        max: '最大值',
+        min: '最小值',
+        avg: '平均值',
+      };
+      const comparators = { eq: '等于', gte: '大于等于', gt: '大于', lte: '小于等于', lt: '小于' };
+      const rowField = { label: '全部记录', native: ['count'], kind: 'ROW' };
+      const getDef = (g) => sourceMap[g.source];
+      const getRule = (g) => g.rules[g.source];
+      const isAuto = (g) => g.mode === 'auto';
+      const isRank = (g) => isAuto(g) && !getDef(g).rangeFields.length;
+      const isIncome = (g) => isAuto(g) && getDef(g).months;
+      const active = (g) => (isAuto(g) ? getRule(g) : g.manual);
+      const getTitle = (g) => active(g).title.trim() || autoTitle(g);
+      const sourceField = (g, key) =>
+        key === 'rows' ? rowField : key === 'daily' ? getDef(g).derived : getDef(g).fields[key];
+      const getField = (g) => sourceField(g, getRule(g).field);
+      const aggregate = (g) => getRule(g).aggregation;
+      const aggLabel = (g) => operations[aggregate(g)];
+      const getFilters = (g) => getRule(g).filters;
+      const equalValue = (g, k) => getFilters(g).find((c) => c.field === k && c.op === 'eq')?.value;
+      const getKey = (g) => getRule(g).field + '/' + aggregate(g);
+      const metricSettings = (g) => (isAuto(g) ? getRule(g).settings[getKey(g)] : g.manual);
+      const opIsMeasure = (g) => ['sum', 'avg', 'max', 'min'].includes(aggregate(g));
+      const opIsNumeric = (f) => !!(f.numeric || f.clock || f.sumOf);
+      const optionsFor = (field) => {
+        if (field.kind === 'ROW') return ['count'];
+        if (field.numeric)
+          return [
+            ...(field.limitsOnly ? ['min', 'max'] : ['sum', 'max', 'min', 'avg']),
+            'nonempty',
+            'countDistinct',
+          ];
+        return ['countDistinct', 'nonempty'];
+      };
+      const validDate = (s) =>
+        !!s && s >= '1900-01-01' && s <= '9998-12-31' && Number.isFinite(Date.parse(s));
+      function displayVal(f, v) {
+        if (v === undefined || v === null || v === '') return '未填写';
+        if (f.clock) return clockValue(Number(v));
+        if (f.options) return f.options.find((o) => String(o[0]) === String(v))?.[1] ?? v;
+        if (f.numeric) return fmt(Number(v) / (f.factor || 1));
+        return String(v);
+      }
+      const clockValue = (n) =>
+        String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+      function conditionsText(g) {
+        if (!isAuto(g)) return '';
+        return getFilters(g)
+          .map((c) => {
+            const f = sourceField(g, c.field);
+            return (
+              f.label +
+              comparators[c.op] +
+              (opIsNumeric(f) && !f.clock ? fmt(Number(c.value)) + (f.unit || '') : displayVal(f, c.value))
+            );
+          })
+          .join('，');
+      }
+      function selectedUnit(g, field) {
+        if (field.unitsBy) return field.unitsBy.values[equalValue(g, field.unitsBy.field)] || '';
+        return field.unit || '';
+      }
+      function unitOf(g) {
+        if (!isAuto(g)) return g.manual.unit.trim();
+        const def = getDef(g),
+          f = getField(g);
+        if (aggregate(g) === 'countDistinct') return f.distinctUnit;
+        if (opIsMeasure(g)) return selectedUnit(g, f);
+        if (def.rowUnitBy) return def.rowUnitBy.values[equalValue(g, def.rowUnitBy.field)] || def.base;
+        if (def.requireTypeForMonth && equalValue(g, def.requireTypeForMonth)) return '个月';
+        return def.base;
+      }
+      function newRule(source) {
+        const def = sourceMap[source],
+          [field, aggregation, value, date, filters] = def.defaults;
+        return {
+          field,
+          aggregation,
+          date,
+          filters: filters.map(([field, op, value]) => ({ field, op, value })),
+          scope: 'follow',
+          from: '2026-12-01',
+          to: '2026-12-31',
+          title: '',
+          choices: { [field]: aggregation },
+          settings: { [field + '/' + aggregation]: { target: String(value), op: 'gte' } },
+        };
+      }
+      function createGoal(source = 'exercise_record', type = sourceMap[source].period || '月') {
+        return {
+          source,
+          type,
+          mode: 'auto',
+          ...bounds(type),
+          status: '进行中',
+          pinned: false,
+          tags: '',
+          description: '',
+          rules: { [source]: newRule(source) },
+          manual: { title: '', unit: '次', target: '10', current: '0', op: 'gte' },
+        };
+      }
+      function dateSpan(start, end) {
+        const a = start?.replaceAll('-', '/'),
+          b = end?.replaceAll('-', '/');
+        if (start === end) return a || '不限日期';
+        if (!start && !end) return '不限日期';
+        return (a || '不限') + ' – ' + (b && a?.slice(0, 4) === b.slice(0, 4) ? b.slice(5) : b || '不限');
+      }
+      function timeSpan(g) {
+        if (isRank(g)) return { label: '全部观看历史' };
+        let { start, end } = g;
+        if (isAuto(g) && getRule(g).scope === 'custom') ({ from: start, to: end } = getRule(g));
+        if (!start || !end) return { start, end, label: dateSpan(start, end) };
+        if (isIncome(g)) {
+          start = start.slice(0, 7) + '-01';
+          end = monthEnd(end);
+          const a = start.slice(0, 7).replace('-', '/'),
+            b = end.slice(0, 7).replace('-', '/');
+          return { start, end, label: (a === b ? a : a + ' – ' + b) + ' · 整月税前' };
+        }
+        return { start, end, label: dateSpan(start, end) };
+      }
+      function availableFilterKeys(g) {
+        const def = getDef(g);
+        return [
+          ...Object.keys(def.fields).filter((key) => !def.fields[key].isDate),
+          ...(def.derived ? ['daily'] : []),
+        ];
+      }
+      function requiredKeys(g) {
+        const def = getDef(g);
+        const keys = [...def.required];
+        if (opIsMeasure(g) && def.requiredWhenMeasuring) keys.push(def.requiredWhenMeasuring);
+        if (opIsMeasure(g) && getField(g).unitsBy) keys.push(getField(g).unitsBy.field);
+        return keys;
+      }
+      function isNative(g, op = aggregate(g)) {
+        if (!isAuto(g) || getFilters(g).some((c) => c.field === 'daily')) return false;
+        const f = getField(g),
+          r = getRule(g);
+        if (op === 'nonempty')
+          return !f.nullable || r.field === r.date || getFilters(g).some((c) => c.field === r.field);
+        return f.native.includes(op);
+      }
+      function ruleText(g) {
+        if (!isAuto(g)) return '手动填写';
+        return getDef(g).label + ' · ' + getField(g).label + ' · ' + aggLabel(g);
+      }
+
+      function autoTitle(g) {
+        if (!isAuto(g)) return '';
+        const def = getDef(g),
+          r = getRule(g),
+          setting = metricSettings(g),
+          f = getField(g);
+        const parts = r.filters.filter((c) => c.op === 'eq' && !opIsNumeric(sourceField(g, c.field)));
+        const main = parts.find((c) => sourceField(g, c.field).kind !== 'STATUS');
+        const state = parts.find((c) => sourceField(g, c.field).kind === 'STATUS');
+        const item = main ? displayVal(def.fields[main.field], main.value) : def.label;
+        const prefix = state ? displayVal(def.fields[state.field], state.value) + '的' : '';
+        const amount =
+          (setting.op === 'gt' ? '超过 ' : ' ') + fmt(Number(setting.target)) + ' ' + unitOf(g);
+        if (r.field === 'rows') return prefix + item + amount;
+        if (r.aggregation === 'countDistinct') return (f.isDate ? item : item + ' · ' + f.label) + amount;
+        if (r.aggregation === 'nonempty') return item + ' · 已填' + f.label + amount;
+        const name = f.unit === '个' && main ? item : main ? item + ' · ' + f.label : f.label;
+        return (
+          name + ({ max: '最高', min: '最低', sum: '累计', avg: '平均' }[r.aggregation] || '') + amount
+        );
+      }
+      const conditionOps = (op) => (op === 'eq' ? 'eq' : ['gt', 'gte'].includes(op) ? 'gte' : 'lte');
+      function satisfies(value, c) {
+        if (value === null || value === undefined || value === '') return false;
+        if (c.op === 'eq')
+          return typeof value === 'number' ? value === Number(c.value) : String(value) === c.value;
+        const n = Number(c.value);
+        return { gt: value > n, gte: value >= n, lt: value < n, lte: value <= n }[c.op];
+      }
+      function filteredRows(g) {
+        const def = getDef(g),
+          r = getRule(g),
+          span = timeSpan(g);
+        const ordinary = r.filters.filter((c) => c.field !== 'daily');
+        let rows = def.data.filter((row) => {
+          if (r.date && (!row[r.date] || row[r.date] < span.start || row[r.date] > span.end)) return false;
+          return ordinary.every((c) => {
+            const f = def.fields[c.field],
+              v = row[c.field];
+            return satisfies(f.factor && v != null ? v / f.factor : v, c);
+          });
+        });
+        const daily = r.filters.filter((c) => c.field === 'daily');
+        if (daily.length) {
+          const byDay = new Map(),
+            { group, sumOf } = def.derived;
+          for (const row of rows) byDay.set(row[group], (byDay.get(row[group]) || 0) + row[sumOf]);
+          rows = rows.filter((row) => daily.every((c) => satisfies(byDay.get(row[group]), c)));
+        }
+        return rows;
+      }
+      function calculate(g) {
+        const settings = metricSettings(g),
+          target = Number(settings.target),
+          unit = unitOf(g);
+        let current = Number(g.manual.current),
+          rows = [],
+          values = [];
+        if (isAuto(g)) {
+          const r = getRule(g),
+            f = getField(g);
+          rows = filteredRows(g);
+          values = rows.map((row) => row[r.field]).filter((v) => v != null && v !== '');
+          const sum = () => values.reduce((acc, v) => acc + Math.round(v * 100), 0) / 100;
+          switch (r.aggregation) {
+            case 'count':
+              current = rows.length;
+              break;
+            case 'nonempty':
+              current = values.length;
+              break;
+            case 'countDistinct':
+              current = new Set(values).size;
+              break;
+            case 'sum':
+              current = money(sum() / (f.factor || 1));
+              break;
+            case 'max':
+            case 'min':
+              current = values.length ? money(Math[r.aggregation](...values) / (f.factor || 1)) : 0;
+              break;
+            case 'avg':
+              current = values.length ? money(sum() / values.length / (f.factor || 1)) : 0;
+              break;
+          }
+        }
+        const strict = settings.op === 'gt',
+          hit = strict ? current > target : current >= target;
+        const percent = hit ? 100 : Math.min(99, Math.round((current / target) * 100));
+        const step = allowsDecimals(g) ? 0.01 : 1;
+        const need = money(target + (strict ? step : 0) - current);
+        const gap = hit
+          ? current > target
+            ? '已超出 ' + fmt(money(current - target)) + ' ' + unit
+            : '刚好达到目标值'
+          : '还差 ' + fmt(need) + ' ' + unit;
+        return { current, target, percent, hit, gap, rows, values, unit, strict };
+      }
+      function allowsDecimals(g) {
+        if (!isAuto(g)) return true;
+        return opIsMeasure(g) && (getField(g).kind === 'DECIMAL' || aggregate(g) === 'avg');
+      }
+      function ensureSetting(g) {
+        const r = getRule(g),
+          k = getKey(g),
+          f = getField(g);
+        if (r.settings[k]) return;
+        const u = unitOf(g),
+          op = aggregate(g);
+        const suggestions = { 元: 2000, 分钟: 300, 页: 500, 分: 9, 名: 50, 天: 15, 个: 40, 部: 15, 次: 10 };
+        const value = suggestions[u] || 10;
+        r.settings[k] = { target: String(op === 'sum' ? value * 2 : value), op: 'gte' };
+      }
+      function typedValue(f, c) {
+        if (!opIsNumeric(f)) return f.kind === 'INT' ? Number(c.value) : c.value;
+        const shiftBy = c.op === 'gt' ? 1 : c.op === 'lt' ? -1 : 0;
+        if (f.kind === 'DECIMAL') return ((Math.round(Number(c.value) * 100) + shiftBy) / 100).toFixed(2);
+        return Number(c.value) * (f.factor || 1) + shiftBy;
+      }
+      function errorFor(g) {
+        const a = metricSettings(g);
+        const numeric = (v) => /^\d{1,12}(\.\d{1,2})?$/.test(String(v).trim());
+        if ((g.start && !validDate(g.start)) || (g.end && !validDate(g.end)))
+          return '目标日期需在 1900 年至 9998 年之间';
+        if (g.type !== '终生' && (!g.start || !g.end)) return '请补全目标起止日期';
+        if (g.start && g.end && g.start > g.end) return '目标结束日期不能早于开始日期';
+        if (!isAuto(g)) {
+          if (!numeric(g.manual.current)) return '当前值需为非负数，最多两位小数';
+        } else {
+          const r = getRule(g),
+            def = getDef(g);
+          if (!isRank(g)) {
+            if (r.scope === 'custom' && (!validDate(r.from) || !validDate(r.to) || r.from > r.to))
+              return '请检查自定义统计日期，结束日期不能早于开始日期';
+            const span = timeSpan(g);
+            if (!span.start || !span.end || Date.parse(span.end) - Date.parse(span.start) >= 366 * 86400000)
+              return '每次最多统计 366 天，请选择自定义统计范围。可以保留原目标周期。';
+          }
+          for (const field of requiredKeys(g))
+            if (!equalValue(g, field))
+              return '请添加「' + def.fields[field].label + '」筛选，避免混合不同口径的数据。';
+          const ranges = {};
+          for (const c of r.filters) {
+            const f = sourceField(g, c.field);
+            if (opIsNumeric(f)) {
+              const cap = f.clock
+                ? 1439
+                : f.kind === 'DECIMAL'
+                  ? 99999999.99
+                  : g.source === 'time_record'
+                    ? 1440
+                    : 2147483647;
+              const max = Math.floor((cap / (f.factor || 1)) * 100) / 100;
+              if (
+                !numeric(c.value) ||
+                Number(c.value) > max ||
+                Number(typedValue(f, c)) > cap ||
+                Number(typedValue(f, c)) < 0 ||
+                (f.kind !== 'DECIMAL' && !Number.isInteger(Number(c.value)))
+              )
+                return (
+                  '请检查「' +
+                  f.label +
+                  '」的筛选值，按' +
+                  (f.kind === 'DECIMAL' ? '两位小数以内' : '整数') +
+                  '填写有效范围。'
+                );
+            }
+            const op = conditionOps(c.op),
+              range = (ranges[c.field] ??= {});
+            if (range[op] != null || range.eq != null || (op === 'eq' && Object.keys(range).length))
+              return '「' + f.label + '」条件重复，请保留一个相等条件或一组上下限。';
+            range[op] = typedValue(f, c);
+            if (Number(range.gte) > Number(range.lte)) return '「' + f.label + '」的下限不能高于上限。';
+          }
+          if (aggregate(g) === 'count' && def.limit && equalValue(g, def.limit.field) === def.limit.key) {
+            const limit = Math.min(def.limit.max, ranges.rank?.lte ?? Infinity);
+            if (Number(a.target) + Number(a.op === 'gt') > limit)
+              return '当前榜单范围最多 ' + limit + ' 部，请调整目标值或筛选条件。';
+          }
+        }
+        if (!numeric(a.target) || Number(a.target) <= 0) return '目标值需大于零，最多 12 位整数和两位小数';
+        if (!allowsDecimals(g) && !Number.isInteger(Number(a.target)))
+          return '当前统计方式的目标值需为整数';
+        return '';
+      }
+      // 仅编译当前 Query 已有的原生聚合，避免为模拟指标生成无效查询。
+      function generateQuery(g) {
+        if (!isNative(g) || errorFor(g)) return null;
+        const def = getDef(g),
+          r = getRule(g),
+          definitions = [],
+          variables = {},
+          where = [];
+        function param(key, value) {
+          definitions.push('$' + key + ': ' + (typeof value === 'number' ? 'Int' : 'String') + '!');
+          variables[key] = value;
+          return '$' + key;
+        }
+        if (r.date) {
+          const span = timeSpan(g);
+          where.push(
+            r.date +
+              ': { _gte: ' +
+              param('start', span.start) +
+              ', _lt: ' +
+              param('end', shift(span.end, 1)) +
+              ' }',
+          );
+        }
+        const clauses = {};
+        for (const c of r.filters) {
+          const field = def.fields[c.field],
+            name = c.field,
+            op = conditionOps(c.op);
+          const token = param(name + '_' + op, typedValue(field, c));
+          (clauses[name] ??= []).push('_' + op + ': ' + token);
+        }
+        for (const [key, tests] of Object.entries(clauses))
+          where.push(key + ': { ' + tests.join(', ') + ' }');
+        const agg = r.aggregation === 'nonempty' ? 'count' : r.aggregation;
+        const result = agg === 'count' ? 'count' : r.field + ' { ' + agg + ' }';
+        const path = 'progress.' + (agg === 'count' ? 'count' : r.field + '.' + agg);
+        const code = `query Progress(${definitions.join(', ')}) {
+  progress: ${def.root}(where: {
+    ${where.join('\n    ')}
+  }) {
+    ${result}
+  }
+}`;
+        return { code, path, variables };
+      }
+      const initial = sources.map((id, i) => {
+        const g = createGoal(id);
+        g.id = 'goal-' + id;
+        g.pinned = i === 0 || i === 2;
+        if (id === 'event_record') g.status = '搁置';
+        if (id === 'movie') g.status = '已完成';
+        return g;
+      });
+      let goals = structuredClone(initial),
+        tab = '全部',
+        serial = 1,
+        draft,
+        notice;
+
+      function toast(text) {
+        clearTimeout(notice);
+        $('toast').textContent = text;
+        $('toast').hidden = false;
+        notice = setTimeout(() => ($('toast').hidden = true), 2200);
+      }
+      function select(el, choices, value) {
+        el.replaceChildren(...choices.map(([v, label]) => new Option(label, String(v))));
+        el.value = String(value ?? choices[0][0]);
+      }
+      function sourceOf(g) {
+        return isAuto(g) ? g.source : 'manual';
+      }
+      function card(g) {
+        const res = calculate(g),
+          def = isAuto(g) ? getDef(g) : { icon: 'pencil-line', tone: 'blue' };
+        const color = ['blue', 'green', 'sub', 'amber'][statuses.indexOf(g.status)];
+        const range = g.type === '终生' && !g.end ? '无期限' : dateSpan(g.start, g.end);
+        const pinLabel = g.pinned ? '取消固定' : '固定到首页';
+        const title = getTitle(g);
+        const shortDate =
+          g.start && g.end && g.start.slice(0, 4) === g.end.slice(0, 4) ? range.slice(5) : range;
+        return `<article class="card" style="--tone:var(--${def.tone});--status:var(--${color})">
+ <div class="spread"><div class="badge">${icon(def.icon)}</div>
+ <div class="row"><span class="state">${g.status}</span>
+ <button class="icon pin" data-pin="${g.id}" aria-pressed="${g.pinned}" aria-label="${pinLabel} · ${esc(title)}" title="${pinLabel}">${icon('pin')}</button></div></div>
+ <h3><button class="edit" data-edit="${g.id}">${esc(title)}</button></h3>
+ <div class="rule ${isAuto(g) ? 'auto' : ''}">${icon(isAuto(g) ? 'zap' : 'pencil-line')}${esc(ruleText(g))}${isAuto(g) && !isNative(g) ? ' · 模拟' : ''}</div>
+ <div class="progress">
+ <div class="spread"><span class="number ${res.target >= 10000 ? 'wide-number' : ''}"><b>${fmt(res.current)}</b> / ${res.strict ? '&gt; ' : ''}${fmt(res.target)} ${esc(res.unit)}</span>
+ ${res.hit ? `<span class="mark">${icon('circle-check')}已达标</span>` : `<span class="percent">${res.percent}%</span>`}</div>
+ <div class="track" role="progressbar" aria-label="目标进度" aria-valuenow="${res.percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${res.percent}%"></i></div>
+ <div class="spread"><span class="meta" title="目标周期 ${esc(range)}">${icon('calendar-days')}${esc(shortDate)}</span><span class="chip">${g.type}</span></div>
+ </div></article>`;
+      }
+      function render() {
+        const key = $('search').value.trim().toLowerCase(),
+          periodFilter = $('filter').value,
+          source = $('bySource').value;
+        const matches = goals.filter(
+          (g) =>
+            (periodFilter === '全部周期' || g.type === periodFilter) &&
+            (!source || sourceOf(g) === source) &&
+            [getTitle(g), g.tags, g.description, ruleText(g), conditionsText(g)]
+              .join(' ')
+              .toLowerCase()
+              .includes(key),
+        );
+        const withStatus = (list, s) => (s === '全部' ? list : list.filter((g) => g.status === s));
+        $('summary').innerHTML =
+          `共 <b>${goals.length}</b> 个目标　·　已达标 <b>${goals.filter((g) => calculate(g).hit).length}</b> 个`;
+        $('tabs').innerHTML = ['全部', ...statuses]
+          .map(
+            (s) =>
+              `<button data-tab="${s}" aria-pressed="${s === tab}">${s}<small>${withStatus(matches, s).length}</small></button>`,
+          )
+          .join('');
+        const shown = withStatus(matches, tab);
+        $('cards').innerHTML = shown.map(card).join('');
+        $('empty').hidden = shown.length > 0;
+        $('clear').textContent = goals.length ? '清空筛选' : '新建目标';
+        return shown;
+      }
+      function clearFilters() {
+        tab = '全部';
+        $('filter').selectedIndex = 0;
+        $('bySource').selectedIndex = 0;
+        $('search').value = '';
+        render();
+      }
+      options($('filter'), ['全部周期', ...period]);
+      select($('bySource'), [
+        ['', '全部数据源'],
+        ...sources.map((id) => [id, sourceMap[id].label]),
+        ['manual', '手动填写'],
+      ]);
+      const periodNames = [
+        '今天',
+        '本周',
+        '本月',
+        '本季度',
+        '下半年',
+        '本年',
+        '三年',
+        '五年',
+        '十年',
+        '终生',
+      ];
+      select(
+        $('type'),
+        period.map((p, i) => [p, periodNames[i]]),
+      );
+      options($('status'), statuses);
+      $('filter').onchange = $('bySource').onchange = $('search').oninput = render;
+      $('clear').onclick = () => (goals.length ? clearFilters() : openEditor());
+      $('tabs').onclick = (e) => {
+        const b = e.target.closest('[data-tab]');
+        if (b) {
+          tab = b.dataset.tab;
+          render();
+          $('tabs').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+        }
+      };
+      $('cards').onclick = (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const g = goals.find((x) => x.id === (b.dataset.edit || b.dataset.pin));
+        if (b.dataset.edit) openEditor(g);
+        else {
+          g.pinned = !g.pinned;
+          b.setAttribute('aria-pressed', String(g.pinned));
+          b.title = g.pinned ? '取消固定' : '固定到首页';
+          b.setAttribute('aria-label', b.title + ' · ' + getTitle(g));
+          toast(g.pinned ? '已固定到首页（模拟）' : '已取消固定');
+        }
+      };
+      function theme(dark) {
+        document.documentElement.classList.toggle('dark', dark);
+        $('theme').innerHTML = icon(dark ? 'sun' : 'moon');
+        $('theme').title = dark ? '浅色模式' : '深色模式';
+      }
+      theme(matchMedia('(prefers-color-scheme:dark)').matches);
+      $('theme').onclick = () => theme(!document.documentElement.classList.contains('dark'));
+      $('reset').onclick = () => $('restore').showModal();
+      $('back').onclick = () => $('restore').close();
+      $('yes').onclick = () => {
+        goals = structuredClone(initial);
+        clearFilters();
+        $('restore').close();
+        toast('已还原示例数据');
+      };
+
+      function updateSpan() {
+        const g = draft;
+        for (const [i, opt] of Array.from($('type').options).entries()) opt.textContent = periodNames[i];
+        $('type').value = g.type;
+        $('start').value = g.start;
+        $('end').value = g.end;
+        $('goalSpan').textContent = dateSpan(g.start, g.end);
+      }
+      function toggleDate(open) {
+        $('dates').hidden = !open;
+        $('dateToggle').setAttribute('aria-expanded', String(open));
+      }
+      function openEditor(g) {
+        const chosen = $('bySource').value;
+        draft = g
+          ? structuredClone(g)
+          : createGoal(sourceMap[chosen] ? chosen : 'exercise_record', sourceMap[chosen]?.period || '月');
+        if (!g) {
+          if (chosen === 'manual') draft.mode = 'manual';
+          if ($('filter').selectedIndex !== 0) {
+            draft.type = $('filter').value;
+            Object.assign(draft, bounds(draft.type));
+          }
+          if (tab !== '全部') draft.status = tab;
+        }
+        $('editorTitle').textContent = g ? '编辑目标' : '新建目标';
+        $('delete').hidden = !g;
+        $('confirm').hidden = true;
+        $('more').open = false;
+        $('status').value = draft.status;
+        $('pinned').checked = draft.pinned;
+        for (const k of ['description', 'tags']) $(k).value = draft[k];
+        $('toast').hidden = true;
+        toggleDate(false);
+        updateSpan();
+        populate();
+        $('editor').showModal();
+        $('editorTitle').focus({ preventScroll: true });
+        $('config').scrollTop = $('preview').scrollTop = 0;
+      }
+
+      select(
+        $('source'),
+        sources.map((key) => [key, sourceMap[key].label]),
+      );
+      function fieldChoices(g) {
+        const def = getDef(g);
+        return [['rows', rowField.label], ...Object.entries(def.fields).map(([key, f]) => [key, f.label])];
+      }
+      function setChoices() {
+        const g = draft,
+          r = getRule(g),
+          f = getField(g);
+        select($('field'), fieldChoices(g), r.field);
+        const opts = optionsFor(f),
+          available = opts.filter((key) => isNative(g, key)),
+          local = opts.filter((key) => !isNative(g, key));
+        const node = $('aggregation');
+        node.replaceChildren();
+        for (const [label, keys] of [
+          ['当前支持', available],
+          ['仅原型试算', local],
+        ]) {
+          if (!keys.length) continue;
+          const group = document.createElement('optgroup');
+          group.label = label;
+          for (const key of keys) group.append(new Option(operations[key], key));
+          node.append(group);
+        }
+        node.value = r.aggregation;
+        node.disabled = opts.length === 1;
+      }
+      function newCondition(g, key, op) {
+        const f = sourceField(g, key);
+        let v = '';
+        let test = op || 'eq';
+        if (opIsNumeric(f)) {
+          test = op || (f.clock ? 'eq' : f.limitsOnly ? 'lte' : 'gte');
+          const candidates = getDef(g)
+            .data.map((row) => row[key])
+            .filter((value) => value != null);
+          if (f.sumOf) v = '30';
+          else if (f.clock) v = '0';
+          else if (f.limitsOnly) v = '50';
+          else if (f.kind === 'DECIMAL')
+            v = String(test === 'lte' ? Math.max(...candidates) : Math.min(...candidates));
+          else
+            v = String(
+              test === 'lte'
+                ? Math.max(...candidates) / (f.factor || 1)
+                : Math.min(...candidates) / (f.factor || 1),
+            );
+        } else v = String(valuesFor(g, key)[0][0]);
+        return { field: key, op: test, value: v };
+      }
+      function valuesFor(g, key) {
+        const f = sourceField(g, key);
+        return (
+          f.options ||
+          [
+            ...new Set(
+              getDef(g)
+                .data.map((row) => row[key])
+                .filter((v) => v != null && v !== ''),
+            ),
+          ].map((v) => [v, String(v)])
+        );
+      }
+      function filterChoices(g, index) {
+        return availableFilterKeys(g).filter((key) => {
+          const others = getFilters(g).filter((c, i) => c.field === key && i !== index);
+          return (
+            !others.length ||
+            (opIsNumeric(sourceField(g, key)) && others.length === 1 && others[0].op !== 'eq') ||
+            getFilters(g)[index]?.field === key
+          );
+        });
+      }
+      function nextCondition(g, key, index) {
+        const other = getFilters(g).find((c, i) => c.field === key && i !== index);
+        return newCondition(g, key, other ? (conditionOps(other.op) === 'gte' ? 'lte' : 'gte') : null);
+      }
+      function drawConditions() {
+        setChoices();
+        const g = draft,
+          list = getFilters(g),
+          required = requiredKeys(g);
+        $('conditions').replaceChildren();
+        $('relation').textContent = list.length > 1 ? '全部满足' : '';
+        if (!list.length) $('conditions').innerHTML = '<div class="blank">统计所选范围内的全部记录</div>';
+        list.forEach((c, i) => {
+          const f = sourceField(g, c.field),
+            locked = required.includes(c.field);
+          const el = document.createElement('div');
+          el.className = 'criterion';
+          const control = opIsNumeric(f)
+            ? `<div class="unit"><input class="criterion-value" aria-label="条件值 ${i + 1}" type="${f.clock ? 'time' : 'text'}" inputmode="${f.kind === 'DECIMAL' ? 'decimal' : 'numeric'}" maxlength="12">${f.unit ? '<span>' + f.unit + '</span>' : ''}</div>`
+            : `<select class="criterion-value" aria-label="条件值 ${i + 1}"></select>`;
+          el.innerHTML = `<select class="criterion-field" aria-label="筛选字段 ${i + 1}"></select><select class="criterion-op" aria-label="比较方式 ${i + 1}"></select>${control}${locked ? '<span class="locked" title="该字段需要指定类型">必选</span>' : '<button type="button" class="icon remove" aria-label="移除条件 ' + (i + 1) + '">' + icon('x') + '</button>'}`;
+          $('conditions').append(el);
+          const fieldPick = el.querySelector('.criterion-field'),
+            opPick = el.querySelector('.criterion-op'),
+            v = el.querySelector('.criterion-value');
+          select(
+            fieldPick,
+            filterChoices(g, i).map((key) => [key, sourceField(g, key).label]),
+            c.field,
+          );
+          fieldPick.disabled = locked;
+          fieldPick.onchange = () => {
+            list[i] = nextCondition(g, fieldPick.value, i);
+            drawConditions();
+            preview();
+            focusCondition(i, '.criterion-field');
+          };
+          const other = list.find((x, j) => x.field === c.field && i !== j);
+          const ops = opIsNumeric(f)
+            ? Object.entries(comparators).filter(
+                ([op]) => !other || (op !== 'eq' && conditionOps(op) !== conditionOps(other.op)),
+              )
+            : [['eq', '等于']];
+          select(opPick, ops, c.op);
+          opPick.disabled = ops.length === 1;
+          opPick.onchange = () => {
+            c.op = opPick.value;
+            drawConditions();
+            preview();
+            focusCondition(i, '.criterion-op');
+          };
+          if (opIsNumeric(f)) {
+            v.value = f.clock ? (c.value === '' ? '' : clockValue(Number(c.value))) : c.value;
+            v.oninput = () => {
+              c.value =
+                f.clock && v.value
+                  ? String(Number(v.value.slice(0, 2)) * 60 + Number(v.value.slice(3, 5)))
+                  : v.value;
+              preview();
+            };
+          } else {
+            select(v, valuesFor(g, c.field), c.value);
+            v.onchange = () => {
+              c.value = v.value;
+              preview();
+            };
+          }
+          if (!locked)
+            el.querySelector('.remove').onclick = () => {
+              list.splice(i, 1);
+              drawConditions();
+              preview();
+              $('addFilter').focus({ preventScroll: true });
+            };
+        });
+        $('addFilter').disabled = !filterChoices(g, -1).length;
+      }
+      function focusCondition(i, selector) {
+        $('conditions').children[i]?.querySelector(selector)?.focus({ preventScroll: true });
+      }
+      function refreshMethod() {
+        const g = draft,
+          r = getRule(g);
+        for (const key of requiredKeys(g))
+          if (!getFilters(g).some((c) => c.field === key)) getFilters(g).unshift(newCondition(g, key));
+        ensureSetting(g);
+        drawConditions();
+        $('op').value = metricSettings(g).op;
+        $('target').value = metricSettings(g).target;
+        preview();
+      }
+      function populate() {
+        const g = draft,
+          r = getRule(g),
+          def = getDef(g),
+          auto = isAuto(g);
+        for (const b of $('modes').children)
+          b.setAttribute('aria-pressed', String(b.dataset.mode === g.mode));
+        $('manual').hidden = auto;
+        $('auto').hidden = $('window').hidden = $('advanced').hidden = !auto;
+        $('preview').style.setProperty('--tone', auto ? 'var(--' + def.tone + ')' : 'var(--blue)');
+        $('source').value = g.source;
+        $('sourceIcon').innerHTML = icon(def.icon);
+        $('sourceIcon').style.setProperty('--selected', 'var(--' + def.tone + ')');
+        $('manualUnit').value = g.manual.unit;
+        $('current').value = g.manual.current;
+        $('title').value = active(g).title;
+        $('scope').value = r.scope;
+        $('rangeControls').hidden = isRank(g);
+        if (!isRank(g)) {
+          select(
+            $('rangeField'),
+            def.rangeFields.map((k) => [k, def.fields[k].label]),
+            r.date,
+          );
+          $('rangeField').disabled = def.rangeFields.length === 1;
+        }
+        $('custom').hidden = isRank(g) || r.scope !== 'custom';
+        $('from').value = r.from;
+        $('to').value = r.to;
+        $('windowNote').textContent = isIncome(g)
+          ? '按目标范围首尾所在的完整自然月统计税前金额。'
+          : isRank(g)
+            ? '统计范围为全部观看历史，同一期榜单内按作品去重。'
+            : '';
+        if (auto) refreshMethod();
+        else {
+          $('op').value = g.manual.op;
+          $('target').value = g.manual.target;
+          preview();
+        }
+      }
+      function fieldExplanation(g) {
+        const r = getRule(g),
+          f = getField(g),
+          def = getDef(g);
+        const fn = {
+          count: '每条符合条件的记录计一次。',
+          countDistinct: '相同的' + f.label + '只计一次，忽略空值。',
+          nonempty: '只统计填写了' + f.label + '的记录。',
+          sum: '将所有匹配记录的' + f.label + '相加。',
+          max: '取匹配记录中最大的' + f.label + '。',
+          min: '取匹配记录中最小的' + f.label + '。',
+          avg: '只对非空值求平均，保留两位小数。',
+        };
+        const notes = [];
+        if (r.filters.some((c) => c.field === 'daily')) notes.push('先筛选记录，再按天合计时长。');
+        if (r.field === 'watchedDurationSeconds' && opIsMeasure(g))
+          notes.push('包含所选视频在统计期之前的观看进度。');
+        if (isIncome(g) && !equalValue(g, def.requireTypeForMonth))
+          notes.push('每个收入类型每月一条，多个类型分开计算。');
+        if (r.field === 'rows' && isRank(g)) notes.push('每部已看作品只计一次。');
+        if (f.unitsBy && opIsMeasure(g)) notes.push('示例数据中书籍按页记录，文章按百分比记录。');
+        return notes.join('') || fn[r.aggregation];
+      }
+      function breakdown(g, res) {
+        if (!isAuto(g) || !res.rows.length) return '';
+        const r = getRule(g),
+          f = getField(g);
+        const label = r.aggregation === 'count' ? '范围内符合条件的记录' : f.label;
+        const values = res.values;
+        const key = aggregate(g);
+        const trail =
+          key === 'countDistinct'
+            ? values.length + ' 个非空值，去重后为 ' + res.current + ' ' + res.unit
+            : key === 'nonempty'
+              ? res.rows.length + ' 条中，' + values.length + ' 条已填写'
+              : key === 'count'
+                ? res.rows.length + ' 条记录，每条计一次'
+                : '';
+        if (trail) return '<small>' + esc(label) + '</small>' + esc(trail);
+        if (!values.length) return '没有非空值';
+        const shortlist = values.length <= 5 ? values.slice() : values.slice(0, 4);
+        const isExtreme = key === 'max' || key === 'min';
+        const focus = res.current * (f.factor || 1);
+        if (isExtreme && values.length > 5 && !shortlist.includes(focus)) shortlist.push(focus);
+        const parts = shortlist.map((v) => {
+          const text = esc(displayVal(f, v));
+          return v === focus && isExtreme ? '<b>' + text + '</b>' : text;
+        });
+        const tail = values.length > 5 ? ' …' : '';
+        return (
+          '<small>' +
+          values.length +
+          ' 个有效值 · ' +
+          esc(label) +
+          (res.unit ? '（' + esc(res.unit) + '）' : '') +
+          '</small>' +
+          parts.join('、') +
+          tail
+        );
+      }
+      function preview() {
+        const g = draft,
+          auto = isAuto(g),
+          error = errorFor(g);
+        $('unit').textContent = unitOf(g);
+        $('target').inputMode = allowsDecimals(g) ? 'decimal' : 'numeric';
+        $('feedback').textContent = error;
+        $('feedback').hidden = !error;
+        $('valid').hidden = !!error;
+        document.querySelector('.evidence').hidden = !!error;
+        $('save').disabled = !!error;
+        $('advanced').disabled = !!error;
+        const named = auto && !active(g).title.trim();
+        $('named').hidden = !named;
+        $('autoName').hidden = !auto || named;
+        $('title').placeholder = auto ? (error ? '按规则自动命名' : autoTitle(g)) : '给目标起个名字';
+        $('type').selectedOptions[0].textContent = periodNames[period.indexOf(g.type)];
+        const preset = bounds(g.type);
+        if (g.start !== preset.start || g.end !== preset.end)
+          $('type').selectedOptions[0].textContent = g.type + '目标';
+        const simulation = auto && !isNative(g);
+        $('modeHint').classList.toggle('extra', simulation);
+        $('rangeText').classList.toggle('extra', simulation);
+        $('modeHint').textContent = simulation ? '仅模拟 · Query 暂不支持' : '示例数据';
+        if (auto)
+          $('fieldDesc').innerHTML =
+            (simulation ? '<span class="extra">仅模拟</span>' : '') + esc(fieldExplanation(g));
+        if (error) return;
+        const res = calculate(g);
+        $('percent').textContent = res.percent + '%';
+        $('achieved').textContent = res.hit ? '已达标' : '未达标';
+        $('arc').style.strokeDasharray = res.percent + ' 100';
+        $('arc').style.opacity = res.percent > 0 ? '1' : '0';
+        $('sentence').textContent = auto ? ruleText(g) : g.manual.title.trim() || '手动填写进度';
+        $('value').innerHTML =
+          `<b>${fmt(res.current)}</b> / ${res.strict ? '&gt; ' : ''}${fmt(res.target)} ${esc(res.unit)}`;
+        $('gap').textContent = auto && res.rows.length === 0 ? '没有匹配记录，按 0 计算' : res.gap;
+        const span = timeSpan(g);
+        const dateName =
+          auto && getRule(g).date ? sourceField(g, getRule(g).date).label : auto ? '统计' : '目标';
+        $('rangeText').textContent = dateName + ' · ' + span.label;
+        $('breakdown').innerHTML = breakdown(g, res);
+        $('hint').textContent = auto ? conditionsText(g) : '由你手动维护当前值。';
+        $('inspect').hidden = !auto;
+        $('recordCount').textContent = auto ? '查看明细 · ' + res.rows.length + ' 条' : '';
+      }
+      function openRecords() {
+        const g = draft,
+          res = calculate(g),
+          def = getDef(g),
+          f = getField(g),
+          r = getRule(g);
+        $('proofTitle').textContent = ruleText(g);
+        $('proofRange').textContent =
+          timeSpan(g).label + (r.filters.length ? ' · ' + conditionsText(g) : '');
+        $('explain').textContent =
+          fieldExplanation(g) + ' 本次结果为 ' + fmt(res.current) + ' ' + res.unit + '。';
+        const seen = new Set();
+        const rows = res.rows
+          .slice()
+          .sort((a, b) => (r.date ? String(b[r.date]).localeCompare(String(a[r.date])) : a.rank - b.rank));
+        const heading = `<div class="fieldkey"><span>${r.date ? def.fields[r.date].label : '榜单名次'} · ${rows.length} 条</span><span>${f.label} · ${aggLabel(g)}</span></div>`;
+        $('rows').innerHTML = rows.length
+          ? heading +
+            rows
+              .map((row) => {
+                const when = r.date ? row[r.date] : '第 ' + row.rank + ' 名';
+                const label = displayVal(def.fields[def.identity], row[def.identity]);
+                const sub = r.filters
+                  .filter((c) => c.field !== def.identity && c.field !== r.field && c.field !== 'daily')
+                  .map((c) => displayVal(def.fields[c.field], row[c.field]))
+                  .join(' · ');
+                const val = row[r.field],
+                  empty = val == null || val === '';
+                const caption =
+                  r.field === 'rows'
+                    ? '1 ' + res.unit
+                    : displayVal(f, val) + (empty || !selectedUnit(g, f) ? '' : ' ' + selectedUnit(g, f));
+                const highlight =
+                  ['max', 'min'].includes(r.aggregation) && !empty && val / (f.factor || 1) === res.current;
+                const duplicate = r.aggregation === 'countDistinct' && !empty && seen.has(val);
+                if (!empty) seen.add(val);
+                const note = highlight
+                  ? aggLabel(g)
+                  : duplicate
+                    ? '重复，不计入'
+                    : empty && r.field !== 'rows'
+                      ? '空值，不计入'
+                      : '';
+                return `<div class="record ${highlight ? 'best' : ''}"><span>${esc(when)}</span><span>${esc(label)}<small>${esc(sub)}</small></span><span class="${duplicate ? 'faded' : ''}">${esc(caption)}<small>${esc(note)}</small></span></div>`;
+              })
+              .join('')
+          : '<p>没有符合条件的记录。可以调整日期或筛选条件。</p>';
+        $('records').showModal();
+        $('records').querySelector('.panelBody').scrollTop = 0;
+      }
+      $('source').onchange = (e) => {
+        draft.source = e.target.value;
+        draft.rules[draft.source] ??= newRule(draft.source);
+        populate();
+      };
+      $('field').onchange = (e) => {
+        const r = getRule(draft);
+        r.field = e.target.value;
+        const f = getField(draft);
+        r.aggregation = r.choices[r.field] || f.native[0] || optionsFor(f)[0];
+        refreshMethod();
+      };
+      $('aggregation').onchange = (e) => {
+        const r = getRule(draft);
+        r.choices[r.field] = r.aggregation = e.target.value;
+        refreshMethod();
+      };
+      $('rangeField').onchange = (e) => {
+        getRule(draft).date = e.target.value;
+        preview();
+      };
+      $('addFilter').onclick = () => {
+        const g = draft,
+          keys = filterChoices(g, -1);
+        const key = keys.find((k) => !getFilters(g).some((c) => c.field === k)) || keys[0];
+        if (!key) return;
+        getFilters(g).push(nextCondition(g, key, -1));
+        drawConditions();
+        preview();
+        focusCondition(getFilters(g).length - 1, '.criterion-field');
+      };
+
+      $('new').onclick = () => openEditor();
+      $('close').onclick = $('cancel').onclick = () => $('editor').close();
+      $('inspect').onclick = openRecords;
+      $('modes').onclick = (e) => {
+        const b = e.target.closest('[data-mode]');
+        if (!b || b.dataset.mode === draft.mode) return;
+        draft.mode = b.dataset.mode;
+        populate();
+        $('config').scrollTop = 0;
+      };
+      $('op').onchange = (e) => {
+        metricSettings(draft).op = e.target.value;
+        preview();
+      };
+      $('target').oninput = (e) => {
+        metricSettings(draft).target = e.target.value;
+        preview();
+      };
+      $('manualUnit').oninput = (e) => {
+        draft.manual.unit = e.target.value;
+        preview();
+      };
+      $('current').oninput = (e) => {
+        draft.manual.current = e.target.value;
+        preview();
+      };
+      $('title').oninput = (e) => {
+        active(draft).title = e.target.value;
+        preview();
+      };
+      $('autoName').onclick = () => {
+        active(draft).title = '';
+        $('title').value = '';
+        preview();
+      };
+      $('type').onchange = (e) => {
+        draft.type = e.target.value;
+        Object.assign(draft, bounds(draft.type));
+        updateSpan();
+        preview();
+      };
+      $('dateToggle').onclick = () => toggleDate($('dates').hidden);
+      for (const key of ['start', 'end']) {
+        $(key).oninput = (e) => {
+          draft[key] = e.target.value;
+          $('goalSpan').textContent = dateSpan(draft.start, draft.end);
+          preview();
+        };
+      }
+      $('scope').onchange = (e) => {
+        const r = getRule(draft);
+        r.scope = e.target.value;
+        if (r.scope === 'custom' && !r.customized) {
+          const valid =
+            draft.start &&
+            draft.end &&
+            draft.start <= draft.end &&
+            Date.parse(draft.end) - Date.parse(draft.start) < 366 * 86400000;
+          r.from = valid ? draft.start : '2026-01-01';
+          r.to = valid ? draft.end : '2026-12-31';
+          r.customized = true;
+        }
+        populate();
+      };
+      for (const key of ['from', 'to'])
+        $(key).oninput = (e) => {
+          getRule(draft)[key] = e.target.value;
+          preview();
+        };
+      $('status').onchange = (e) => {
+        draft.status = e.target.value;
+      };
+      $('pinned').onchange = (e) => {
+        draft.pinned = e.target.checked;
+      };
+      for (const key of ['tags', 'description'])
+        $(key).oninput = (e) => {
+          draft[key] = e.target.value;
+        };
+      $('more').ontoggle = () => {
+        if ($('more').open) $('more').scrollIntoView({ block: 'nearest' });
+      };
+      $('advanced').onclick = () => {
+        const q = generateQuery(draft);
+        $('advancedView').querySelector('p').textContent = q
+          ? '由当前规则生成，使用示例值。离线页面不连接 Query 服务。'
+          : '当前字段和统计方式的组合只支持本地试算，没有对应的已发布 GraphQL 聚合。';
+        for (const key of ['code', 'variables', 'path']) $(key).parentElement.hidden = !q;
+        $('copy').hidden = !q;
+        $('queryNote').textContent = '';
+        if (q) {
+          $('code').value = q.code;
+          $('variables').value = JSON.stringify(q.variables, null, 2);
+          $('path').value = q.path;
+          $('queryNote').textContent =
+            getField(draft).factor && opIsMeasure(draft)
+              ? '原始值单位为秒，界面换算为分钟。'
+              : '日期按左闭右开区间传递。';
+          if (isRank(draft)) $('queryNote').textContent = '榜单覆盖全部观看历史。';
+        }
+        $('advancedView').showModal();
+      };
+      $('copy').onclick = async () => {
+        try {
+          const bundle = JSON.stringify(
+            { query: $('code').value, variables: JSON.parse($('variables').value) },
+            null,
+            2,
+          );
+          await navigator.clipboard.writeText(bundle);
+          $('queryNote').textContent = '已复制查询和变量';
+        } catch {
+          $('code').select();
+          $('queryNote').textContent = '请手动复制选中的查询文本';
+        }
+      };
+      $('form').onsubmit = (e) => {
+        e.preventDefault();
+        preview();
+        if (errorFor(draft)) return;
+        if (!isAuto(draft) && !draft.manual.title.trim()) {
+          $('title').focus();
+          $('feedback').hidden = false;
+          $('feedback').textContent = '请填写目标标题';
+          $('valid').hidden = true;
+          document.querySelector('.evidence').hidden = true;
+          return;
+        }
+        const saved = structuredClone(draft);
+        if (!saved.id) {
+          saved.id = 'goal-local-' + serial++;
+          goals.unshift(saved);
+        } else goals[goals.findIndex((g) => g.id === saved.id)] = saved;
+        $('editor').close();
+        const visible = render().includes(saved);
+        if (visible)
+          document.querySelector('[data-edit="' + saved.id + '"]').scrollIntoView({ block: 'nearest' });
+        toast(visible ? '已保存到当前页面' : '已保存，目标不在当前筛选范围内');
+      };
+      $('delete').onclick = () => {
+        $('delete').hidden = true;
+        $('confirm').hidden = false;
+        $('keep').focus();
+      };
+      $('keep').onclick = () => {
+        $('confirm').hidden = true;
+        $('delete').hidden = false;
+        $('delete').focus();
+      };
+      $('remove').onclick = () => {
+        goals = goals.filter((g) => g.id !== draft.id);
+        $('editor').close();
+        render();
+        toast('已删除目标');
+      };
+      render();
+    </script>
+  </body>
+</html>

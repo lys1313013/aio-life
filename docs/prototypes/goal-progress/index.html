@@ -1,0 +1,2025 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>目标管理 · AIO Life</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --bg: #f5f7fb;
+        --paper: #fff;
+        --ink: #182337;
+        --sub: #64738a;
+        --line: #e4e9f1;
+        --soft: #f1f4f9;
+        --blue: #285ee8;
+        --green: #12956a;
+        --red: #d74442;
+        --amber: #c6760b;
+        --purple: #8256d9;
+        --teal: #089995;
+        --rose: #d55383;
+        --sky: #e7f1ff;
+        --shadow: 0 2px 5px #21376805, 0 4px 18px #21376804;
+        --wash: color-mix(in srgb, var(--blue) 7%, var(--paper));
+        color-scheme: light;
+      }
+      :root.dark {
+        --bg: #10141c;
+        --paper: #1b212c;
+        --ink: #f0f4fa;
+        --sub: #a9b5c9;
+        --line: #303a49;
+        --soft: #272f3d;
+        --blue: #83aaff;
+        --green: #51cba0;
+        --amber: #f3b655;
+        --red: #ff928b;
+        --purple: #b29bff;
+        --teal: #52ccc0;
+        --rose: #ff8ab2;
+        --sky: #1b304e;
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        font:
+          14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+        min-width: 0;
+      }
+      button {
+        background: none;
+        cursor: pointer;
+        border: 0;
+        font-weight: 500;
+        border-radius: 9px;
+        padding: 0 13px;
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        white-space: nowrap;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      button:hover {
+        background: var(--soft);
+      }
+      :focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--blue) 45%, transparent);
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.52;
+        cursor: default;
+      }
+      .primary {
+        background: #285ee8;
+        color: white;
+        box-shadow: 0 3px 7px #1646b21c;
+        padding: 0 17px;
+      }
+      .primary:hover {
+        background: #204fc7;
+      }
+      .icon {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        color: var(--sub);
+        flex: none;
+      }
+      svg.ico {
+        width: 18px;
+        height: 18px;
+        vertical-align: middle;
+        flex: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      .wrap {
+        width: min(1240px, 92%);
+        margin: auto;
+      }
+      .row,
+      .spread,
+      .brand,
+      .top nav,
+      .state,
+      .meta,
+      .chip,
+      .rule,
+      .inline {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .spread {
+        justify-content: space-between;
+      }
+      .top {
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+      }
+      .top > .wrap {
+        height: 64px;
+      }
+      .brand {
+        font-size: 20px;
+        letter-spacing: -0.6px;
+        font-weight: 700;
+        gap: 10px;
+      }
+      .brand span {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(140deg, #568bff, #204fe0);
+        border-radius: 10px;
+        color: white;
+      }
+      .brand svg.ico {
+        width: 23px;
+        height: 23px;
+      }
+      .top nav {
+        color: var(--sub);
+        font-size: 13px;
+        gap: 12px;
+      }
+      .top nav:before {
+        content: '';
+        height: 18px;
+        width: 1px;
+        background: var(--line);
+        margin: 0 8px 0 14px;
+      }
+      .top nav b {
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .top nav svg.ico {
+        width: 14px;
+      }
+      .demo {
+        color: var(--sub);
+        font-size: 12px;
+        margin-right: 6px;
+      }
+      .hero {
+        margin: 28px 0 24px;
+        position: relative;
+        isolation: isolate;
+        border-radius: 20px;
+        background: var(--sky);
+        overflow: hidden;
+        padding: 28px 36px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 18px;
+      }
+      .art {
+        height: 100%;
+        width: 63%;
+        position: absolute;
+        right: 0;
+        top: 0;
+        z-index: -1;
+        mask-image: linear-gradient(90deg, transparent, #000 48%);
+      }
+      .dark .art {
+        filter: brightness(0.58) hue-rotate(8deg) saturate(0.87);
+      }
+      .hero h1 {
+        font-size: 30px;
+        letter-spacing: -0.8px;
+        line-height: 1.3;
+      }
+      .hero p {
+        margin-top: 7px;
+        color: color-mix(in srgb, var(--ink) 72%, transparent);
+        font-size: 14px;
+      }
+      .hero p b {
+        font-weight: 600;
+      }
+      .filters {
+        margin: 0 0 18px;
+        gap: 15px;
+        flex-wrap: wrap;
+      }
+      .tabs {
+        gap: 5px;
+        display: flex;
+      }
+      .tabs button {
+        color: var(--sub);
+        font-size: 14px;
+        height: 36px;
+        gap: 6px;
+      }
+      .tabs button[aria-pressed='true'] {
+        color: var(--blue);
+        background: color-mix(in srgb, var(--blue) 10%, var(--paper));
+        font-weight: 600;
+      }
+      .tabs small {
+        font-size: 12px;
+      }
+      input,
+      select,
+      textarea {
+        background: var(--paper);
+        width: 100%;
+        height: 38px;
+        padding: 0 11px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      input::placeholder {
+        color: color-mix(in srgb, var(--sub) 82%, transparent);
+      }
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: var(--blue);
+        outline: none;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 10%, transparent);
+      }
+      select {
+        cursor: pointer;
+        appearance: none;
+        padding-right: 28px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%238795a9' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-position: right 10px center;
+        background-repeat: no-repeat;
+      }
+      #filter {
+        width: 117px;
+      }
+      .search {
+        position: relative;
+        width: 234px;
+      }
+      .search input {
+        padding-left: 36px;
+      }
+      .search svg {
+        position: absolute;
+        left: 11px;
+        top: 10px;
+        color: var(--sub);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+      }
+      .card {
+        background: var(--paper);
+        border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+        border-radius: 17px;
+        padding: 21px;
+        position: relative;
+        box-shadow: var(--shadow);
+        transition:
+          box-shadow 0.2s,
+          transform 0.2s;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px #142e6010;
+      }
+      .badge {
+        display: grid;
+        place-items: center;
+        color: var(--tone);
+        background: color-mix(in srgb, var(--tone) 10%, var(--paper));
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+      }
+      .badge svg {
+        width: 23px;
+        height: 23px;
+      }
+      .state {
+        color: var(--sub);
+        font-size: 12px;
+        gap: 6px;
+      }
+      .state:before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--status);
+      }
+      .pin {
+        position: relative;
+        z-index: 2;
+        width: 30px;
+        height: 32px;
+        margin-right: -5px;
+      }
+      .pin svg {
+        width: 16px;
+        height: 16px;
+      }
+      .pin[aria-pressed='true'] {
+        color: var(--blue);
+      }
+      .pin[aria-pressed='true'] path:first-child {
+        fill: currentColor;
+      }
+      .pin[aria-pressed='false'] {
+        opacity: 0;
+      }
+      .card:hover .pin,
+      .pin:focus-visible {
+        opacity: 1;
+      }
+      .card h3 {
+        margin: 15px 0 5px;
+        font-size: 17px;
+        line-height: 1.45;
+      }
+      .edit {
+        height: auto;
+        padding: 0;
+        text-align: left;
+        white-space: normal;
+        display: block;
+        font-weight: 600;
+        width: 100%;
+        overflow-wrap: anywhere;
+      }
+      .edit:after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border-radius: 17px;
+      }
+      .edit:hover {
+        background: none;
+      }
+      .edit:focus-visible {
+        outline: none;
+      }
+      .edit:focus-visible:after {
+        outline: 2px solid var(--blue);
+      }
+      .rule,
+      .meta {
+        font-size: 12px;
+        color: var(--sub);
+        gap: 5px;
+      }
+      .rule {
+        margin-bottom: 22px;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      .rule svg,
+      .meta svg {
+        width: 14px;
+        height: 14px;
+      }
+      .rule.auto svg {
+        color: var(--tone);
+      }
+      .progress {
+        margin-top: auto;
+      }
+      .number {
+        font-size: 13px;
+        color: var(--sub);
+        overflow-wrap: anywhere;
+      }
+      .number b {
+        font-size: 23px;
+        letter-spacing: -0.5px;
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .percent {
+        font-size: 14px;
+        color: var(--tone);
+        font-weight: 600;
+      }
+      .track {
+        height: 6px;
+        border-radius: 6px;
+        background: var(--soft);
+        margin: 7px 0 15px;
+        overflow: hidden;
+      }
+      .track i {
+        display: block;
+        height: 100%;
+        background: var(--tone);
+        border-radius: 6px;
+      }
+      .chip {
+        padding: 2px 7px;
+        background: var(--soft);
+        color: var(--sub);
+        font-size: 12px;
+        border-radius: 5px;
+      }
+      #empty {
+        text-align: center;
+        padding: 70px 5px;
+        color: var(--sub);
+      }
+      #empty button {
+        color: var(--blue);
+        margin: 12px auto;
+      }
+      .foot {
+        text-align: center;
+        font-size: 12px;
+        color: var(--sub);
+        margin: 26px auto 32px;
+      }
+      dialog {
+        background: var(--paper);
+        color: var(--ink);
+        border: 0;
+        box-shadow: 0 20px 90px #07173936;
+        padding: 0;
+        width: min(630px, 94vw);
+        border-radius: 20px;
+        max-height: 94dvh;
+      }
+      dialog::backdrop {
+        background: rgba(18, 30, 51, 0.36);
+        backdrop-filter: blur(4px);
+      }
+      body:has(dialog[open]) {
+        overflow: hidden;
+      }
+      form {
+        display: flex;
+        flex-direction: column;
+        max-height: 94dvh;
+      }
+      form > header,
+      form > footer {
+        padding: 14px 24px;
+        flex: none;
+      }
+      form > header {
+        padding-bottom: 8px;
+      }
+      form h2 {
+        font-size: 19px;
+      }
+      form > footer {
+        border-top: 1px solid var(--line);
+      }
+      .content {
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: 8px 24px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+      .content > * {
+        flex: none;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .fields > * {
+        min-width: 0;
+      }
+      .topline {
+        grid-template-columns: minmax(0, 1fr) 110px;
+      }
+      .label,
+      .content label:not(.inline) {
+        display: grid;
+        gap: 6px;
+        color: var(--sub);
+        font-size: 13px;
+        align-content: start;
+      }
+      .content input,
+      .content select {
+        color: var(--ink);
+        font-size: 14px;
+      }
+      input[type='date'] {
+        display: block;
+        min-width: 0;
+        max-width: 100%;
+        padding: 0 9px;
+      }
+      .segment {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        background: var(--soft);
+        border-radius: 10px;
+        padding: 4px;
+        gap: 3px;
+      }
+      .segment button {
+        padding: 0 6px;
+        color: var(--sub);
+        height: 34px;
+        gap: 6px;
+        font-size: 14px;
+      }
+      .segment svg {
+        height: 16px;
+        width: 16px;
+      }
+      .segment button[aria-pressed='true'] {
+        background: var(--paper);
+        box-shadow: 0 1px 5px #17244413;
+        color: var(--blue);
+        font-weight: 600;
+      }
+      #auto,
+      #advanced,
+      #more > div {
+        display: grid;
+        gap: 13px;
+      }
+      .metrics {
+        display: flex;
+        gap: 8px;
+      }
+      .metrics button {
+        font-size: 14px;
+        flex: 1;
+        padding: 0 5px;
+        border: 1px solid var(--line);
+        color: var(--ink);
+      }
+      .metrics button[aria-pressed='true'] {
+        border-color: var(--blue);
+        color: var(--blue);
+        background: var(--wash);
+        font-weight: 600;
+      }
+      .unit {
+        position: relative;
+      }
+      .unit input {
+        padding-right: 48px;
+      }
+      .unit span {
+        position: absolute;
+        right: 12px;
+        top: 9px;
+        pointer-events: none;
+      }
+      .preview {
+        --tone: var(--blue);
+        border-radius: 13px;
+        padding: 16px;
+        background: var(--wash);
+        display: grid;
+        gap: 7px;
+        overflow-wrap: anywhere;
+      }
+      .preview .track {
+        margin: 2px 0;
+        background: color-mix(in srgb, var(--blue) 11%, var(--paper));
+      }
+      .preview .number b {
+        color: var(--tone);
+        font-size: 24px;
+      }
+      .preview .percent {
+        font-size: 13px;
+      }
+      .preview .ruletext {
+        font-weight: 500;
+      }
+      .preview .spread {
+        flex-wrap: wrap;
+      }
+      summary {
+        cursor: pointer;
+        list-style: none;
+        color: var(--sub);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary svg.ico {
+        height: 15px;
+        width: 15px;
+      }
+      details[open] > summary svg {
+        transform: rotate(90deg);
+      }
+      #more > div {
+        padding-top: 12px;
+      }
+      details small,
+      #advanced small,
+      #ruleHint {
+        font-size: 12px;
+        color: var(--sub);
+      }
+      .record {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        padding: 6px 0;
+        font-size: 13px;
+        gap: 5px;
+      }
+      .record span:last-child {
+        text-align: right;
+      }
+      .record.best {
+        color: var(--blue);
+        font-weight: 600;
+      }
+      #rows {
+        margin-top: 6px;
+        border-top: 1px solid var(--line);
+        max-height: 175px;
+        overflow: auto;
+      }
+      #code {
+        font:
+          12px/1.6 ui-monospace,
+          monospace;
+        padding: 12px;
+        height: 157px;
+        resize: vertical;
+        color: var(--ink);
+        background: var(--soft);
+      }
+      .inline input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--blue);
+      }
+      #delete,
+      #error,
+      .danger {
+        color: var(--red);
+      }
+      #confirm {
+        font-size: 13px;
+        gap: 4px;
+      }
+      #confirm button {
+        font-size: 13px;
+        padding: 0 8px;
+      }
+      #error {
+        font-size: 13px;
+      }
+      #toast {
+        position: fixed;
+        bottom: 32px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        color: var(--paper);
+        background: var(--ink);
+        padding: 10px 18px;
+        box-shadow: var(--shadow);
+        border-radius: 10px;
+        width: max-content;
+        max-width: 92vw;
+      }
+      @media (max-width: 1120px) {
+        .grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .tabs button {
+          padding: 0 9px;
+        }
+      }
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .filters > .row {
+          width: 100%;
+        }
+        .search {
+          flex: 1;
+          width: auto;
+          min-width: 0;
+        }
+        .hero {
+          padding: 24px;
+        }
+        .art {
+          width: 92%;
+        }
+      }
+      @media (pointer: coarse) {
+        .pin[aria-pressed='false'] {
+          opacity: 0.7;
+        }
+        .segment button,
+        .metrics button,
+        input,
+        select,
+        button {
+          min-height: 42px;
+        }
+        .pin {
+          min-height: 38px;
+          width: 36px;
+        }
+        .edit {
+          min-height: 0;
+        }
+        .search svg {
+          top: 12px;
+        }
+        .unit span {
+          top: 11px;
+        }
+      }
+      @media (max-width: 620px) {
+        .wrap {
+          width: calc(100% - 28px);
+        }
+        .top > .wrap {
+          height: 55px;
+        }
+        .top nav,
+        .demo {
+          display: none;
+        }
+        .brand {
+          font-size: 18px;
+        }
+        .brand span {
+          height: 29px;
+          width: 29px;
+        }
+        .hero {
+          padding: 19px 18px;
+          gap: 13px;
+          margin: 16px 0;
+          border-radius: 16px;
+        }
+        .hero h1 {
+          font-size: 24px;
+        }
+        .hero p {
+          font-size: 12px;
+        }
+        .hero .primary {
+          min-height: 36px;
+          height: 36px;
+          font-size: 13px;
+          padding: 0 12px;
+        }
+        .art {
+          width: 100%;
+          mask-image: linear-gradient(90deg, transparent 18%, #000 68%);
+        }
+        .tabs {
+          width: 100%;
+          justify-content: space-between;
+          gap: 0;
+        }
+        .tabs button {
+          font-size: 13px;
+          gap: 4px;
+          padding: 0 7px;
+          min-height: 34px;
+        }
+        .filters {
+          gap: 12px;
+          margin-bottom: 14px;
+        }
+        .grid {
+          gap: 11px;
+        }
+        .card {
+          padding: 14px 12px;
+          border-radius: 14px;
+        }
+        .card h3 {
+          font-size: 15px;
+          margin: 12px 0 5px;
+        }
+        .rule {
+          font-size: 11px;
+          gap: 3px;
+          margin-bottom: 14px;
+        }
+        .badge {
+          width: 32px;
+          height: 32px;
+          border-radius: 10px;
+        }
+        .badge svg {
+          height: 18px;
+          width: 18px;
+        }
+        .card .row {
+          gap: 3px;
+        }
+        .pin {
+          width: 24px;
+          height: 30px;
+          min-height: 30px;
+        }
+        .pin svg {
+          height: 14px;
+          width: 14px;
+        }
+        .state {
+          font-size: 11px;
+          gap: 4px;
+        }
+        .number,
+        .meta,
+        .chip {
+          font-size: 11px;
+        }
+        .card .number b {
+          font-size: 18px;
+        }
+        .percent {
+          font-size: 12px;
+        }
+        .card .spread {
+          gap: 3px;
+          flex-wrap: wrap;
+        }
+        .card .track {
+          margin: 6px 0 12px;
+          height: 5px;
+        }
+        .chip {
+          padding: 1px 4px;
+        }
+        .meta {
+          gap: 3px;
+        }
+        .foot {
+          margin-top: 19px;
+        }
+        #filter {
+          width: 102px;
+        }
+        .card .progress > .spread:first-child {
+          align-items: baseline;
+        }
+        dialog {
+          width: 96vw;
+          border-radius: 16px;
+        }
+        form > header,
+        form > footer {
+          padding: 11px 15px;
+        }
+        .content {
+          padding: 3px 15px 15px;
+          gap: 13px;
+        }
+        .fields {
+          gap: 8px;
+        }
+        .topline {
+          grid-template-columns: minmax(0, 1fr) 83px;
+        }
+        .segment button,
+        .metrics button {
+          font-size: 13px;
+          padding: 0 2px;
+          gap: 4px;
+        }
+        .segment button {
+          min-height: 36px;
+        }
+        .segment button svg {
+          display: none;
+        }
+        .preview {
+          padding: 12px;
+        }
+        .content input,
+        .content select {
+          font-size: 14px;
+        }
+        input[type='date'] {
+          padding: 0 5px;
+          font-size: 13px;
+        }
+        form h2 {
+          font-size: 17px;
+        }
+        form > footer button {
+          padding: 0 10px;
+        }
+        #confirm:not([hidden]) ~ .row {
+          display: none;
+        }
+        #confirm {
+          flex: 1;
+          justify-content: space-between;
+        }
+      }
+      @media (max-width: 450px) {
+        .card .wide-number {
+          font-size: 10px;
+          letter-spacing: -0.2px;
+        }
+        .card .wide-number b {
+          font-size: 16px;
+        }
+        .card .progress .percent {
+          font-size: 11px;
+        }
+      }
+      @media (max-height: 850px) and (min-width: 621px) {
+        form > header,
+        form > footer {
+          padding: 10px 20px;
+        }
+        .content {
+          gap: 11px;
+          padding: 3px 20px 14px;
+        }
+        #auto {
+          gap: 11px;
+        }
+        .preview {
+          padding: 12px 14px;
+          gap: 5px;
+        }
+      }
+      @media (max-width: 370px) {
+        .tabs small {
+          display: none;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .metrics button {
+          font-size: 12px;
+        }
+        .segment button {
+          font-size: 12px;
+        }
+        .card {
+          padding: 16px;
+        }
+        .fields.dates {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap spread">
+        <div class="row">
+          <div class="brand">
+            <span data-icon="target"></span>
+            AIO Life
+          </div>
+          <nav>
+            任务中心
+            <i data-icon="chevron-right"></i>
+            <b>目标管理</b>
+          </nav>
+        </div>
+        <div class="row">
+          <span class="demo">示例数据</span>
+          <button
+            id="reset"
+            class="icon"
+            title="还原示例数据"
+            aria-label="还原示例数据"
+            data-icon="rotate-ccw"
+          ></button>
+          <button id="theme" class="icon" aria-label="切换主题"></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="hero">
+        <svg class="art" viewBox="0 0 880 200" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x2="0" y2="1">
+              <stop stop-color="#c6e2ff" />
+              <stop offset=".78" stop-color="#f4faff" />
+            </linearGradient>
+            <linearGradient id="peak" x2=".32" y2="1">
+              <stop stop-color="#80adf0" />
+              <stop offset="1" stop-color="#c8e1ff" />
+            </linearGradient>
+            <linearGradient id="shade" x2=".25" y2="1">
+              <stop stop-color="#547fce" />
+              <stop offset="1" stop-color="#abcdfb" />
+            </linearGradient>
+            <linearGradient id="front" x2="0" y2="1">
+              <stop stop-color="#598bd7" />
+              <stop offset="1" stop-color="#3566b5" />
+            </linearGradient>
+            <path id="fir" d="M0 0l-4 12 2-1-5 10 3-1-5 11 7-1v6h4v-6l7 1-5-11 3 1-5-10 2 1z" />
+            <g id="woods">
+              <use href="#fir" transform="translate(0 11) scale(.7)" />
+              <use href="#fir" x="11" />
+              <use href="#fir" transform="translate(22 4) scale(.9)" />
+              <use href="#fir" transform="translate(32 15) scale(.6)" />
+              <use href="#fir" transform="translate(42 7) scale(.8)" />
+            </g>
+          </defs>
+          <rect width="880" height="200" fill="url(#sky)" />
+          <circle cx="499" cy="79" r="47" fill="#fff" opacity=".22" />
+          <circle cx="499" cy="79" r="36" fill="#ffdfaa" />
+          <g fill="white" opacity=".73">
+            <path
+              d="M257 73q14-12 28-10 25-26 55-1 21-5 40 11zm487-4q16-14 33-9 24-30 55-5 13-4 36 14zM416 101q22-10 38-9 23-17 44-2 20-3 43 11Z"
+            />
+          </g>
+          <g stroke="#6489bb" stroke-linecap="round" fill="none" stroke-width="1.6">
+            <path d="M384 48q7 0 10 5 2-6 10-7m-38 17q5 0 7 4 2-5 7-5m38-27q4 0 6 3 2-4 6-5" />
+          </g>
+          <path
+            fill="#cbdefa"
+            d="M0 170l117-33 65 10 119-48 41 14 46-19 52 27 79-20 84 33 110-31 47 9 76-31 44 12v107H0Z"
+          />
+          <path
+            fill="#b2d0f8"
+            d="M0 176l165-28 45 12 94-37 32 8 56-16 59 24 60-12 159 13 52-30 29 4 48-27 81 39v74H0Z"
+          />
+          <path fill="#5075a7" d="M640 62V16h2v46z" />
+          <path fill="#ff774b" d="M642 17c15-8 24 7 41 1l-6 9 6 8c-17 6-26-9-41-1Z" />
+          <path
+            fill="url(#peak)"
+            d="M304 200l138-57 38-22 21 3 51-32 17 4 42-33 12 1 18-12 20 11 20 19 32 6 66 52 101 60Z"
+          />
+          <path
+            fill="url(#shade)"
+            d="M641 52l20 11 20 19 32 6 66 52 101 60H636l-34-49 46-31-22-10 29-18-14-19Z"
+          />
+          <path
+            fill="#eef7ff"
+            d="M552 92l17 4 42-33 12 1 18-12 20 11 20 19 32 6 23 19-42-13-14 2-23-18-7 6-12-13-14 21 2-14-25 19 6-15-29 24Z"
+          />
+          <path fill="#a8cdfa" d="M641 52l-3 19-14 21 2-14-14 7 15-15Z" />
+          <path fill="#83b0eb" d="M880 99l-52 18-42 3-63 33-57 10-53 37h267Z" />
+          <path fill="#97c0f4" d="M0 200l267-38 103-22 47 4 83 27 84 8 58 21Z" />
+          <path fill="#689de3" d="M246 200q103-34 197-18t143-6l86-21 81-7 127 52Z" />
+          <g fill="#6d9dda">
+            <use href="#woods" transform="translate(696 128) scale(.7)" />
+            <use href="#woods" transform="translate(734 125) scale(.8)" />
+            <use href="#woods" transform="translate(460 161) scale(.6)" />
+          </g>
+          <path fill="url(#front)" d="M470 200l90-7 96-12 63-21 58-14 103-30v84Z" />
+          <g fill="#5483cb">
+            <use href="#woods" transform="translate(744 115)" />
+            <use href="#woods" transform="translate(795 84) scale(1.5)" />
+            <use href="#fir" transform="translate(873 66) scale(2.1)" />
+          </g>
+          <g fill="#345fac">
+            <use href="#woods" transform="translate(778 143) scale(1.6)" />
+            <use href="#woods" transform="translate(852 96) scale(2.4)" />
+          </g>
+        </svg>
+        <div>
+          <h1>我的目标</h1>
+          <p id="summary"></p>
+        </div>
+        <button class="primary" id="new">
+          <i data-icon="plus"></i>
+          新建目标
+        </button>
+      </section>
+      <div class="filters spread">
+        <div class="tabs" role="group" aria-label="按状态筛选" id="tabs"></div>
+        <div class="row">
+          <label class="search">
+            <i data-icon="search"></i>
+            <input aria-label="搜索目标" id="search" type="search" placeholder="搜索目标、标签或描述" />
+          </label>
+          <select id="filter" aria-label="按周期筛选"></select>
+        </div>
+      </div>
+      <section id="cards" class="grid" aria-label="目标列表"></section>
+      <div id="empty" hidden>
+        <h3>没有找到目标</h3>
+        <button id="clear">清空筛选</button>
+      </div>
+      <p class="foot">交互原型 · 仅使用示例数据，刷新页面即可还原</p>
+    </main>
+    <dialog id="editor" aria-labelledby="editorTitle">
+      <form id="form" novalidate>
+        <header class="spread">
+          <h2 id="editorTitle">新建目标</h2>
+          <button type="button" class="icon" aria-label="关闭" id="close" data-icon="x"></button>
+        </header>
+        <div class="content">
+          <div class="fields topline">
+            <label>
+              目标标题
+              <input id="title" maxlength="80" placeholder="留空时按统计条件命名" />
+            </label>
+            <label>
+              周期
+              <select id="type"></select>
+            </label>
+          </div>
+          <div class="fields dates">
+            <label>
+              开始日期
+              <input type="date" id="start" min="1900-01-01" max="9998-12-31" />
+            </label>
+            <label>
+              结束日期
+              <input type="date" id="end" min="1900-01-01" max="9998-12-31" />
+            </label>
+          </div>
+          <div class="label">
+            进度来源
+            <div class="segment" id="modes" role="group" aria-label="进度来源">
+              <button type="button" data-mode="manual">
+                <i data-icon="pencil-line"></i>
+                手动填写
+              </button>
+              <button type="button" data-mode="auto">
+                <i data-icon="zap"></i>
+                自动计算
+              </button>
+              <button type="button" data-mode="graphql">
+                <i data-icon="code-xml"></i>
+                高级查询
+              </button>
+            </div>
+          </div>
+          <div id="auto">
+            <div class="fields">
+              <label>
+                数据来源
+                <select id="source"></select>
+              </label>
+              <label>
+                <span id="itemName"></span>
+                <select id="item"></select>
+              </label>
+            </div>
+            <div class="label">
+              统计方式
+              <div class="metrics" id="metrics" role="group" aria-label="统计方式"></div>
+            </div>
+          </div>
+          <div id="manual" class="fields" hidden>
+            <label>
+              当前值
+              <input id="current" type="number" min="0" step="0.01" />
+            </label>
+            <label>
+              单位
+              <input id="manualUnit" maxlength="6" placeholder="如 本、次、公里" />
+            </label>
+          </div>
+          <div id="advanced" hidden>
+            <label>
+              示例查询
+              <select id="examples"></select>
+            </label>
+            <label>
+              GraphQL 查询
+              <textarea id="code" spellcheck="false"></textarea>
+            </label>
+            <div class="fields">
+              <label>
+                结果路径
+                <input id="path" spellcheck="false" />
+              </label>
+              <label>
+                <span id="variableLabel"></span>
+                <select id="variable"></select>
+              </label>
+            </div>
+            <small>离线原型仅能试算内置查询，日期变量跟随上方周期。</small>
+          </div>
+          <div class="fields">
+            <label>
+              达标条件
+              <select id="op">
+                <option value="gte">达到（≥）</option>
+                <option value="gt">超过（＞）</option>
+              </select>
+            </label>
+            <label>
+              目标值
+              <div class="unit">
+                <input id="target" type="number" min="0.01" step="0.01" />
+                <span id="unit"></span>
+              </div>
+            </label>
+          </div>
+          <div class="preview" id="preview">
+            <div class="ruletext" id="sentence"></div>
+            <div id="reading" class="spread" aria-live="polite">
+              <div class="number" id="value"></div>
+              <span class="percent" id="result"></span>
+            </div>
+            <div class="track"><i id="bar"></i></div>
+            <small id="ruleHint"></small>
+            <details id="records">
+              <summary>
+                <i data-icon="chevron-right"></i>
+                <span id="match"></span>
+              </summary>
+              <div id="rows"></div>
+            </details>
+          </div>
+          <div id="error" role="alert" hidden></div>
+          <details id="more">
+            <summary>
+              <i data-icon="chevron-right"></i>
+              更多设置
+            </summary>
+            <div>
+              <div class="fields">
+                <label>
+                  状态
+                  <select id="status"></select>
+                </label>
+                <label>
+                  标签
+                  <input id="tags" maxlength="80" placeholder="用逗号分隔" />
+                </label>
+              </div>
+              <label>
+                描述
+                <input id="description" maxlength="200" placeholder="补充目标说明" />
+              </label>
+              <label class="inline">
+                <input type="checkbox" id="pinned" />
+                固定到首页
+              </label>
+            </div>
+          </details>
+        </div>
+        <footer class="spread">
+          <div>
+            <button
+              class="icon"
+              type="button"
+              id="delete"
+              aria-label="删除目标"
+              data-icon="trash-2"
+            ></button>
+          </div>
+          <div id="confirm" class="row" hidden>
+            删除这个目标？
+            <button type="button" id="keep">取消</button>
+            <button type="button" class="danger" id="remove">删除</button>
+          </div>
+          <div class="row">
+            <button type="button" id="cancel">取消</button>
+            <button id="save" class="primary" type="submit">保存目标</button>
+          </div>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="restore" aria-labelledby="restoreTitle" style="max-width: min(380px, 94vw); padding: 24px">
+      <h2 id="restoreTitle" style="font-size: 18px">还原示例数据？</h2>
+      <p style="margin: 12px 0 20px; color: var(--sub)">本次打开页面后新增或修改的目标会被清除。</p>
+      <div class="row" style="justify-content: flex-end">
+        <button id="back">取消</button>
+        <button class="primary" id="yes">还原</button>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script>
+      /* Lucide icons via Iconify
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2023 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2025.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The MIT License (MIT) (for portions derived from Feather)
+
+Copyright (c) 2013-2023 Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+      const icons = {
+        target:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></g>',
+        'chevron-right':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 18l6-6l-6-6"/>',
+        'rotate-ccw':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></g>',
+        moon: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+        sun: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></g>',
+        plus: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-7-7v14"/>',
+        search:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m21 21l-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g>',
+        'calendar-days':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M8 2v4m8-4v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></g>',
+        pin: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4a1 1 0 0 1 1 1z"/>',
+        zap: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+        'pencil-line':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 21h8M15 5l4 4m2.174-2.188a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+        dumbbell:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829zM2.5 21.5l1.4-1.4M20.1 3.9l1.4-1.4M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829zM9.6 14.4l4.8-4.8"/>',
+        'book-open':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 7v14m-9-3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4a4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3a3 3 0 0 0-3-3z"/>',
+        wallet:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></g>',
+        mountain:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m8 3l4 8l5-5l5 15H2z"/>',
+        headphones:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
+        music:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></g>',
+        languages:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m5 8l6 6m-7 0l6-6l2-3M2 5h12M7 2h1m14 20l-5-10l-5 10m2-4h6"/>',
+        clapperboard:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.2 6L3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Zm-14-.7l3.1 3.9m3.1-5.8l3.1 4M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+        timer:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M10 2h4m-2 12l3-3"/><circle cx="12" cy="14" r="8"/></g>',
+        x: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 6L6 18M6 6l12 12"/>',
+        'trash-2':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 11v6m4-6v6m5-11v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+        'code-xml':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m18 16l4-4l-4-4M6 8l-4 4l4 4m8.5-12l-5 16"/>',
+        check:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 6L9 17l-5-5"/>',
+        'circle-check':
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12l2 2l4-4"/></g>',
+        'chevron-down':
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 9l6 6l6-6"/>',
+        banknote:
+          '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></g>',
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
+      document.querySelectorAll('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+      const esc = (s) =>
+        String(s)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+      const fmt = (n) => n.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+      const iso = (d) => d.toISOString().slice(0, 10);
+      const shift = (s, days) => iso(new Date(Date.parse(s) + days * 86400000));
+      const monthEnd = (s) => {
+        const d = new Date(s);
+        d.setUTCMonth(d.getUTCMonth() + 1, 0);
+        return iso(d);
+      };
+      const period = ['日', '周', '月', '季度', '半年', '年度', '三年', '五年', '十年', '终生'];
+      const statuses = ['进行中', '已完成', '待开始', '搁置'];
+      const options = (el, names, value) => {
+        el.replaceChildren(...names.map((n) => new Option(n, n)));
+        el.value = value ?? names[0];
+      };
+      const date = '2026-12-19';
+      function bounds(type) {
+        const i = period.indexOf(type);
+        const start = [date, '2026-12-14', '2026-12-01', '2026-10-01', '2026-07-01'][i] || '2026-01-01';
+        const end = [
+          date,
+          '2026-12-20',
+          '2026-12-31',
+          '2026-12-31',
+          '2026-12-31',
+          '2026-12-31',
+          '2028-12-31',
+          '2030-12-31',
+          '2035-12-31',
+          '',
+        ][i];
+        return { start, end };
+      }
+      const records = (values, days) =>
+        values.map((v, i) => ['2026-12-' + String(days?.[i] ?? i + 1).padStart(2, '0'), v]);
+      const monthly = (values) =>
+        values.map((v, i) => ['2026-' + String(i + 1).padStart(2, '0') + '-10', v]);
+      const sources = {
+        运动记录: {
+          name: '运动项目',
+          icon: 'dumbbell',
+          tone: 'blue',
+          unit: '个',
+          root: 'exerciseRecordStats',
+          field: 'exerciseCount',
+          relation: 'exerciseType',
+          date: 'exerciseDate',
+          items: {
+            俯卧撑: records([12, 18, 26, 10], [2, 6, 10, 17]),
+            深蹲: records([40, 50, 35, 50, 40, 60, 45], [1, 3, 4, 8, 12, 15, 18]),
+            引体向上: records([4, 6, 8], [6, 12, 17]),
+            仰卧起坐: [],
+          },
+          metrics: [
+            ['单次最多', '个', 40, 'max'],
+            ['累计次数', '个', 200, 'sum'],
+            ['记录条数', '条', 10, 'count'],
+          ],
+        },
+        时迹: {
+          name: '时迹分类',
+          icon: 'timer',
+          tone: 'purple',
+          unit: '分钟',
+          root: 'timeRecordStats',
+          field: 'durationMinutes',
+          relation: 'category',
+          date: 'date',
+          items: {
+            阅读: records(
+              [30, 25, 15, 40, 30, 35, 45, 30, 60, 30, 25, 40, 45],
+              [1, 2, 2, 4, 5, 8, 9, 11, 12, 14, 15, 17, 18],
+            ),
+            冥想: records(
+              [10, 10, 15, 15, 20, 15, 10, 10, 20, 15, 10, 10],
+              [1, 3, 3, 4, 5, 6, 8, 10, 11, 13, 14, 15],
+            ),
+            练琴: records([30, 40, 20, 45], [1, 5, 10, 18]),
+            学习: records([55, 80, 60, 90, 35, 65], [3, 6, 12, 14, 17, 19]),
+          },
+          metrics: [
+            ['累计时长', '分钟', 600, 'sum'],
+            ['单次最长', '分钟', 90, 'max'],
+            ['记录天数', '天', 20, 'distinct'],
+          ],
+        },
+        收入: {
+          name: '收入类型',
+          icon: 'wallet',
+          tone: 'green',
+          unit: '元',
+          root: 'incomeMonthStats',
+          field: 'monthlyAmount',
+          relation: 'incomeType',
+          date: 'month',
+          items: {
+            工资: monthly([
+              9500, 10000, 10400, 10500, 9800, 12000, 11500, 11900, 12400, 13000, 12300, 12600,
+            ]),
+            稿费: [
+              ...monthly([600, 850, 400, 900, 1500, 320, 500, 1100, 750, 2300, 570, 1050]),
+              ['2026-12-15', 1400],
+            ],
+            奖金: [
+              ['2026-02-20', 3500],
+              ['2026-08-20', 1200],
+              ['2026-12-17', 2200],
+            ],
+          },
+          metrics: [
+            ['最高单月', '元', 15000, 'max'],
+            ['累计收入', '元', 160000, 'sum'],
+          ],
+        },
+      };
+      const sourceNames = Object.keys(sources);
+      const metric = (g) => sources[g.source].metrics[g.index];
+      const unit = (g) => (g.mode === 'manual' ? g.manualUnit : metric(g)[1]);
+      const action = (g) => (g.op === 'gt' ? '超过' : '达到');
+      const rule = (g) => (g.mode === 'manual' ? '手动填写' : g.item + ' · ' + metric(g)[0]);
+      const sentence = (g) =>
+        g.mode === 'manual'
+          ? '手动填写进度'
+          : g.item + metric(g)[0] + action(g) + ' ' + fmt(g.target) + ' ' + unit(g);
+      function calculate(g) {
+        let rows = [],
+          current = g.current,
+          kind;
+        if (g.mode !== 'manual') {
+          const src = sources[g.source];
+          kind = metric(g)[3];
+          const income = g.source === '收入';
+          const start = income ? g.start.slice(0, 7) + '-01' : g.start,
+            end = income ? monthEnd(g.end) : g.end;
+          rows = src.items[g.item].filter(([d]) => d >= start && d <= end);
+          if (income) {
+            const groups = {};
+            for (const [day, v] of rows) {
+              const m = day.slice(0, 7);
+              groups[m] = (groups[m] || 0) + v;
+            }
+            rows = Object.entries(groups).sort();
+          }
+          const values = rows.map((r) => r[1]);
+          current = {
+            sum: values.reduce((a, b) => a + b, 0),
+            max: Math.max(0, ...values),
+            count: rows.length,
+            distinct: new Set(rows.map((r) => r[0])).size,
+          }[kind];
+        }
+        const hit = g.op === 'gt' ? current > g.target : current >= g.target;
+        const pct = hit ? 100 : Math.min(99, Math.round((current / g.target) * 100));
+        const status = g.mode === 'manual' || g.status === '搁置' ? g.status : hit ? '已完成' : '进行中';
+        return { current, pct, status, hit, rows, kind };
+      }
+      const base = {
+        type: '月',
+        ...bounds('月'),
+        source: '运动记录',
+        item: '俯卧撑',
+        index: 0,
+        mode: 'auto',
+        status: '进行中',
+        op: 'gte',
+        current: 0,
+        target: 40,
+        manualUnit: '次',
+        pinned: false,
+        description: '',
+        tags: '',
+      };
+      const initial = [
+        { title: '单次俯卧撑挑战', pinned: true, tags: '力量训练,健身' },
+        {
+          title: '每月阅读 20 天',
+          source: '时迹',
+          item: '阅读',
+          index: 2,
+          target: 20,
+          pinned: true,
+          tags: '读书',
+        },
+        {
+          title: '月薪达到 1.5 万',
+          source: '收入',
+          item: '工资',
+          type: '年度',
+          target: 15000,
+          tags: '财务',
+        },
+        {
+          title: '走完 12 条徒步路线',
+          mode: 'manual',
+          art: 'mountain',
+          tone: 'amber',
+          manualUnit: '条',
+          type: '年度',
+          target: 12,
+          current: 9,
+        },
+        { title: '养成冥想习惯', source: '时迹', item: '冥想', index: 0, target: 160, tags: '正念' },
+        {
+          title: '完成吉他入门课',
+          mode: 'manual',
+          art: 'music',
+          tone: 'rose',
+          manualUnit: '节',
+          type: '季度',
+          target: 24,
+          current: 10,
+          status: '搁置',
+        },
+        { title: '深蹲训练计划', source: '运动记录', item: '深蹲', index: 1, target: 300 },
+        {
+          title: '看完 30 部经典电影',
+          mode: 'manual',
+          art: 'clapperboard',
+          tone: 'purple',
+          manualUnit: '部',
+          type: '年度',
+          target: 30,
+          current: 17,
+        },
+      ].map((g, i) => ({ ...base, ...bounds(g.type || base.type), ...g, id: 'goal-' + i }));
+      let goals = structuredClone(initial),
+        tab = '全部',
+        draft,
+        serial = 100,
+        notice;
+      function toast(text) {
+        clearTimeout(notice);
+        $('toast').textContent = text;
+        $('toast').hidden = false;
+        notice = setTimeout(() => ($('toast').hidden = true), 2100);
+      }
+      function appearance(g) {
+        if (g.mode === 'manual') return [g.art || 'target', g.tone || 'blue'];
+        return (
+          {
+            阅读: ['book-open', 'purple'],
+            冥想: ['headphones', 'teal'],
+            练琴: ['music', 'rose'],
+            深蹲: ['dumbbell', 'teal'],
+          }[g.item] || [sources[g.source].icon, sources[g.source].tone]
+        );
+      }
+      function card(g) {
+        const { current, status, pct, hit } = calculate(g),
+          [art, tone] = appearance(g);
+        const range =
+          g.start || g.end
+            ? [g.start, g.end].map((s) => (s ? s.slice(5).replace('-', '/') : '不限')).join(' – ')
+            : '无期限';
+        const stateColor = ['blue', 'green', 'sub', 'amber'][statuses.indexOf(status)];
+        return `<article class="card" style="--tone:var(--${tone});--status:var(--${stateColor})">
+ <div class="spread"><div class="badge">${icon(art)}</div><div class="row">
+ <span class="state">${status}</span>
+ <button class="icon pin" aria-label="${g.pinned ? '取消固定' : '固定到首页'} · ${esc(g.title)}" title="${g.pinned ? '取消固定' : '固定到首页'}" aria-pressed="${g.pinned}" data-pin="${g.id}">${icon('pin')}</button></div></div>
+ <h3><button class="edit" data-edit="${g.id}">${esc(g.title)}</button></h3>
+ <div class="rule ${g.mode === 'manual' ? '' : 'auto'}">${icon({ manual: 'pencil-line', auto: 'zap', graphql: 'code-xml' }[g.mode])}${esc(rule(g))}</div>
+ <div class="progress">
+ <div class="spread"><span class="number ${g.target >= 10000 ? 'wide-number' : ''}"><b>${fmt(current)}</b> / ${g.op === 'gt' ? '&gt; ' : ''}${fmt(g.target)} ${esc(unit(g))}</span><span class="percent">${pct}%</span></div>
+ <div class="track"><i style="width:${pct}%"></i></div>
+ <div class="spread"><span class="meta" title="${g.start} ~ ${g.end}">${icon('calendar-days')}${range}</span><span class="chip">${g.type}</span></div>
+ </div></article>`;
+      }
+      function render() {
+        const key = $('search').value.trim().toLowerCase();
+        const periodFilter = $('filter').value;
+        const matches = goals.filter(
+          (g) =>
+            (periodFilter === '全部周期' || g.type === periodFilter) &&
+            [g.title, g.tags, g.description, rule(g)].join(' ').toLowerCase().includes(key),
+        );
+        const byStatus = (list, s) => (s === '全部' ? list : list.filter((g) => calculate(g).status === s));
+        $('summary').innerHTML =
+          `共 <b>${goals.length}</b> 个目标　·　已完成 <b>${byStatus(goals, '已完成').length}</b> 个`;
+        $('tabs').innerHTML = ['全部', ...statuses]
+          .map(
+            (s) =>
+              `<button data-tab="${s}" aria-pressed="${tab === s}">${s}<small>${byStatus(matches, s).length}</small></button>`,
+          )
+          .join('');
+        const shown = byStatus(matches, tab);
+        $('cards').innerHTML = shown.map(card).join('');
+        $('empty').hidden = shown.length > 0;
+        $('clear').textContent = goals.length ? '清空筛选' : '新建目标';
+        return shown;
+      }
+      function clearFilters() {
+        tab = '全部';
+        $('filter').selectedIndex = 0;
+        $('search').value = '';
+        render();
+      }
+      options($('filter'), ['全部周期', ...period]);
+      options($('type'), period);
+      options($('status'), statuses);
+      options($('source'), sourceNames);
+      $('filter').onchange = $('search').oninput = render;
+      $('clear').onclick = () => (goals.length ? clearFilters() : openEditor());
+      $('tabs').onclick = (e) => {
+        const b = e.target.closest('[data-tab]');
+        if (b) {
+          tab = b.dataset.tab;
+          render();
+          $('tabs').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+        }
+      };
+      $('cards').onclick = (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const g = goals.find((x) => x.id === (b.dataset.edit || b.dataset.pin));
+        if (b.dataset.edit) openEditor(g);
+        else {
+          g.pinned = !g.pinned;
+          b.setAttribute('aria-pressed', String(g.pinned));
+          b.title = g.pinned ? '取消固定' : '固定到首页';
+          b.setAttribute('aria-label', b.title + ' · ' + g.title);
+          toast(g.pinned ? '已固定到首页（模拟）' : '已取消固定');
+        }
+      };
+      function theme(dark) {
+        document.documentElement.classList.toggle('dark', dark);
+        $('theme').innerHTML = icon(dark ? 'sun' : 'moon');
+        $('theme').title = dark ? '浅色模式' : '深色模式';
+      }
+      theme(matchMedia('(prefers-color-scheme:dark)').matches);
+      $('theme').onclick = () => theme(!document.documentElement.classList.contains('dark'));
+      $('reset').onclick = () => $('restore').showModal();
+      $('back').onclick = () => $('restore').close();
+      $('yes').onclick = () => {
+        goals = structuredClone(initial);
+        clearFilters();
+        $('restore').close();
+        toast('已还原示例数据');
+      };
+
+      const templates = sourceNames.flatMap((source) =>
+        sources[source].metrics.map(([label], index) => ({ source, index, title: source + ' · ' + label })),
+      );
+      options(
+        $('examples'),
+        templates.map((t) => t.title),
+      );
+      function query(g) {
+        const src = sources[g.source],
+          kind = metric(g)[3];
+        const field = kind === 'count' ? 'count' : kind === 'distinct' ? 'date' : src.field;
+        const agg = kind === 'distinct' ? 'countDistinct' : kind;
+        const path = 'progress.' + field + (kind === 'count' ? '' : '.' + agg);
+        const code = `query Progress($start: String!, $end: String!, $name: String!) {
+  progress: ${src.root}(where: {
+    ${src.date}: { _gte: $start, _lt: $end }
+    ${src.relation}: { name: { _eq: $name } }
+  }) {
+    ${kind === 'count' ? 'count' : field + ' { ' + agg + ' }'}
+  }
+}`;
+        return { code, path };
+      }
+      function configure() {
+        const src = sources[draft.source];
+        $('source').value = draft.source;
+        $('itemName').textContent = $('variableLabel').textContent = src.name;
+        for (const el of [$('item'), $('variable')]) options(el, Object.keys(src.items), draft.item);
+        $('metrics').innerHTML = src.metrics
+          .map(
+            ([name], i) =>
+              `<button type="button" aria-pressed="${i === draft.index}" data-index="${i}">${name}</button>`,
+          )
+          .join('');
+        $('examples').selectedIndex = templates.findIndex(
+          (t) => t.source === draft.source && t.index === draft.index,
+        );
+        const q = query(draft);
+        $('code').value = q.code;
+        $('path').value = q.path;
+        for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === draft.mode);
+        $('manual').hidden = draft.mode !== 'manual';
+        $('auto').hidden = draft.mode !== 'auto';
+        $('advanced').hidden = draft.mode !== 'graphql';
+        $('title').placeholder = draft.mode === 'manual' ? '请输入目标标题' : '留空时按统计条件命名';
+        $('records').open = false;
+        preview();
+      }
+      function setSource(source, index) {
+        if (source !== draft.source) draft.item = Object.keys(sources[source].items)[0];
+        draft.source = source;
+        draft.index = index;
+        $('target').value = metric(draft)[2];
+        configure();
+      }
+      function openEditor(g) {
+        draft = { ...(g || base) };
+        $('editorTitle').textContent = g ? '编辑目标' : '新建目标';
+        $('delete').hidden = !g;
+        $('confirm').hidden = true;
+        $('more').open = false;
+        for (const key of [
+          'title',
+          'type',
+          'start',
+          'end',
+          'op',
+          'target',
+          'current',
+          'manualUnit',
+          'tags',
+          'description',
+          'status',
+        ])
+          $(key).value = draft[key] ?? '';
+        $('pinned').checked = draft.pinned;
+        $('toast').hidden = true;
+        configure();
+        $('editor').showModal();
+        $('close').focus();
+        document.querySelector('.content').scrollTop = 0;
+      }
+      const invalid = (n) =>
+        !Number.isFinite(n) || n < 0 || n > 999999999999.99 || Math.round(n * 100) / 100 !== n;
+      function reason(g) {
+        if ((g.start && !$('start').validity.valid) || (g.end && !$('end').validity.valid))
+          return '日期应在 1900 年至 9998 年之间';
+        if (g.start && g.end && g.start > g.end) return '结束日期不能早于开始日期';
+        if (g.mode !== 'manual') {
+          if (!g.start || !g.end) return '请设置开始和结束日期，用于筛选记录';
+          const income = g.source === '收入';
+          const left = income ? g.start.slice(0, 7) + '-01' : g.start,
+            right = income ? monthEnd(g.end) : g.end;
+          if ((Date.parse(right) - Date.parse(left)) / 86400000 >= 366)
+            return '自动计算一次最多统计 366 天，请缩短日期范围';
+          if (g.mode === 'graphql') {
+            const q = query(g);
+            if ($('code').value.trim() !== q.code || $('path').value.trim() !== q.path)
+              return '离线示例无法执行自定义查询。请重新选择示例或切换到自动计算。';
+          }
+        } else if (invalid(g.current)) return '当前值需为非负数，最多 12 位整数和两位小数';
+        if (invalid(g.target) || g.target === 0) return '目标值需大于 0，最多 12 位整数和两位小数';
+        return '';
+      }
+      function preview() {
+        const g = draft;
+        for (const key of [
+          'start',
+          'end',
+          'type',
+          'op',
+          'status',
+          'tags',
+          'description',
+          'title',
+          'manualUnit',
+        ])
+          g[key] = $(key).value.trim();
+        g.current = $('current').valueAsNumber;
+        g.target = $('target').valueAsNumber;
+        g.pinned = $('pinned').checked;
+        $('unit').textContent = unit(g);
+        const error = reason(g);
+        $('preview').hidden = !!error;
+        $('error').hidden = !error;
+        $('error').textContent = error;
+        $('save').disabled = !!error;
+        if (error) return;
+        const { current, pct, hit, rows, kind } = calculate(g);
+        $('sentence').textContent = sentence(g);
+        if (g.mode !== 'manual') $('title').placeholder = sentence(g);
+        $('value').innerHTML = `当前 <b>${fmt(current)}</b> / ${fmt(g.target)} ${esc(unit(g))}`;
+        $('result').textContent =
+          pct +
+          '% · ' +
+          (hit
+            ? '已达标'
+            : g.op === 'gt'
+              ? '尚未超过目标值'
+              : '还差 ' + fmt(g.target - current) + ' ' + unit(g));
+        $('bar').style.width = pct + '%';
+        $('preview').style.setProperty('--tone', hit ? 'var(--green)' : 'var(--blue)');
+        const income = g.source === '收入';
+        $('records').hidden = g.mode === 'manual' || rows.length === 0;
+        $('ruleHint').textContent =
+          g.mode === 'manual'
+            ? ''
+            : (income
+                ? '按起止日期所在的完整自然月汇总税前收入。'
+                : kind === 'distinct'
+                  ? '同一天有多条记录，只计 1 天。'
+                  : '') + (rows.length ? '' : '所选周期没有匹配记录，当前值按 0 计算。');
+        $('ruleHint').hidden = !$('ruleHint').textContent;
+        $('match').textContent = income
+          ? `查看 ${rows.length} 个月的收入明细`
+          : `查看 ${rows.length} 条匹配记录`;
+        $('rows').innerHTML = rows
+          .map(([d, v], i) => {
+            const best = kind === 'max' && v === current;
+            return `<div class="record ${best ? 'best' : ''}"><span>${d}</span><span>${esc(g.item)}${best ? ' · 最高' : ''}${kind === 'distinct' && rows[i - 1]?.[0] === d ? ' · 同日' : ''}</span><span>${fmt(v)} ${sources[g.source].unit}</span></div>`;
+          })
+          .join('');
+      }
+      $('new').onclick = () => openEditor();
+      $('close').onclick = $('cancel').onclick = () => $('editor').close();
+      $('type').onchange = () => {
+        const b = bounds($('type').value);
+        $('start').value = b.start;
+        $('end').value = b.end;
+        preview();
+      };
+      $('source').onchange = () => setSource($('source').value, 0);
+      $('examples').onchange = () => {
+        const t = templates[$('examples').selectedIndex];
+        setSource(t.source, t.index);
+      };
+      $('item').onchange = $('variable').onchange = (e) => {
+        draft.item = e.target.value;
+        $('item').value = $('variable').value = draft.item;
+        preview();
+      };
+      $('metrics').onclick = (e) => {
+        const b = e.target.closest('[data-index]');
+        if (!b) return;
+        const prev = unit(draft);
+        draft.index = Number(b.dataset.index);
+        if (prev !== unit(draft)) $('target').value = metric(draft)[2];
+        configure();
+        $('metrics').children[draft.index].focus({ preventScroll: true });
+      };
+      $('modes').onclick = (e) => {
+        const b = e.target.closest('[data-mode]');
+        if (!b || b.dataset.mode === draft.mode) return;
+        if (b.dataset.mode === 'manual' && draft.mode !== 'manual' && !reason(draft)) {
+          $('current').value = calculate(draft).current;
+          $('manualUnit').value = unit(draft);
+        }
+        draft.mode = b.dataset.mode;
+        configure();
+      };
+      $('form').oninput = preview;
+      $('form').onsubmit = (e) => {
+        e.preventDefault();
+        preview();
+        if (reason(draft)) return;
+        if (!draft.title && draft.mode === 'manual') {
+          $('error').hidden = false;
+          $('error').textContent = '请填写目标标题';
+          $('title').focus();
+          return;
+        }
+        const g = { ...draft, title: draft.title || sentence(draft) };
+        if (g.mode !== 'manual') g.current = calculate(g).current;
+        if (!g.id) {
+          g.id = 'local-' + serial++;
+          goals.unshift(g);
+        } else goals[goals.findIndex((row) => row.id === g.id)] = g;
+        $('editor').close();
+        if (!render().includes(g)) clearFilters();
+        document.querySelector('[data-edit="' + g.id + '"]').scrollIntoView({ block: 'nearest' });
+        toast('已保存到当前页面');
+      };
+      $('delete').onclick = () => {
+        $('confirm').hidden = false;
+        $('delete').hidden = true;
+        $('keep').focus();
+      };
+      $('keep').onclick = () => {
+        $('confirm').hidden = true;
+        $('delete').hidden = false;
+        $('delete').focus();
+      };
+      $('remove').onclick = () => {
+        goals = goals.filter((g) => g.id !== draft.id);
+        $('editor').close();
+        render();
+        toast('已删除目标');
+      };
+      render();
+    </script>
+  </body>
+</html>
