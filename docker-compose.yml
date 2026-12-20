@@ -20,6 +20,8 @@ services:
       SW_AGENT_COLLECTOR_BACKEND_SERVICES: "${SW_AGENT_COLLECTOR_BACKEND_SERVICES:-skywalking-oap:11800}"
       # -1 不限制每三秒采样数量，即 100% 采样；7 天保留期在 OAP/BanyanDB 配置。
       SW_AGENT_SAMPLE: "-1"
+      # Agent 9.8.0 追踪 Lettuce 响应式命令时会抛空指针，见 apache/skywalking#14178。
+      SW_EXCLUDE_PLUGINS: "${SW_EXCLUDE_PLUGINS-lettuce-common,lettuce-5.x-6.4.x,lettuce-6.5.x}"
       # Agent 日志输出到 docker logs，不写入镜像内的 Agent 目录。
       SW_LOGGING_OUTPUT: CONSOLE
     networks:

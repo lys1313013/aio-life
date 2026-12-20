@@ -166,6 +166,8 @@ docker compose up -d --no-deps backend
 
 Compose 会将已有的 `JAVA_TOOL_OPTIONS` 与 Agent 参数合并，不要在 `.env` 中重复填写同一个 `-javaagent`。`SW_AGENT_SAMPLE=-1` 表示不限制每三秒采样数量；OAP 也须设置为 100% 采样，7 天保留期在存储端设置。Agent 已在镜像内，无需宿主机目录挂载，Agent 日志通过 `docker logs aio-life-server` 查看。镜像单独运行时仍需手动启用 Agent；使用本仓库 Compose 时自动启用。日志关联及验证方法见[后端部署说明](aio-life-server/README.md#skywalking-java-agent)。
 
+Java Agent 9.8.0 追踪 Lettuce 响应式命令时可能反复抛出[空指针异常](https://github.com/apache/skywalking/issues/14178)。Compose 默认通过 `SW_EXCLUDE_PLUGINS` 禁用 Lettuce 追踪，Redis 访问、健康检查及其他插件保持启用。若在 `.env` 中自行设置该变量，需保留 `lettuce-common,lettuce-5.x-6.4.x,lettuce-6.5.x`。升级到包含修复的 Agent 后，可显式设为空值并重建后端容器，验证健康检查和 Redis 链路后再移除默认排除项。
+
 ## 更新与交付
 
 ```bash
