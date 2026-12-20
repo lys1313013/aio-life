@@ -29,6 +29,12 @@ public class UpdateFixture extends UpdateFields {
         self.assertNotIn("providedFields", generated)
         self.assertNotIn("UpdateFields", contracts.models)
 
+    def test_query_includes_validated_collection_elements(self):
+        self.assertEqual(
+            ["categoryId", "keyword", "page", "pageSize", "season", "sort"],
+            contracts.queries["/wardrobe/items"],
+        )
+
     def test_export_download_grant_is_never_a_query_parameter(self):
         self.assertEqual([], contracts.queries["/me/data-exports/{id}/download"])
 

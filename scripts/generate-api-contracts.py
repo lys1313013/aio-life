@@ -225,7 +225,7 @@ def ts_type(t, known=None):
 queries={}
 def names(name):
  if name not in files:return []
- s=files[name].read_text()
+ s=mask(without_annotations(files[name].read_text()))
  parent=re.search(r'public class \w+(?:<[^>]+>)? extends (\w+)',s)
  inherited=names(parent[1]) if parent else []
  return inherited+[n for n in re.findall(r'\bprivate\s+[\w<>., ?]+\s+(\w+)\s*(?:=[^;]+)?;',s) if n!='condition']
