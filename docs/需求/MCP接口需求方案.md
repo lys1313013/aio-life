@@ -1,13 +1,18 @@
 # MCP 接口范围与需求
 
-工具目录盘点于 2026-12-19。业务后端 `/api/mcp` 提供读写工具；独立查询服务的 `/mcp` 仅提供只读查询，两者工具、协议响应与权限链路分别维护。连接和调试步骤见[后端接入说明](../../aio-life-server/docs/mcp/streamable-http.md)。
+工具目录盘点于 2026-12-20。业务后端 `/api/mcp` 提供读写工具；独立查询服务的 `/mcp` 仅提供只读查询，两者工具、协议响应与权限链路分别维护。连接和调试步骤见[后端接入说明](../../aio-life-server/docs/mcp/streamable-http.md)。
 
 ## 当前工具目录
 
-源码当前注册 18 个工具，分布于 `top.aiolife.record.mcp` 的 9 个 `@McpToolProvider`。部署后的目录及字段以实际 `tools/list` 为准；本文数量仅表示本次源码盘点，未调用运行环境。
+后端通过 Skills over MCP 和资源 `skill://aio-life-api/SKILL.md` 提供调用指南。默认目录有 18 个专用业务工具、4 个通用工具和 1 个只读指南工具。部署后的目录及字段以实际 `tools/list` 为准；本文数量仅表示本次源码盘点，未调用运行环境。
 
 | 工具 | 能力 | 主要参数／限制 |
 | --- | --- | --- |
+| `aio_life_skill` | 获取 AIO Life API Skill 原文 | 无参数，供只支持工具的客户端按需调用 |
+| `api_search` | 查看模块或搜索操作摘要 | 空参数列模块，`keyword/module/page/pageSize` 分页搜索 |
+| `api_describe` | 查看单个接口契约和执行限制 | `operationId` 从搜索结果选择 |
+| `api_query` | 执行允许的 GET | `operationId` 及契约要求的 `path/query` |
+| `api_write` | 执行允许的 POST、PUT、DELETE | 按契约传 `operationId/path/query/body/file`，写入前核对目标与授权 |
 | `time_record_queryByDateRange` | 读取日期范围时迹，含分类、描述（`description`）和精简运动明细 | `startDate`、`endDate`，日期字符串 |
 | `time_record_save` | 新增一段时迹 | 可选 `categoryId/date/title/description/startMinute/endMinute`；显式起止须成对提供 |
 | `time_record_update` | 修改当前用户已有时迹 | 必填字符串 `id`，另从 `categoryId/date/title/description/startMinute/endMinute` 中至少提供一个非 `null` 值 |
@@ -26,6 +31,10 @@
 | `b_video_query` | 分页 B 站学习视频 | `title/status/page/pageSize` |
 | `b_video_statistics` | B 站学习时长与状态统计 | 无参数 |
 | `douban_wishlist_add` | 按豆瓣书籍／影视地址录入想读／想看 | 请求模型及重复条目行为以工具 Schema 为准 |
+
+## 通用工具的执行范围
+
+通用工具复用 springdoc 和 MVC 路由。新增普通业务接口自动纳入目录，仍须核对鉴权、二级锁菜单映射、文件及敏感流程。非管理员看不到管理操作。搜索只返回摘要，详情按需加载单个接口。执行器根据 `operationId` 选择固定目标，逐次校验 MCP 入口、目标菜单及关联业务锁，复用当前身份和原 Controller。API Key 不继承登录会话解锁。凭据、密码库、个人数据导出和其他需专用授权的操作返回限制说明，禁止递归调用 MCP。具体参数、示例、限制及覆盖清单见[渐进式调用 REST](../../aio-life-server/docs/mcp/streamable-http.md#渐进式调用-rest)。
 
 ## 参数与结果边界
 
@@ -54,14 +63,14 @@
 
 若某项普通业务 MCP 操作需要密码确认，工具向客户端返回待确认结果，引导用户到已登录的 AIO Life 页面输入密码。服务端将短时、一次性确认与当前账号、凭据及具体操作绑定，通过后才可执行。密码只提交到 AIO Life 的验证接口，工具参数及对话均不传密码。独立 Query MCP 沿用只读凭据和账号归属校验。
 
-## 尚未注册的扩展需求
+## 尚未单独注册的专用工具
 
 - `time_record_recommend`：推荐时间段与分类。
 - `time_record_delete`：删除时迹。
 - `time_record_save` 的阅读／观影关联、运动明细增强（显式起止时间已经支持）。
 - 独立里程碑工具：不能把里程碑当作目标的子任务。
 
-这些名称不在当前目录中，不向客户端伪装成可调用工具。原方案列为“待新增”的目标、纪念日和 B 站工具现已实现，以上表为准。
+这些名称未注册为专用工具。可用 `api_search` 搜索对应的 REST 操作，按实际详情选择查询或写入。原方案列为“待新增”的目标、纪念日和 B 站工具现已实现，以上表为准。
 
 ## 维护与验证
 
