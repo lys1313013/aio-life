@@ -1,10 +1,10 @@
 # MCP 接口范围与需求
 
-工具目录盘点于 2026-12-20。业务后端 `/api/mcp` 提供读写工具；独立查询服务的 `/mcp` 仅提供只读查询，两者工具、协议响应与权限链路分别维护。连接和调试步骤见[后端接入说明](../../aio-life-server/docs/mcp/streamable-http.md)。
+工具目录盘点于 2026-12-21。业务后端 `/api/mcp` 提供读写工具；独立查询服务的 `/mcp` 仅提供只读查询，两者工具、协议响应与权限链路分别维护。连接和调试步骤见[后端接入说明](../../aio-life-server/docs/mcp/streamable-http.md)。
 
 ## 当前工具目录
 
-后端通过 Skills over MCP 和资源 `skill://aio-life-api/SKILL.md` 提供调用指南。默认目录有 18 个专用业务工具、4 个通用工具和 1 个只读指南工具。部署后的目录及字段以实际 `tools/list` 为准；本文数量仅表示本次源码盘点，未调用运行环境。
+后端通过 Skills over MCP 和资源 `skill://aio-life-api/SKILL.md` 提供调用指南。默认目录有 19 个专用业务工具、4 个通用工具和 1 个只读指南工具。部署后的目录及字段以实际 `tools/list` 为准；本文数量仅表示本次源码盘点，未调用运行环境。
 
 | 工具 | 能力 | 主要参数／限制 |
 | --- | --- | --- |
@@ -22,7 +22,8 @@
 | `task_list` | 分页查询独立任务和项目任务，含有序步骤 | 可选 `page/pageSize`，从结果取得任务 ID 和版本 |
 | `task_save` | 创建待开始的任务 | 必填 `title`，可选 `projectId/priority/isStarred/plannedDate/dueDate`。不传项目 ID 创建独立任务 |
 | `task_update` | 修改现有任务 | 必填字符串 `id` 和数字 `version`，另提供 `title/status/priority/isStarred` 中至少一项 |
-| `dashboard_cards` | 当前用户仪表盘卡片 | 无参数 |
+| `dashboard_cards` | 按首页顺序读取已开启且可见的概览，含单卡提醒开关 `reminderEnabled` | 无参数 |
+| `dashboard_pending_reminders` | 只读查询今日应提醒的未完成卡片标题，遵循[首页卡片提醒](../首页功能说明.md#首页卡片提醒) | 无参数，空数组时不提醒 |
 | `read_record_query` | 分页阅读记录 | `title/status/page/pageSize` |
 | `movie_query` | 分页观影记录 | `title/status/page/pageSize` |
 | `goal_query` | 分页目标、进度及子目标统计 | `type/status/keyword/year/month/page/pageSize` |
