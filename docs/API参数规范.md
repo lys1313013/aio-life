@@ -27,6 +27,8 @@
 - 完整列表通过逐页收集获得，不能使用负数、零或超大页大小取消分页。失败保留已加载内容和失败页的页码或游标，重试不能跳页。
 - 分页查询必须具有稳定顺序，业务排序字段相同时追加唯一 ID；偏移使用不会溢出的计算，超末页返回空列表，不构造空 `IN` 查询。
 
+设备 `GET /device/query` 可传 `sort`（`RATING_DESC`、`RATING_ASC`、`PRICE_DESC`、`PRICE_ASC`）。先排序后分页，未评分或未填价格在对应排序中排最后，零元正常排序。同值及默认顺序按购买日期（空值最后）、ID 倒序。`GET /device/statistics` 不传排序参数。
+
 衣橱 `GET /wardrobe/items` 按 `page/pageSize` 分页，默认 1/30，上限 200。可选 `categoryId`、`keyword`（名称、颜色、品牌）、重复参数 `season=春&season=秋`（匹配任一季）和 `sort`（`RATING_DESC`、`RATING_ASC`、`PRICE_DESC`、`PRICE_ASC`）。先排序后分页，未评分或未填价格在对应排序中排最后，零元正常排序。同值及默认顺序按创建时间、ID 倒序。返回 `items`、数字 `total` 和 `totalValue`，后两者统计所有匹配衣物，跨季只计一次。`seasonCount` 返回关键词和分类范围内各季件数，不受已选季节限制。
 
 收支明细复用 `GET /income/query` 和 `GET /expense/query`。响应中的 `total` 为匹配笔数，`totalAmount` 为匹配明细的金额合计，以保留两位小数的十进制字符串返回。收入按税前金额 `grossAmount` 汇总，支出按记账金额 `bookkeepingAmount` 汇总。两项汇总及 `items` 共用当前用户和筛选条件。金额排序传 `sort=AMOUNT_ASC` 或 `AMOUNT_DESC`，排序后再分页。超末页保留汇总，筛选无匹配时返回 `0` 和 `"0.00"`。
