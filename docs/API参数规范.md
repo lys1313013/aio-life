@@ -106,7 +106,8 @@ Web 消息中心通过 `GET /message/conversations` 读取会话摘要，再通�
 - 闪念新增和编辑均支持多行备注 `remark`。新增时默认空字符串，编辑时省略该字段保留原备注，传 `""` 或 `null` 清空。列表和首页查询都返回 `remark`。
 - 订阅计费周期 `billingCycle` 默认为 `month`。周（`week`）、两周（`two_weeks`）分别按 7、14 天计费，以每月 30 天折算。月（`month`）、两月（`two_months`）、季（`quarter`）、半年（`half_year`）、年（`year`）、两年（`two_years`）、三年（`three_years`）、五年（`five_years`）分别按 1、2、3、6、12、24、36、60 个月平摊，月均四舍五入到分。
 - 更新订阅只需提交 `id` 与变更字段。仅修改备注保留现有日期和费用；修改价格或周期且未指定月均金额时，按更新后的价格及周期重新计算。
-- 新增收入必须提交 `grossAmount/incomeDate/incomeTypeId`；新增支出必须提交 `bookkeepingAmount/expenseTime/expenseTypeId`。未记录的原始交易金额 `transactionAmount` 保持为空，更新时显式传 `null` 可清除。
+- 新增收入必须提交 `grossAmount/incomeDate/incomeTypeId`；新增支出和批量导入的每笔记录必须提交 `bookkeepingAmount/expenseTime/expenseTypeId/payTypeId`。未记录的原始交易金额 `transactionAmount` 保持为空，更新时显式传 `null` 可清除。
+- `payTypeId` 使用正整数字符串。新增、批量导入及改选只接受本人可用的 `pay_type` 基础项 ID，公共预设按本人的覆盖状态判断，不能传覆盖记录 ID。更新省略保留，禁止显式传 `null`。停用后原支出可保留该方式，不能新选。已有支出引用（含软删除）时禁止删除支付方式或将其改成其他字典类型。个人隐藏公共方式只影响本人，不删除公共项。
 - 支出新增、批量新增、更新和查询使用可选的 `refundAmount` 记录原交易累计退款（人民币元，非负，最多两位小数）。正数需提供或已有足额的 `transactionAmount`。更新时省略保留，传 `null` 清空，`0` 代表未退款。表单默认按交易金额减退款填写记账金额，允许手动调整。统计仅使用 `bookkeepingAmount`，跨账单单列的负支出不再重复抵扣。
 - 每日运动汇总 `GET /exerciseRecord/dashboardSummary` 使用返回的 `lastDate` 作为下一页游标，`pageSize` 默认 7，范围 1–30。
 
@@ -120,6 +121,15 @@ Web 消息中心通过 `GET /message/conversations` 读取会话摘要，再通�
 
 - `GET /auth/secondary-lock/menus` 返回锁定菜单的字符串 ID。存在菜单锁时，Web 和移动端在加载配置时通过 `GET /auth/secondary-lock/unlocks` 查询当前会话的授权。返回的 `data` 以原始锁定菜单路径为键、剩余毫秒数为值，例如 `{"/relationship": 120000}`。没有有效授权时返回 `{}`。
 - 查询不续期。客户端扣除请求耗时，父子菜单同时上锁时须全部有效，按最早到期时间收起内容。查询失败时保留手动验证入口。切换登录会话后丢弃旧结果，业务接口仍由后端校验。
+
+### 支出标签
+
+- 标签管理只从支出新增或编辑表单进入，返回保留草稿。管理操作独立保存。创建启用标签后选中，取消记账不删除标签，连续录入下一笔时清空选择。列表支持展示、筛选、统计和批量关联已有标签。
+- `GET /expense/tags` 返回本人适用于支出的全部标签，按排序值和 ID 升序，包含停用项。`POST /expense/tags` 必填 `name`、`scope`、`bizTypes`，可选 `color`、`icon`、`remark`、`isEnabled`（默认 1）。名称去除首尾空白后用户内唯一，限 50 字符。全局显式提交 `GLOBAL` 和 `[]`，适用于本人当前与未来接入的模块。指定业务提交 `SELECTED` 和非空业务编码数组，目前仅开放 `["expense"]`。
+- `PUT /expense/tags/{id}` 局部修改，范围以更新后的整组字段校验。仅颜色、图标、备注可传 null。停用允许回显、筛选和移除，禁止新关联。`DELETE /expense/tags/{id}` 仅删除无有效引用的标签。`PUT /expense/tags/order` 用 `tagIds` 完整替换可见标签顺序，包含停用项。
+- 支出新增、批量导入和编辑的 `tagIds` 为字符串 ID 数组，按提交顺序去重。省略时新增无标签、更新保留，传 `[]` 清空，拒绝 null。明细返回 `tags` 数组，包含 `id/name/icon/color/isEnabled`。`PUT /expense/tags/batch` 必传 `expenseIds`（1 至 200 笔）、非空 `tagIds` 及 `action`（ADD 追加或 REMOVE 移除），按当前关联增量写入，整批成功后返回各笔 `id/tags`。
+- `GET /expense/query` 使用重复参数 `tagIds`。指定标签时 `tagMatchMode` 支持 ANY（默认，任意）、ALL（全部）、EXCLUDE（排除任意命中）。有无标签用 TAGGED 或 UNTAGGED，不传 ID。无限制时省略两项。明细、笔数和合计每笔只计一次。
+- `GET /expense/tags/summary` 按可选的 `year`（省略代表全部年份）返回有支出的 `tagId/name/color/icon/expenseCount/totalAmount`，按记账金额降序，笔数为数字，金额为两位小数字符串。每个标签各计入整笔金额，禁止跨标签累加。看板年份与明细筛选独立，标签统计跟随看板年份。
 
 ## 契约生成与验证
 
