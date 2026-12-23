@@ -146,7 +146,7 @@ ranking_list ──← ranking_list_item ── creative_work_id ──→ creat
 
 - `creative_work.cover_url` 保存校验后的原始封面 URL。服务端复用现有身份解析逻辑，从 URL 及作品类型推导 `(platform, resource_type, external_key, variant)`，按这组键查 `external_resource`。比如影视海报使用 `movie_poster`，书籍封面使用 `book_cover`。两张表通过这个查找过程解耦。[封面身份解析](../../aio-life-server/src/main/java/top/aiolife/record/service/ExternalResourceService.java) · [资源键查询](../../aio-life-server/src/main/java/top/aiolife/record/mapper/ExternalResourceMapper.java)
 - 普通解析的本地命中路径只查缓存。图片来源为 `READY` 时通过 `storage_object_id` 读取对象，再由 AIO Life 的鉴权地址提供给前端。缓存未命中或本地对象不可用时封面留空。原始 URL 只供服务端解析和下载，前端携带登录凭据读取本地图片。
-- `attachment` 保存个人记录上的自选封面。展示优先使用个人封面，其次用作品的共享封面。有效的 `external_resource` 本身会保护已保存的对象免于回收。[现行对象回收查询](../../aio-life-server/src/main/java/top/aiolife/system/mapper/StorageObjectMapper.java)
+- `attachment` 保存个人记录上的自选封面。展示优先使用个人封面，其次用作品的共享封面。共享封面通过 `external_resource` 引用存储对象，解除个人绑定后仍可复用。详见[附件保留与删除](../../aio-life-server/docs/附件与来源表设计.md#附件保留与删除)。
 
 ### 现有表 `external_resource` 图片来源
 
@@ -178,7 +178,7 @@ ranking_list ──← ranking_list_item ── creative_work_id ──→ creat
 | --- | --- | --- |
 | 主键 | `(id)` | 标识图片来源 |
 | 唯一索引 | `uk_external_resource_identity (platform, resource_type, external_key, variant)` | 查找同一图片及规格 |
-| 索引 | `idx_external_resource_object (storage_object_id)` | 对象回收时反查来源引用 |
+| 索引 | `idx_external_resource_object (storage_object_id)` | 按存储对象反查来源引用 |
 | 索引 | `idx_external_resource_due (state, next_attempt_at, lease_until)` | 查找可下载或租约到期的来源 |
 | `CHECK` | `ck_external_resource_platform` | 校验平台编码 |
 | `CHECK` | `ck_external_resource_state` | 状态限定为四个定义值 |
