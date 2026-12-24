@@ -196,6 +196,20 @@ public class ChildFixture extends ParentFixture {
         self.assertIn("export interface WereadRecentVO_Book {", generated)
         self.assertIn("export interface BankCardVO_Tag {", generated)
 
+    def test_structured_statistic_views_and_goal_cycle_contracts(self):
+        for name in ("GoalCreateReq", "GoalUpdateReq", "GoalProgressPreviewReq"):
+            self.assertEqual("StatisticMeasureReq", contracts.models[name]["viewMeasure"])
+        self.assertEqual("StatisticMeasureVO", contracts.response_models["GoalVO"]["viewMeasure"])
+        self.assertEqual("GoalCycleReq", contracts.models["GoalCreateReq"]["cycleRule"])
+        self.assertEqual("GoalCycleReq", contracts.models["GoalUpdateReq"]["cycleRule"])
+        self.assertEqual("List<GoalConditionReq>", contracts.models["GoalCycleReq"]["conditions"])
+        self.assertEqual("StatisticMeasureReq", contracts.models["GoalConditionReq"]["measure"])
+        self.assertEqual("List<StatisticFilterReq>", contracts.models["StatisticMeasureReq"]["filters"])
+        self.assertNotIn("cycleLog", contracts.models["GoalUpdateReq"])
+        self.assertNotIn("cycleLog", contracts.response_models["GoalVO"])
+        self.assertEqual(["date"], contracts.queries["/goals/{id}/period"])
+        self.assertEqual(["field"], contracts.queries["/statistics/views/{code}/options"])
+
     def test_clients_only_generate_canonical_pagination_names(self):
         for path in (
             "/tasks", "/tasks/projects", "/movie/page", "/read-record/page", "/message/page",
@@ -205,7 +219,7 @@ public class ChildFixture extends ParentFixture {
             fields = contracts.queries[path]
             self.assertTrue({"page", "pageSize"}.issubset(fields), path)
             self.assertTrue({"current", "size", "get", "perPage"}.isdisjoint(fields), path)
-        self.assertEqual(["cursor", "pageSize"], contracts.queries["/weread/recent"])
+        self.assertEqual(["cursor", "includeProgress", "pageSize"], contracts.queries["/weread/recent"])
 
 
 if __name__ == "__main__":
