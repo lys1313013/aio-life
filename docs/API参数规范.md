@@ -37,7 +37,12 @@
 
 收支明细复用 `GET /income/query` 和 `GET /expense/query`。响应中的 `total` 为匹配笔数，`totalAmount` 为匹配明细的金额合计，以保留两位小数的十进制字符串返回。收入按税前金额 `grossAmount` 汇总，支出按记账金额 `bookkeepingAmount` 汇总。两项汇总及 `items` 共用当前用户和筛选条件。金额排序传 `sort=AMOUNT_ASC` 或 `AMOUNT_DESC`，排序后再分页。超末页保留汇总，筛选无匹配时返回 `0` 和 `"0.00"`。
 
-Web 消息中心通过 `GET /message/conversations` 读取会话摘要，再通过 `GET /message/conversations/{peer}/messages` 读取选中会话，系统会话的 `peer` 为 `system`。历史消息按 ID 降序返回数组。满页时取原始数组末条消息的 `id` 作为下一页的 `beforeId`，空页或短页停止。会话级已读和删除分别使用 `PUT /message/conversations/{peer}/read` 和 `DELETE /message/conversations/{peer}`。
+Web 和移动端消息中心先读取会话摘要，选中后再读取消息。用户会话的 `peer` 为对方的字符串 ID，系统通知固定为 `system`。会话接口遵循消息中心菜单锁。
+
+- `GET /message/conversations` 按最后一条可见消息 ID 降序分页，`page` 从 1 开始，`pageSize` 默认 30、最大 50。可选 `keyword` 最多 80 个字符，按昵称、对方 ID 或「系统通知」字面匹配，昵称不区分大小写。`unreadOnly=true` 只查有未读来信的会话。筛选先于分页，`total` 为 `null`，空页或短页为末页。
+- 摘要包含 `userId`、`username`、`avatarUrl`、`lastMessageId`、`lastMessage`、`time`、`unreadCount`。两个 ID 为字符串，未读数为整数。周报摘要仅显示期次标题。会话未全部加载时，全局未读数通过 `GET /message/unread-count` 取得。
+- `GET /message/conversations/{peer}/messages` 返回消息数组，`pageSize` 默认 30、最大 50。首屏或传 `beforeId` 时按 ID 降序返回，后者只取小于游标的记录。传 `afterId` 时只取大于游标的记录并按 ID 升序返回。两个游标互斥。满页时取原始数组末条的 `id` 续查同方向，空页或短页停止本轮读取。去重、反转和本地发送回执不影响下一页游标。
+- `PUT /message/conversations/{peer}/read` 的查询参数 `throughId` 指定已读上界，包含该条。两端传已展示的最新消息 ID，避免把并发新到的消息一并标记。省略表示整个会话。`DELETE /message/conversations/{peer}` 删除本人的整段会话。
 
 普通用户删除私聊会话或通过 `DELETE /message/{id}` 删除单条私信，只清除本人视角下的相应记录。会话摘要、消息历史、消息列表和未读计数按同一可见范围计算，对方的消息及已读状态保持不变。之后收到或发出的新消息正常展示，已清除的历史不会重新出现。系统通知按收件人删除，管理员全局删除和账号注销清理按各自规则执行。
 
@@ -49,6 +54,14 @@ Web 消息中心通过 `GET /message/conversations` 读取会话摘要，再通�
 - `POST /tasks/{id}/delete`、`POST /tasks/projects/{id}/delete` 仅提交 `version`。删除任务同时逻辑删除步骤，删除项目解除其任务归属并递增受影响任务的版本，不删除任务。
 
 独立 Query 校验 `dataset=catalog` 的凭据和账号后，从当前网关发布的 Schema 生成完整目录。升级时同批部署 Query 网关与业务后端，或先部署新版 Query 网关再部署新版业务后端。随后更新客户端。
+
+### 衣橱搭配
+
+`GET /wardrobe/outfits` 使用 `page/pageSize`，默认 1/20，上限 200。可选 `itemId` 反查衣物、`keyword` 搜名称、场景及所选衣物信息、`scene` 精确匹配场景、重复 `season` 匹配任一季，`sort` 只支持 `RATING_DESC` 或 `RATING_ASC`。未评分排最后，同值和默认顺序按更新时间、ID 倒序。返回 `items`、数字 `total` 和 `scenes`。第一页的 `scenes` 在应用衣物、关键词、季节后，忽略当前场景和分页，对非空场景按最近使用去重。后续页为 `null`。客户端只展示返回的场景，无匹配场景时隐藏该行，失效的选择退回全部。
+
+`GET /wardrobe/outfits/{id}`、`POST /wardrobe/outfits` 与 `PUT /wardrobe/outfits/{id}` 均返回完整搭配。列表和详情的每条明细包含 `item`（现有衣物 VO）、`flatLayout` 和 `wearLayout`。创建必传非空 `items`，每项只传 `itemId` 字符串和这两份布局。选品必须是本人的有效衣物，同款不同件可共存，同一 ID 不能重复。两份布局用画布百分比记录中心和宽高，取景与图层规则见[搭配明细表](../aio-life-server/docs/数据库表结构.md#wardrobe_outfit_item--搭配选品与两种画布排版)。
+
+更新必传正整数 `version`，省略字段保留，传 `items` 即完整替换选品顺序及两种排版。名称新建留空时生成，更新时不可清空。`scene` 是最多 50 字的自由文本，去除首尾空白，空白或 `null` 清空，不能提交「其他」「全部」。`season` 传春夏秋冬数组，`[]` 或 `null` 清空。`remark` 可显式清空，`rating` 为 0～5，`displayMode` 为 `WEAR` 或 `FLAT`。删除使用 `DELETE /wardrobe/outfits/{id}?version=当前版本`。版本冲突时保留草稿，不覆盖或自动重试。删除搭配保留衣物，被有效搭配引用的衣物需先从搭配移除。
 
 ## 日期与时间
 
