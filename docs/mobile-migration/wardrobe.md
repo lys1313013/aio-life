@@ -1,18 +1,20 @@
-# 衣柜操作盘点与移动端契约
+# 衣橱操作与移动端契约
 
-证据：Web `views/wardrobe/index.vue`、`components/{ItemForm,FilterBar,ItemCard}.vue`、`api/wardrobe/index.ts`；后端 `wardrobe/api/WardrobeController.java` 与分类服务。
+## 衣物
 
-迁移衣物列表/详情/新增/编辑/删除，分类、季节、名称/颜色/品牌筛选；衣物数量、总价值、购入均价与季节/分类统计；鉴权照片展示/预览/上传替换/移除。衣物完整字段为 name/categoryId/color/brand/season/purchaseDate/purchasePrice/fileId/size/memo，ID 全程 string。`/wardrobe/items` GET/POST、`/items/{id}` GET/PUT/DELETE、`/stats` GET。
+[移动端衣橱](../../aio-life-mobile/src/pages/goods/wardrobe.uvue)与 [Web 衣橱](../../aio-life-front/apps/web-antd/src/views/wardrobe/index.vue)默认显示衣物。列表支持分类、季节、名称、颜色、品牌筛选和喜爱度、购入价排序。衣物入口保留照片预览、编辑和首页固定。单件衣物用 `fileId` 引用照片，备注字段为 `remark`，所有业务 ID 为字符串。
 
-分类接口 `/wardrobe/categories` GET/POST、`/{id}` PUT/DELETE。Web未提供可见分类管理，Mobile补齐个人分类 name/icon/parentId/sort 管理；系统 categoryType=0 为只读，后端强制该边界。分类删除前提示先处理子分类/衣物，避免孤立关联。
+衣物接口见 [WardrobeController](../../aio-life-server/src/main/java/top/aiolife/wardrobe/api/WardrobeController.java)。衣物、分类与统计分别使用 `/wardrobe/items`、`/wardrobe/categories` 和 `/wardrobe/stats`。个人分类可挂在可用的一级分类下，`preset=true` 的公共预设在个人入口只读。
 
-没有找到穿搭/搭配实体、Web操作或API，因此不创建虚构穿搭数据。此项需主台账记录为源系统未提供。
+## 搭配（2026-12-23）
 
-页面 `/pages/goods/wardrobe` 复用 MobilePage、PageState、FormField、MobileButton、ConfirmAction、AdaptiveModal、MetricCard、MiniChart。上传照片使用 `/file/upload` 的 `bizType=wardrobe_item`；局部loading、失败保留表单、保存期间禁止关闭，图片未保存不会自动修改关联。
+衣橱页切换到「搭配」，右下角新增进入 [编辑页](../../aio-life-mobile/src/pages/goods/wardrobe-outfit.uvue)。已有衣物的编辑页可用它搭配或按 `itemId` 查看相关搭配。两种模式、拖放、取景和场景规则见[衣橱需求](../衣橱需求方案.md)与[接口契约](../API参数规范.md#衣橱搭配)。首页和衣物分页仍只统计单件衣物。
 
-真机、真实后端验证及图片格式/尺寸后端限制待实测；模拟证据与构建分别记录。
+原图沿用衣物附件 `wardrobe_item_cover`。搭配编辑器只选衣橱中的衣物，保存失败保留草稿。触摸验证脚本见 [wardrobe-outfits.spec.js](../../aio-life-mobile/tests/e2e/wardrobe-outfits.spec.js)。
 
-## 本批验证
+接口以 [WardrobeOutfitController](../../aio-life-server/src/main/java/top/aiolife/wardrobe/api/WardrobeOutfitController.java) 及生成契约为准。浏览器模拟数据测试、隔离库验证和原生真机验收分别记录。
+
+## 早期衣物迁移验证（不含搭配）
 
 `tests/wardrobe-contract.test.mjs` 3项通过：完整衣物字段、字符串长ID、非负购入价/季节校验、分类树/系统预设保护、复合筛选。Vue SFC parse/compileScript/compileTemplate 通过。
 
