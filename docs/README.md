@@ -56,7 +56,7 @@
 - [2026-11-12 数据库复审与整改历史证据](reviews/2026-11-12-database-design/README.md)：保留隔离 PostgreSQL 18 验证和同日目标库执行记录，已清理完成项的重复分析；不代表 2026-11-13 重新验收。
 - 专题历史验收：[2026-10-25 个人数据导出](reviews/2026-10-25-personal-data-export/README.md)、[2026-11-06 首页阅读统计](reviews/2026-11-06-weread-stats/README.md)、[接口最小信息契约](reviews/2026-11-11-interface-contract-history/README.md)（原执行日期未注明，2026-11-11 仅为归档日期）。记录保留原结果和未验证项，不代表当前版本重新验收。
 - [早期安全审查](安全与架构审查报告.md)、[2026-09-12 表结构与复用评估](表结构与代码复用重构评估-2026-09-12.md)：历史快照，不能直接作为当前缺陷清单。
-- [GraphQL 早期评估](graphql-permission-design.md)：单体看板方案；当前独立 Hasura 查询服务见上方 Query 入口。
+- [GraphQL 早期评估](graphql-permission-design.md)：单体看板方案；当前独立只读查询服务见上方 Query 入口。
 - [技术设计目录](design/README.md)、[页面参考与原型维护](prototypes/README.md)：已清理未采纳或被实现替代的 UI 稿件，页面参考直接指向现行源码。
 - [2026-10-27 京东采集截图](reviews/2026-10-27-jd-capture/README.md)：历史页面证据，不代表当前版本重新验收通过。
 

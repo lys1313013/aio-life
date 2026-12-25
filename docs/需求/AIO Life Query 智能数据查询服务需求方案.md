@@ -1,22 +1,24 @@
 # AIO Life Query 智能数据查询服务需求方案
 
-设计版本：v0.4（2026-10-05）；实现摘要核对：2026-10-23。下文保留原始目标设计，实际接口与限制以[Query README](../../aio-life-query/README.md)为准；本次没有验证生产部署。
+## 现状对照（2026-12-24）
 
-已确认：Java、独立部署、AI 结构发现与查询、权限隔离、引入 Hasura、直接调用 AIO Life 校验 Token / API Key、MCP 接入。本文其余范围与额度为设计建议。
-
-实现位于独立 [aio-life-query](https://github.com/lys1313013/aio-life-query) 仓库，配套授权代码位于后端 `sso.query`。当前与原始设计的主要差异如下，后续章节中的单表范围、93 天和逐应用 scopes 不能直接作为现行接口契约：
+独立 [aio-life-query](https://github.com/lys1313013/aio-life-query) 使用 Java 21 和 MyBatis 直连 PostgreSQL 18+。部署、配置、限制和接口以 [Query README](../../aio-life-query/README.md) 为准。原 v0.4 设计保留在下方供历史追溯，不作为上线或验收依据。
 
 | 主题 | 当前实现 |
 | --- | --- |
-| 入口与数据 | REST、GraphQL HTTP、MCP；时迹、运动、阅读、影视、视频、活动六个数据集 |
-| 关系 | 仅开放时迹 `category`，不提供任意跨表／跨数据集查询 |
-| 日期窗口 | 明细与统计最长 366 天；行数、offset 等按网关固定限制 |
+| 入口与数据 | REST、GraphQL HTTP、MCP；时迹、运动、阅读、影视、影视榜单、视频、活动和月收入八个数据集 |
+| 关系 | 开放 `category`、`exerciseType`、`incomeType`，不提供任意跨表／跨数据集查询 |
+| 日期窗口 | 有日期范围的模型最长 366 天，影视榜单要求指定榜单标识 |
 | 身份与权限 | 固定应用 `aio-life-query`，复用现有 Token／API Key 及功能开关，按数据集返回角色和 scope |
-| 执行鉴权 | 入口校验后签发一次性票据，Webhook 消费票据；不在同一执行链重复远程校验原 Token |
+| 执行鉴权 | 后端校验身份和数据集权限，Query 统一绑定当前用户、未删除条件和白名单字段 |
 | 尚未提供 | 逐应用长期授权、授权管理 UI、取消接口、任意关系查询 |
 | 审计 | 独立持久卷，不新增业务审计表 |
 
-**结论：采用 `aio-life-query` Java 网关 + Hasura 查询引擎 + PostgreSQL Connector。AI 读取授权后的业务模型并提交 GraphQL；用户身份和凭据状态由 AIO Life 判定，行列权限由 Hasura 在查询计划中落实。**
+## 历史设计 v0.4（2026-10-05，已被替代）
+
+以下内容保留当时的技术选型、设计指标和验收设想。
+
+**原结论：采用 `aio-life-query` Java 网关 + Hasura 查询引擎 + PostgreSQL Connector。AI 读取授权后的业务模型并提交 GraphQL；用户身份和凭据状态由 AIO Life 判定，行列权限由 Hasura 在查询计划中落实。**
 
 本版替代 v0.1 的自由 SQL 入口、Java SQL 改写器和业务库 Mapper 执行器；不同时维护两条通用查询通道。PostgreSQL 仍执行 Connector 生成的 SQL，AI 不需要编写 SQL。复杂业务操作继续由原业务 API 承担。
 

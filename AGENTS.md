@@ -30,7 +30,7 @@
 | [Web](aio-life-front/README.md) | [Web 规范](aio-life-front/AGENTS.md) | Vue Vben Admin、Ant Design Vue、pnpm。请求客户端、类型边界、附件、路由权限与页面验收 |
 | [后端](aio-life-server/README.md) | [Server 规范](aio-life-server/AGENTS.md) | Java 21、Spring Boot、Redis、Sa-Token、MinIO。分层、鉴权、数据访问和部署。不恢复已移除的 LLM 会话、消息和模型密钥业务 |
 | [移动端](aio-life-mobile/README.md) | [Mobile 规范](aio-life-mobile/AGENTS.md) | uni-app x Vapor、`src/main.ts`、`.uvue` 和组合式 API。先对照 Web，再适配触底分页、请求竞争、间距和排版。不得放宽包体预算、删除检查或关闭 Vapor |
-| [Query](aio-life-query/README.md) | [Query 规范](aio-life-query/AGENTS.md) | Java 21 只读网关、Hasura v3、PostgreSQL Connector |
+| [Query](aio-life-query/README.md) | [Query 规范](aio-life-query/AGENTS.md) | Java 21 独立只读服务、MyBatis、PostgreSQL 18+ |
 | [浏览器插件](aio-life-chrome-plugin/README.md) | [插件规范](aio-life-chrome-plugin/AGENTS.md) | Manifest V3，不在统一推送脚本范围内 |
 
 以下脚本在主仓库执行。拉取前确保各目标仓库位于 `main` 且工作区干净，不为拉取丢弃修改。Query 环境准备见[本地 Query 配置](README.md#本地-query-配置)。

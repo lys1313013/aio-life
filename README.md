@@ -11,7 +11,7 @@ All-in-One 人生管理系统，围绕时迹、目标与待办，管理阅读、
 | [aio-life-front](https://github.com/lys1313013/aio-life-front) | Web 客户端：Vue Vben Admin、Ant Design Vue、pnpm monorepo | [README](https://github.com/lys1313013/aio-life-front/blob/main/README.md)、[开发规范](https://github.com/lys1313013/aio-life-front/blob/main/AGENTS.md) |
 | [aio-life-server](https://github.com/lys1313013/aio-life-server) | 统一业务 API：Spring Boot、Java 21、MyBatis-Plus、PostgreSQL、Redis、MinIO | [README](https://github.com/lys1313013/aio-life-server/blob/main/README.md)、[开发规范](https://github.com/lys1313013/aio-life-server/blob/main/AGENTS.md) |
 | [aio-life-mobile](https://github.com/lys1313013/aio-life-mobile) | uni-app x Vapor，H5、微信小程序与 App | [README](https://github.com/lys1313013/aio-life-mobile/blob/main/README.md)、[开发规范](https://github.com/lys1313013/aio-life-mobile/blob/main/AGENTS.md) |
-| [aio-life-query](https://github.com/lys1313013/aio-life-query) | Java 21、Hasura v3、PostgreSQL Connector，只读查询 | [README](https://github.com/lys1313013/aio-life-query/blob/main/README.md) |
+| [aio-life-query](https://github.com/lys1313013/aio-life-query) | Java 21、MyBatis，独立只读查询 PostgreSQL 18+ | [README](https://github.com/lys1313013/aio-life-query/blob/main/README.md) |
 | [aio-life-chrome-plugin](https://github.com/lys1313013/aio-life-chrome-plugin) | B 站进度、豆瓣书影与购物页面采集 | [README](https://github.com/lys1313013/aio-life-chrome-plugin/blob/main/README.md) |
 
 查找需求、API 契约、上线步骤与历史验收，先看[文档目录](docs/README.md)。跨仓库约定见 [AGENTS.md](AGENTS.md)。各端运行时版本以自身配置和 README 为准。新库通过现行 Flyway 建表和种子脚本初始化，已有库按其迁移历史升级。[数据库初始化与验证](aio-life-server/docs/数据库初始化与验证.md)
@@ -64,7 +64,7 @@ cd aio-life
 
 ### 本地 Query 配置
 
-根目录 `./start.sh` 默认调用 [aio-life-query/start.sh](aio-life-query/start.sh)，自动启用后端 Query 鉴权、同步服务密钥并设置目标查询地址。Query 脚本使用 Docker Compose 从当前源码构建网关、Hasura 和 PostgreSQL Connector。启动前准备 Docker、Python 3、OpenSSL，首次构建还需访问上游镜像和 Maven 仓库。
+根目录 `./start.sh` 默认调用 [aio-life-query/start.sh](aio-life-query/start.sh)，自动启用后端 Query 鉴权、同步服务密钥并设置目标查询地址。Query 脚本使用 Docker Compose 从当前源码构建一个直连 PostgreSQL 的容器。启动前准备 Docker 和 OpenSSL，首次构建还需访问上游镜像和 Maven 仓库。
 
 在 [aio-life-query](aio-life-query/README.md) 仓库的 `.env.local` 中保存容器可达的[专用只读连接](aio-life-query/deploy/readonly-account.sql.example)。以下为 Docker Desktop 访问宿主机 PostgreSQL 的示例，凭据中的特殊字符需 URL 编码。文件已被 Git 忽略，建议将权限设为 `600`。
 
@@ -74,7 +74,7 @@ AIO_QUERY_DATABASE_URL='postgresql://aio_query_read:replace-me@host.docker.inter
 
 终端导出的 `AIO_QUERY_DATABASE_URL` 优先。网关通过 `host.docker.internal` 访问后端。Redis 默认复用后端的配置，回环地址自动转换为 `host.docker.internal`，可通过 `AIO_QUERY_REDIS_HOST/PORT/PASSWORD` 覆盖。
 
-Query 缺少配置、启动失败或提前退出时，终端会显示原因，后端、Web 和移动端 H5 继续运行。停止时清理本次启动的 Query 容器和临时元数据，保留审计卷。
+Query 缺少配置、启动失败或提前退出时，终端会显示原因，后端、Web 和移动端 H5 继续运行。停止时清理本次启动的 Query 容器，保留审计卷。
 
 ## AI Skill
 
@@ -97,61 +97,31 @@ ln -s "$(pwd)/aio-life-server/src/main/resources/skills/aio-life-api" "${CODEX_H
 
 ### 独立启动 Query
 
-[docker-compose-query.yml](docker-compose-query.yml) 使用独立项目名 `aio-life-query`，单独管理以下三个容器，业务后端、PostgreSQL 和 Redis 使用现有部署：
+[docker-compose-query.yml](docker-compose-query.yml) 使用独立项目名 `aio-life-query`，只运行 `aio-life-query` 一个容器。它向现有业务后端校验凭据，通过 MyBatis 和专用只读账号查询 PostgreSQL 18+。Redis 复用后端的 `AIO_LIFE_REDIS_HOST/PORT/PASSWORD`，可用 `AIO_QUERY_REDIS_HOST/PORT/PASSWORD` 覆盖，仅使用 `aioQuery:` 前缀的限流和并发键。
 
-| 服务 | 职责 |
-| --- | --- |
-| `aio-life-query` | Query 的 REST、GraphQL HTTP 和 MCP 入口，调用现有业务后端鉴权 |
-| `hasura` | 配套 Hasura v3 引擎，执行模型及行列权限配置 |
-| `postgresql-connector` | 独立 HTTP 服务，将 Hasura 查询计划转换为 SQL，使用专用只读账号连接已有 PostgreSQL 18+ |
-
-调用链为 `aio-life-query → Hasura v3 → PostgreSQL Connector → PostgreSQL`。当前使用的 Hasura v3 通过 NDC 协议调用 Connector，Connector 需要独立运行。网关仍使用 Redis 保存一次性执行票据、限流和并发状态，但本文件不创建 Redis 容器，默认复用 `AIO_LIFE_REDIS_HOST/PORT/PASSWORD`；需要覆盖时设置 `AIO_QUERY_REDIS_HOST/PORT/PASSWORD`。当前 Query 键使用 `aioQuery:` 前缀，不读取后端的登录会话键；用户身份仍由业务后端鉴权接口判定。
-
-准备步骤：
-
-1. 先启动现有业务后端及其依赖，确保主 Compose 创建的 `aio-life` 网络存在。Query 网关默认通过 `http://backend:45678/api/internal/query/access/check-token` 鉴权；Web 通过同一网络中的 `aio-life-query:45680` 访问 Query。已有网络名称不同可设置 `AIO_QUERY_BACKEND_NETWORK`。若后端位于其他主机，需配置实际内网 `AIO_QUERY_ACCESS_URL` 并预先创建 Query 网关与代理使用的共享网络。
-2. 在根目录 `.env` 中启用并填写 [.env.example](.env.example) 的 Query 配置，并确保已有 Redis 地址能从网关容器访问。后端设置 `AIO_LIFE_QUERY_ACCESS_ENABLED=true`，其服务密钥必须与 `AIO_QUERY_SERVICE_KEY` 一致；需要目标自动进度时配置 `AIO_LIFE_GOAL_QUERY_URL=http://aio-life-query:45680/graphql`。后端配置变化后，用原主 Compose 更新后端容器。
-3. 按 [Query 只读账号示例](aio-life-query/deploy/readonly-account.sql.example) 准备已有数据库的列级 SELECT 权限，配置容器可达的只读 `AIO_QUERY_DATABASE_URL=postgresql://...`，凭据中的特殊字符需 URL 编码。三种镜像均由 Query CI 发布到 ACR，默认标签分别为 `latest`、`hasura-latest`、`connector-latest`；整套部署建议填写同一 commit 的固定标签或 digest。Hasura 与 Connector 基于固定版本的官方镜像，不在服务器编译。来源与发布流程见 [Query 部署说明](aio-life-query/docs/Docker与GitHubActions.md)。
-4. 克隆配套 `aio-life-query` 仓库后生成元数据。生成器不会自动加载 `.env`：先在当前终端安全注入与 `.env` 相同的 `AIO_QUERY_WEBHOOK_KEY`、`AIO_QUERY_CONNECTOR_KEY`，再执行下方命令。保持默认内部地址 `http://postgresql-connector:8080`、`http://aio-life-query:45680/internal/hasura/auth`；若当前终端已有 `AIO_QUERY_CONNECTOR_URL`、`AIO_QUERY_AUTH_WEBHOOK_URL`，须核对其值。将生成账号的 `id -g` 输出填入 `.env` 的 `AIO_QUERY_CONFIG_GID`。
+1. 启动主 Compose 和已有依赖。Query 通过共享的 `aio-life` 网络访问 `http://backend:45678/api/internal/query/access/check-token`，Web 通过 `aio-life-query:45680` 访问 Query。不同网络名可以设置 `AIO_QUERY_BACKEND_NETWORK`。后端在其他主机时，指定容器可达的 `AIO_QUERY_ACCESS_URL`，并准备好 Query 和反向代理共用的网络。
+2. 在根目录 `.env` 中按 [.env.example](.env.example) 配置 `AIO_LIFE_QUERY_ACCESS_ENABLED=true`、`AIO_LIFE_QUERY_ACCESS_SERVICE_KEY` 和同值的 `AIO_QUERY_SERVICE_KEY`。目标自动进度需要 `AIO_LIFE_GOAL_QUERY_URL=http://aio-life-query:45680/graphql`。后端配置发生变化时，用主 Compose 更新后端容器。
+3. 在 `AIO_QUERY_DATABASE_URL` 中填写从 **Query 容器** 可达的只读 PostgreSQL URI。按[只读账号示例](aio-life-query/deploy/readonly-account.sql.example)核对列权限、默认只读和 5 秒查询时限。可沿用符合条件的现有账号。数据库访问控制需允许 Query 所在网络。生产建议将 `AIO_QUERY_GATEWAY_IMAGE` 固定到直连版本的标签或 digest。
+4. 在主仓库执行以下命令。首次从多容器版本切换时先阅读[升级步骤](aio-life-query/docs/Docker与GitHubActions.md#从多容器版本升级)，保留审计卷。若 PostgreSQL 按 Docker 来源网段授权，保留已有的 `aio-life-query_database-outbound` 网络，避免执行会重建该网络的 `down`。编排使用 [`gw_priority`](https://docs.docker.com/reference/compose-file/container-spec/#gw_priority) 将默认出口固定到该网络，同网段的后端仍走 `aio-life`。先用新镜像验证连接，切换后只移除确认过的旧 Query 组件。
 
 ```bash
-# 从主仓库目录执行；需要 Python 3 和配套 Query 源码。
-python3 aio-life-query/scripts/build_metadata.py
 docker compose -f docker-compose-query.yml config --quiet
+docker compose -f docker-compose-query.yml pull
 docker compose -f docker-compose-query.yml up -d --no-build
 docker compose -f docker-compose-query.yml ps
 ```
 
-Query 不声明对 Hasura 的 Compose 启动依赖，可分别启动和更新：
+宿主机只绑定回环端口 `45680`。Web 继续走 `/query-api/api/v1/`，外部客户端通过 HTTPS 访问 `/api/v1/`、`/graphql`、`/mcp`。内部鉴权和管理端点不公开。审计保存在独立 `audit` 卷。可选用 Query 仓库的 `deploy/compose.yml` 独立部署，同一环境只使用一份编排。
 
-```bash
-# 启动 Hasura 及其 PostgreSQL Connector，不启动 Query。
-docker compose -f docker-compose-query.yml up -d --no-build hasura postgresql-connector
-# 只启动或更新 Query，不自动启动 Hasura。
-docker compose -f docker-compose-query.yml up -d --no-build aio-life-query
-```
+#### 更新与恢复
 
-这仅分开容器启动操作，查询执行仍依赖可用的 Hasura。默认使用同一 Compose 网络中的 `http://hasura:3000/graphql`；另行部署时可用 `AIO_QUERY_HASURA_URL` 覆盖，同时确保 Hasura 能访问元数据中的 Query 鉴权回调地址。
-
-运行 [scripts/update-query.sh](scripts/update-query.sh) 一键更新整套 Query 到最新发布版本。
+[scripts/update-query.sh](scripts/update-query.sh) 拉取配置镜像仓库的 `latest`，仅对本次更新覆盖标签。脚本要求独立的 `aio-life-query` Git 工作区干净，核对镜像 Git 版本，必要时从 `origin/main` 获取对应提交，再用已核验的镜像 ID 重建服务。健康检查通过后才切换 Query 源码至对应提交。启动、健康检查或源码切换失败时，使用之前的镜像 ID 恢复原运行状态。更新期间保持 Compose 和 `.env` 参数不变。
 
 ```bash
 ./scripts/update-query.sh
 ```
 
-脚本沿用当前配置的镜像仓库，将本次更新的镜像标签设为 `latest`、`hasura-latest`、`connector-latest`。标签覆盖仅对本次执行生效，`.env` 中的镜像配置由部署者维护。脚本校验三张镜像的 Git 版本一致，随后使用已核验的镜像 ID 重建容器。必要时从 `origin/main` 获取对应提交。确认发布需要的数据库授权已就绪，且服务器上的独立 Query 仓库工作区干净。若镜像仍在分批发布导致版本不同，等三个标签更新完毕再重试。
-
-脚本先备份现有元数据，并在临时目录生成和校验新版元数据。三个组件通过健康检查后才将 `aio-life-query` 工作区切换到新版。容器启动或健康检查失败时，脚本恢复原元数据，并用原容器的镜像 ID 恢复服务。回滚仍使用当前 Compose 和 `.env` 配置，升级镜像时保持这些部署参数与运行中的服务一致。`backups/` 下的元数据备份包含内部密钥。使用已拉取的本地 `latest` 系列镜像时可加 `--no-pull`。
-
-需要部署指定版本时，先将三张镜像和 Query 源码配置到同一发布版本，再执行 [scripts/update-query-stack.py](scripts/update-query-stack.py)。
-
-```bash
-python3 scripts/update-query-stack.py
-```
-
-默认挂载 `aio-life-query/.cache/hasura/`，目录缺失时拒绝启动，不会自动创建空配置目录；远端部署可设置 `AIO_QUERY_METADATA_DIRECTORY` 指向受保护的元数据目录；整套更新脚本需要同版本的 Query 源码生成配置。目录须允许 `AIO_QUERY_CONFIG_GID` 读取，生成文件含内部密钥，不能提交。字段、关系或相关密钥变化后须重新生成并部署匹配的配置；本文件与 Query 仓库的 `deploy/compose.yml` 二选一使用，不要同时运行。
-
-仅网关端口 `45680` 绑定宿主回环地址，Hasura 和 Connector 不发布宿主端口。Web 的 `/query-api/api/v1/` 可通过现有 Nginx 转发；外部 AI/MCP 使用 HTTPS 代理，仅转发 `/api/v1/`、`/graphql`、`/mcp`，内部鉴权端点不作为公网入口。网关审计保存在独立 `audit` 卷；Redis 的部署和持久化配置由现有实例管理。
+使用本地已拉取的镜像时加 `--no-pull`。部署指定版本时，先将 Query 源码与 `AIO_QUERY_GATEWAY_IMAGE` 对齐，再执行 `python3 scripts/update-query-stack.py`。健康检查通过后仍需用有效凭据验证实际业务查询。
 
 ### SkyWalking（Compose 默认启用）
 
@@ -196,7 +166,7 @@ python3 scripts/push-repositories.py
 
 > 架构图为 2026-10-22 生成版本，存储层仍标注迁移前的 MySQL；当前实现使用 PostgreSQL 18+，重新生成提示词见 [docs/architecture/prompts.json](docs/architecture/prompts.json)。
 
-查询服务目前开放时迹、运动、阅读、影视、视频、活动及月收入七个数据集，提供 REST、GraphQL HTTP 和 MCP，支持时迹分类关系；通过原后端校验 Token／API Key。具体范围及部署限制见[查询服务说明](https://github.com/lys1313013/aio-life-query/blob/main/README.md)，图示不代表目标环境已部署全部可选服务。
+查询服务目前开放时迹、运动、阅读、影视、影视榜单、视频、活动及月收入八个数据集，提供 REST、GraphQL HTTP 和 MCP，支持时迹分类、运动类型和收入类型关系。通过原后端校验 Token／API Key。具体范围及部署限制见[查询服务说明](https://github.com/lys1313013/aio-life-query/blob/main/README.md)，图示不代表目标环境已部署全部可选服务。
 
 ## 目录结构
 
