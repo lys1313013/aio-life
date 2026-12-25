@@ -57,11 +57,11 @@ Web 和移动端消息中心先读取会话摘要，选中后再读取消息。�
 
 ### 衣橱搭配
 
-`GET /wardrobe/outfits` 使用 `page/pageSize`，默认 1/20，上限 200。可选 `itemId` 反查衣物、`keyword` 搜名称、场景及所选衣物信息、`scene` 精确匹配场景、重复 `season` 匹配任一季，`sort` 只支持 `RATING_DESC` 或 `RATING_ASC`。未评分排最后，同值和默认顺序按更新时间、ID 倒序。返回 `items`、数字 `total` 和 `scenes`。第一页的 `scenes` 在应用衣物、关键词、季节后，忽略当前场景和分页，对非空场景按最近使用去重。后续页为 `null`。客户端只展示返回的场景，无匹配场景时隐藏该行，失效的选择退回全部。
+`GET /wardrobe/outfits` 使用 `page/pageSize`，默认 1/20，上限 200。可选 `itemId` 反查衣物、`keyword` 搜名称、场景及所选衣物信息、重复 `scene` 精确匹配任一场景（如 `scene=通勤&scene=约会`）、重复 `season` 匹配任一季，`sort` 只支持 `RATING_DESC` 或 `RATING_ASC`。未评分排最后，同值和默认顺序按更新时间、ID 倒序。返回 `items`、数字 `total` 和 `scenes`。第一页的 `scenes` 在应用衣物、关键词、季节后，忽略当前场景和分页，将每套搭配的场景逐项展开，按最近使用去重。后续页为 `null`。同一搭配命中多个场景只计一次。客户端只展示返回的场景，无匹配场景时隐藏该行。移除失效选项，全部失效时退回全部。
 
 `GET /wardrobe/outfits/{id}`、`POST /wardrobe/outfits` 与 `PUT /wardrobe/outfits/{id}` 均返回完整搭配。列表和详情的每条明细包含 `item`（现有衣物 VO）、`flatLayout` 和 `wearLayout`。创建必传非空 `items`，每项只传 `itemId` 字符串和这两份布局。选品必须是本人的有效衣物，同款不同件可共存，同一 ID 不能重复。两份布局用画布百分比记录中心和宽高，取景与图层规则见[搭配明细表](../aio-life-server/docs/数据库表结构.md#wardrobe_outfit_item--搭配选品与两种画布排版)。
 
-更新必传正整数 `version`，省略字段保留，传 `items` 即完整替换选品顺序及两种排版。搭配名称 `name` 选填，最多 100 个字符。新建留空或更新时传 `null`、空字符串或纯空白，均保存为 `null`，展示时隐藏名称。`scene` 是最多 50 字的自由文本，去除首尾空白，空白或 `null` 清空，不能提交「其他」「全部」。`season` 传春夏秋冬数组，`[]` 或 `null` 清空。`remark` 可显式清空，`rating` 为 0～5，`displayMode` 为 `WEAR` 或 `FLAT`。删除使用 `DELETE /wardrobe/outfits/{id}?version=当前版本`。版本冲突时保留草稿，不覆盖或自动重试。删除搭配保留衣物，被有效搭配引用的衣物需先从搭配移除。
+更新必传正整数 `version`，省略字段保留，传 `items` 即完整替换选品顺序及两种排版。搭配名称 `name` 选填，最多 100 个字符。新建留空或更新时传 `null`、空字符串或纯空白，均保存为 `null`，展示时隐藏名称。`scene` 为字符串数组，如 `["通勤","约会"]`，每项最多 50 字，去除首尾空白后按提交顺序去重。禁止空白项、`null` 元素和「其他」「全部」。更新时传数组整体替换，`[]` 或 `null` 清空，未选时返回 `null`。`season` 传春夏秋冬数组，`[]` 或 `null` 清空。`remark` 可显式清空，`rating` 为 0～5，`displayMode` 为 `WEAR` 或 `FLAT`。删除使用 `DELETE /wardrobe/outfits/{id}?version=当前版本`。版本冲突时保留草稿，不覆盖或自动重试。删除搭配保留衣物，被有效搭配引用的衣物需先从搭配移除。
 
 ## 日期与时间
 
