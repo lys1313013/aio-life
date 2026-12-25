@@ -11,12 +11,12 @@ import unittest
 
 
 SCRIPTS = Path(__file__).resolve().parent
-SERVICES = ['aio-life-query', 'hasura', 'postgresql-connector']
-IMAGE_VARIABLES = ['AIO_QUERY_GATEWAY_IMAGE', 'AIO_QUERY_ENGINE_IMAGE', 'AIO_QUERY_CONNECTOR_IMAGE']
-OLD_IMAGES = ['registry.test:5000/query:sha-old', 'registry.test:5000/engine@sha256:abc', 'connector:sha-old']
-LATEST_IMAGES = ['registry.test:5000/query:latest', 'registry.test:5000/engine:hasura-latest', 'connector:connector-latest']
-OLD_IDS = ['sha256:' + digit * 64 for digit in 'abc']
-NEW_IDS = ['sha256:' + digit * 64 for digit in 'def']
+SERVICES = ['aio-life-query']
+IMAGE_VARIABLES = ['AIO_QUERY_GATEWAY_IMAGE']
+OLD_IMAGES = ['registry.test:5000/query:sha-old']
+LATEST_IMAGES = ['registry.test:5000/query:latest']
+OLD_IDS = ['sha256:' + 'a' * 64]
+NEW_IDS = ['sha256:' + 'd' * 64]
 
 
 class QueryStackUpdateTest(unittest.TestCase):
@@ -33,22 +33,6 @@ class QueryStackUpdateTest(unittest.TestCase):
         origin.mkdir()
         self.git(origin, 'init', '-q', '-b', 'main')
         (origin / 'scripts').mkdir()
-        generator = origin / 'scripts' / 'build_metadata.py'
-        generator.write_text(textwrap.dedent('''\
-            import json
-            import os
-            from pathlib import Path
-            import sys
-
-            assert os.environ['AIO_QUERY_WEBHOOK_KEY'] == 'fixture-webhook'
-            assert os.environ['AIO_QUERY_CONNECTOR_KEY'] == 'fixture-connector'
-            destination = Path(sys.argv[2])
-            destination.mkdir(parents=True, exist_ok=True)
-            for name in ('open_dd.json', 'auth_config.json', 'configuration.json', 'ndc-schema.json'):
-                (destination / name).write_text(json.dumps({'release': Path(__file__).with_name('release').read_text()}))
-                if os.getenv('QUERY_TEST_GENERATOR_FAIL'):
-                    sys.exit(1)
-        '''))
         (origin / 'scripts' / 'release').write_text('old')
         self.commit(origin)
         self.old_revision = self.git(origin, 'rev-parse', 'HEAD')
@@ -58,18 +42,9 @@ class QueryStackUpdateTest(unittest.TestCase):
         self.commit(origin)
         self.new_revision = self.git(origin, 'rev-parse', 'HEAD')
 
-        self.output = self.root / 'metadata'
-        self.output.mkdir()
-        (self.output / 'open_dd.json').write_text('existing')
-        services = {name: {'image': image} for name, image in zip(SERVICES, OLD_IMAGES)}
-        services['aio-life-query']['environment'] = {'AIO_QUERY_WEBHOOK_KEY': 'fixture-webhook'}
-        services['postgresql-connector']['environment'] = {'HASURA_SERVICE_TOKEN_SECRET': 'fixture-connector'}
-        services['hasura']['volumes'] = [{'source': str(self.output), 'target': '/metadata'}]
-        services['hasura']['group_add'] = [str(self.output.stat().st_gid)]
         self.env = {**os.environ, 'PATH': f"{self.root}{os.pathsep}{os.environ['PATH']}",
-                    'QUERY_TEST_CONFIG': json.dumps({'services': services}),
+                    'QUERY_TEST_IMAGE': OLD_IMAGES[0],
                     'QUERY_TEST_LOG': str(self.root / 'docker.log'),
-                    'QUERY_TEST_OUTPUT': str(self.output / 'open_dd.json'),
                     'QUERY_TEST_SOURCE': str(self.source),
                     'QUERY_TEST_RUNNING': json.dumps(dict.fromkeys(SERVICES, 'true')),
                     'QUERY_TEST_REVISIONS': json.dumps(dict.fromkeys(LATEST_IMAGES, self.new_revision))}
@@ -96,13 +71,12 @@ class QueryStackUpdateTest(unittest.TestCase):
                 running = json.loads(os.environ['QUERY_TEST_RUNNING'])
                 print(dict(zip({SERVICES!r}, {OLD_IDS!r}))[args[1]], running[args[1]])
             elif args[3] == 'config':
-                print(os.environ['QUERY_TEST_CONFIG'])
+                assert args[4:] == ['--images', 'aio-life-query']
+                print(os.environ['QUERY_TEST_IMAGE'])
             elif args[3:6] == ['ps', '--all', '--quiet']:
                 if args[6] in json.loads(os.environ['QUERY_TEST_RUNNING']):
                     print(args[6])
             elif args[3] == 'up':
-                with open(os.environ['QUERY_TEST_LOG'] + '.metadata', 'a') as log:
-                    log.write(Path(os.environ['QUERY_TEST_OUTPUT']).read_text() + '\\n')
                 if images == {NEW_IDS!r} and os.getenv('QUERY_TEST_UP_FAIL'):
                     sys.exit(1)
                 if images == {NEW_IDS!r} and os.getenv('QUERY_TEST_SWITCH_CONFLICT'):
@@ -129,32 +103,23 @@ class QueryStackUpdateTest(unittest.TestCase):
                               env=self.env, capture_output=True, text=True)
 
     def test_latest_overrides_pinned_tags_and_fetches_matching_source(self):
-        (self.output / 'local-note.txt').write_text('operator note')
         result = self.latest()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.git(self.source, 'rev-parse', 'HEAD'), self.new_revision)
         self.assertEqual(self.git(self.source, 'rev-parse', 'main'), self.old_revision)
-        self.assertEqual(json.loads((self.output / 'open_dd.json').read_text()), {'release': 'new'})
-        self.assertEqual((self.output / 'local-note.txt').read_text(), 'operator note')
-        backups = list((self.root / 'backups').glob('query-stack-*/metadata/open_dd.json'))
-        self.assertEqual([path.read_text() for path in backups], ['existing'])
         compose_updates = [(args[3:], images) for args, images in self.commands()
                            if args[0] == 'compose' and args[3] in ('pull', 'up')]
         self.assertEqual([args[0] for args, _ in compose_updates], ['pull', 'up'])
         self.assertEqual(compose_updates[0][0], ['pull', '--policy', 'always', *SERVICES])
         self.assertEqual([images for _, images in compose_updates], [LATEST_IMAGES, NEW_IDS])
-        self.assertTrue(all(args[-3:] == SERVICES for args, _ in compose_updates))
-        self.assertNotIn('fixture-webhook', result.stdout + result.stderr)
+        self.assertTrue(all(args[-1:] == SERVICES for args, _ in compose_updates))
 
-    def test_mixed_releases_stop_before_switching_source_or_rebuilding(self):
-        revisions = dict.fromkeys(LATEST_IMAGES, self.new_revision)
-        revisions[LATEST_IMAGES[2]] = self.old_revision
-        self.env['QUERY_TEST_REVISIONS'] = json.dumps(revisions)
+    def test_missing_revision_stops_before_rebuild(self):
+        self.env['QUERY_TEST_REVISIONS'] = json.dumps({LATEST_IMAGES[0]: ''})
         result = self.latest()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('Query image revisions differ', result.stderr)
+        self.assertIn('missing a valid Git revision', result.stderr)
         self.assertEqual(self.git(self.source, 'rev-parse', 'HEAD'), self.old_revision)
-        self.assertEqual((self.output / 'open_dd.json').read_text(), 'existing')
         self.assertFalse(any(args[0] == 'compose' and args[3] == 'up' for args, _ in self.commands()))
 
     def test_dirty_query_checkout_is_preserved(self):
@@ -182,18 +147,16 @@ class QueryStackUpdateTest(unittest.TestCase):
                                 env=self.env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.git(self.source, 'rev-parse', 'HEAD'), self.old_revision)
-        self.assertEqual(json.loads((self.output / 'open_dd.json').read_text()), {'release': 'old'})
         commands = self.commands()
         self.assertEqual([args[2] for args, _ in commands if args[:2] == ['image', 'inspect']], OLD_IMAGES)
         self.assertFalse(any(args[0] == 'compose' and args[3] == 'pull' for args, _ in commands))
 
-    def test_failed_metadata_staging_preserves_live_files_and_checkout(self):
-        self.env['QUERY_TEST_GENERATOR_FAIL'] = '1'
-        result = self.latest()
+    def test_explicit_revision_mismatch_stops_before_rebuild(self):
+        self.env['QUERY_TEST_REVISIONS'] = json.dumps({OLD_IMAGES[0]: self.new_revision})
+        result = subprocess.run(['python3', str(self.scripts / 'update-query-stack.py'), '--no-pull'],
+                                env=self.env, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(self.git(self.source, 'symbolic-ref', '--short', 'HEAD'), 'main')
-        self.assertEqual(self.git(self.source, 'rev-parse', 'HEAD'), self.old_revision)
-        self.assertEqual((self.output / 'open_dd.json').read_text(), 'existing')
+        self.assertIn('differs from', result.stderr)
         self.assertFalse(any(args[0] == 'compose' and args[3] == 'up' for args, _ in self.commands()))
 
     def assert_restored(self, result):
@@ -201,14 +164,10 @@ class QueryStackUpdateTest(unittest.TestCase):
         self.assertIn('previous deployment restored', result.stderr)
         self.assertEqual(self.git(self.source, 'symbolic-ref', '--short', 'HEAD'), 'main')
         self.assertEqual(self.git(self.source, 'rev-parse', 'HEAD'), self.old_revision)
-        self.assertEqual((self.output / 'open_dd.json').read_text(), 'existing')
         self.assertEqual([images for args, images in self.commands()
                           if args[0] == 'compose' and args[3] == 'up'], [NEW_IDS, OLD_IDS])
-        metadata = Path(self.env['QUERY_TEST_LOG'] + '.metadata').read_text().splitlines()
-        self.assertEqual(json.loads(metadata[0]), {'release': 'new'})
-        self.assertEqual(metadata[1:], ['existing'])
 
-    def test_failed_start_restores_metadata_and_running_images(self):
+    def test_failed_start_restores_running_image(self):
         self.env['QUERY_TEST_UP_FAIL'] = '1'
         self.assert_restored(self.latest())
 
@@ -217,7 +176,7 @@ class QueryStackUpdateTest(unittest.TestCase):
         self.assert_restored(self.latest())
         self.assertEqual((self.source / 'scripts' / 'release').read_text(), 'operator edit')
 
-    def test_unhealthy_release_restores_metadata_and_running_images(self):
+    def test_unhealthy_release_restores_running_image(self):
         self.env['QUERY_TEST_HEALTH_FAIL'] = '1'
         script = str(self.scripts / 'update-query-stack.py')
         result = subprocess.run([sys.executable, '-c',
@@ -227,14 +186,12 @@ class QueryStackUpdateTest(unittest.TestCase):
         self.assertIn('readiness failed', result.stderr)
         self.assert_restored(result)
 
-    def test_failed_first_deployment_removes_new_containers_and_metadata(self):
+    def test_failed_first_deployment_removes_new_container(self):
         self.env['QUERY_TEST_UP_FAIL'] = '1'
         self.env['QUERY_TEST_RUNNING'] = '{}'
-        shutil.rmtree(self.output)
         result = self.latest()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('previous deployment restored', result.stderr)
-        self.assertFalse(self.output.exists())
         self.assertIn(['rm', '--stop', '--force', *SERVICES],
                       [args[3:] for args, _ in self.commands() if args[0] == 'compose'])
 
