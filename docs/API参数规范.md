@@ -61,7 +61,7 @@ Web 和移动端消息中心先读取会话摘要，选中后再读取消息。�
 
 `GET /wardrobe/outfits/{id}`、`POST /wardrobe/outfits` 与 `PUT /wardrobe/outfits/{id}` 均返回完整搭配。列表和详情的每条明细包含 `item`（现有衣物 VO）、`flatLayout` 和 `wearLayout`。创建必传非空 `items`，每项只传 `itemId` 字符串和这两份布局。选品必须是本人的有效衣物，同款不同件可共存，同一 ID 不能重复。两份布局用画布百分比记录中心和宽高，取景与图层规则见[搭配明细表](../aio-life-server/docs/数据库表结构.md#wardrobe_outfit_item--搭配选品与两种画布排版)。
 
-更新必传正整数 `version`，省略字段保留，传 `items` 即完整替换选品顺序及两种排版。名称新建留空时生成，更新时不可清空。`scene` 是最多 50 字的自由文本，去除首尾空白，空白或 `null` 清空，不能提交「其他」「全部」。`season` 传春夏秋冬数组，`[]` 或 `null` 清空。`remark` 可显式清空，`rating` 为 0～5，`displayMode` 为 `WEAR` 或 `FLAT`。删除使用 `DELETE /wardrobe/outfits/{id}?version=当前版本`。版本冲突时保留草稿，不覆盖或自动重试。删除搭配保留衣物，被有效搭配引用的衣物需先从搭配移除。
+更新必传正整数 `version`，省略字段保留，传 `items` 即完整替换选品顺序及两种排版。搭配名称 `name` 选填，最多 100 个字符。新建留空或更新时传 `null`、空字符串或纯空白，均保存为 `null`，展示时隐藏名称。`scene` 是最多 50 字的自由文本，去除首尾空白，空白或 `null` 清空，不能提交「其他」「全部」。`season` 传春夏秋冬数组，`[]` 或 `null` 清空。`remark` 可显式清空，`rating` 为 0～5，`displayMode` 为 `WEAR` 或 `FLAT`。删除使用 `DELETE /wardrobe/outfits/{id}?version=当前版本`。版本冲突时保留草稿，不覆盖或自动重试。删除搭配保留衣物，被有效搭配引用的衣物需先从搭配移除。
 
 ## 日期与时间
 
