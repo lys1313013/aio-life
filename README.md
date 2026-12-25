@@ -64,7 +64,7 @@ cd aio-life
 
 ### 本地 Query 配置
 
-根目录 `./start.sh` 默认调用 [aio-life-query/start.sh](aio-life-query/start.sh)，自动启用后端 Query 鉴权、同步服务密钥并设置目标查询地址。Query 脚本使用 Docker Compose 从当前源码构建一个直连 PostgreSQL 的容器。启动前准备 Docker 和 OpenSSL，首次构建还需访问上游镜像和 Maven 仓库。
+根目录 `./start.sh` 默认调用 [aio-life-query/start.sh](aio-life-query/start.sh)，自动启用后端 Query 鉴权、同步服务密钥并设置目标查询地址。Query 直接拉取 GitHub Actions 发布到 ACR 的 `linux/amd64` 镜像，默认使用 `latest`。启动前准备 Docker Compose、镜像拉取权限和 OpenSSL。修改 Query 源码后，需等新镜像发布才能从这个入口运行新版本。
 
 在 [aio-life-query](aio-life-query/README.md) 仓库的 `.env.local` 中保存容器可达的[专用只读连接](aio-life-query/deploy/readonly-account.sql.example)。以下为 Docker Desktop 访问宿主机 PostgreSQL 的示例，凭据中的特殊字符需 URL 编码。文件已被 Git 忽略，建议将权限设为 `600`。
 
@@ -91,50 +91,85 @@ ln -s "$(pwd)/aio-life-server/src/main/resources/skills/aio-life-api" "${CODEX_H
 
 ## 镜像编排
 
-根目录 [docker-compose.yml](docker-compose.yml) 运行已发布的 Web 和后端镜像，Web 映射到 `8080`，后端映射到 `45678` 和 `45679`。它不从本地源码构建，也不包含 PostgreSQL、Redis、MinIO 或数据库初始化；依赖服务和库结构须先准备完成。
+[统一 Compose](docker-compose.yml) 定义六个服务。平时运行网关、Web、一个后端和一个 Query。发布时先切后端，旧后端退出后再切 Query，最多同时运行五个应用容器。Web 单实例更新期间，API 和 Query 仍由[网关 Nginx](nginx/gateway.conf)直接转发。
 
-在本地 `.env` 中补齐后端配置，再使用 `docker compose up -d`。依赖地址必须能从容器访问，不能直接照抄示例中的 `localhost`；镜像仓库需要相应拉取权限。部署时将管理端口 `45679` 限制在受信网络，具体镜像构建和发布步骤见各端 README。
+| 入口 | 去向 |
+| --- | --- |
+| 宝塔原有的 `localhost:8080/` | 网关 → `frontend:8080` |
+| `8080/api/` | 在线后端，拦截内部路径 `/api/internal/` |
+| `8080/query-api/api/v1/` | 在线 Query 的 `/api/v1/`，保留查询参数 |
+| `backend:45678`、`backend:45679` | 网关 → 在线后端的 API（含 Query 鉴权）和监控 |
+| `aio-life-query:45680` | 网关 → 在线 Query 的 `/api/v1/`、`/graphql`、`/mcp` |
 
-### 独立启动 Query
+四个宿主机端口只绑定 `127.0.0.1`。宝塔保持原配置。迁移前检查是否还有其他机器直连原端口，特别是监控采集。后端信任代理的配置须与新的网关地址匹配。
 
-[docker-compose-query.yml](docker-compose-query.yml) 使用独立项目名 `aio-life-query`，只运行 `aio-life-query` 一个容器。它向现有业务后端校验凭据，通过 MyBatis 和专用只读账号查询 PostgreSQL 18+。Redis 复用后端的 `AIO_LIFE_REDIS_HOST/PORT/PASSWORD`，可用 `AIO_QUERY_REDIS_HOST/PORT/PASSWORD` 覆盖，仅使用 `aioQuery:` 前缀的限流和并发键。
+### 部署准备
 
-1. 启动主 Compose 和已有依赖。Query 通过共享的 `aio-life` 网络访问 `http://backend:45678/api/internal/query/access/check-token`，Web 通过 `aio-life-query:45680` 访问 Query。不同网络名可以设置 `AIO_QUERY_BACKEND_NETWORK`。后端在其他主机时，指定容器可达的 `AIO_QUERY_ACCESS_URL`，并准备好 Query 和反向代理共用的网络。
-2. 在根目录 `.env` 中按 [.env.example](.env.example) 配置 `AIO_LIFE_QUERY_ACCESS_ENABLED=true`、`AIO_LIFE_QUERY_ACCESS_SERVICE_KEY` 和同值的 `AIO_QUERY_SERVICE_KEY`。目标自动进度需要 `AIO_LIFE_GOAL_QUERY_URL=http://aio-life-query:45680/graphql`。后端配置发生变化时，用主 Compose 更新后端容器。
-3. 在 `AIO_QUERY_DATABASE_URL` 中填写从 **Query 容器** 可达的只读 PostgreSQL URI。按[只读账号示例](aio-life-query/deploy/readonly-account.sql.example)核对列权限、默认只读和 5 秒查询时限。可沿用符合条件的现有账号。数据库访问控制需允许 Query 所在网络。生产建议将 `AIO_QUERY_GATEWAY_IMAGE` 固定到直连版本的标签或 digest。
-4. 在主仓库执行以下命令。首次从多容器版本切换时先阅读[升级步骤](aio-life-query/docs/Docker与GitHubActions.md#从多容器版本升级)，保留审计卷。若 PostgreSQL 按 Docker 来源网段授权，保留已有的 `aio-life-query_database-outbound` 网络，避免执行会重建该网络的 `down`。编排使用 [`gw_priority`](https://docs.docker.com/reference/compose-file/container-spec/#gw_priority) 将默认出口固定到该网络，同网段的后端仍走 `aio-life`。先用新镜像验证连接，切换后只移除确认过的旧 Query 组件。
+- 服务器统一使用 [run.sh](run.sh) 运维，本地开发仍用 [start.sh](start.sh)。服务器同时保留 [docker-compose.yml](docker-compose.yml)、[nginx/gateway.conf](nginx/gateway.conf)、本机 `.env`、初始化生成的 `.env.gateway/` 和已有备份。需要 Bash、`flock`、`jq`、`awk`、支持 [gw_priority](https://docs.docker.com/reference/compose-file/services/#gw_priority) 和 `--wait` 的 Docker Compose、ACR 拉取权限及下方 SkyWalking 网络。预留一个额外 JVM、数据库连接和 Redis 连接的容量。
+- 按 [.env.example](.env.example) 配置 PostgreSQL 18+、Redis、MinIO 和认证密钥等。依赖地址必须从容器可达。Compose 插值优先读取当前 Shell 同名变量，部署前排除其他环境的覆盖。数据库升级独立执行，发布窗口内两个版本都须能读写当前结构。定时任务也有短暂重叠，新任务需支持多实例互斥或幂等。
+- 设置 `AIO_LIFE_QUERY_ACCESS_SERVICE_KEY`（可用 `openssl rand -hex 32` 生成）和 `AIO_QUERY_DATABASE_URL`。两端自动使用同一服务密钥。Query 使用[专用列级只读账号](aio-life-query/deploy/readonly-account.sql.example)，核对默认只读、5 秒查询时限和来源网段。默认复用后端 Redis，可用 `AIO_QUERY_REDIS_HOST/PORT/PASSWORD` 覆盖。保留默认内部鉴权和 GraphQL 地址，避免指向某个颜色的容器。
+- 复用外部审计卷 `aio-life-query_audit` 和已获数据库访问授权的出口网络 `aio-life-query_database-outbound`。已有部署先核实实际名称，禁止删除重建。仅在全新环境首次创建时运行 `docker volume create aio-life-query_audit` 和 `docker network create aio-life-query_database-outbound` 并核对数据库授权。旧审计文件留在卷根目录，新记录按 `blue/`、`green/` 分开写入，归档时覆盖三个位置。
 
-```bash
-docker compose -f docker-compose-query.yml config --quiet
-docker compose -f docker-compose-query.yml pull
-docker compose -f docker-compose-query.yml up -d --no-build
-docker compose -f docker-compose-query.yml ps
-```
+### 首次部署与旧环境迁移
 
-宿主机只绑定回环端口 `45680`。Web 继续走 `/query-api/api/v1/`，外部客户端通过 HTTPS 访问 `/api/v1/`、`/graphql`、`/mcp`。内部鉴权和管理端点不公开。审计保存在独立 `audit` 卷。可选用 Query 仓库的 `deploy/compose.yml` 独立部署，同一环境只使用一份编排。
-
-#### 更新与恢复
-
-[scripts/update-query.sh](scripts/update-query.sh) 拉取配置镜像仓库的 `latest`，仅对本次更新覆盖标签。脚本要求独立的 `aio-life-query` Git 工作区干净，核对镜像 Git 版本，必要时从 `origin/main` 获取对应提交，再用已核验的镜像 ID 重建服务。健康检查通过后才切换 Query 源码至对应提交。启动、健康检查或源码切换失败时，使用之前的镜像 ID 恢复原运行状态。更新期间保持 Compose 和 `.env` 参数不变。
+已有部署先备份原 `.env`、两份 Compose 和运行镜像 ID，保留原项目名。下例假定旧文件已保存为 `backups/main.yml` 和 `backups/query.yml`，原 Query 项目名为 `aio-life-query`。只在旧环境使用对应的停服命令，不执行 `down`。预热时 Compose 可能提示旧 `backend` 为孤立容器，此时它仍在提供服务，不要加 `--remove-orphans`。
 
 ```bash
-./scripts/update-query.sh
+docker compose --profile '*' config --quiet
+docker volume inspect aio-life-query_audit
+docker network inspect aio-life-query_database-outbound
+docker compose --profile blue pull
+# 蓝实例不绑定宿主端口，可以在原服务仍在线时预热
+docker compose up -d --no-deps --no-recreate --wait --wait-timeout 180 backend-blue query-blue
+
+# 仅迁移已有部署时，确认预热成功后在维护窗口交接端口
+docker compose --project-directory . -f backups/query.yml -p aio-life-query stop aio-life-query
+docker compose --project-directory . -f backups/main.yml stop frontend backend
+
+./run.sh init
+./run.sh status
+docker compose exec -T gateway curl -fsS http://127.0.0.1:8090/active
 ```
 
-使用本地已拉取的镜像时加 `--no-pull`。部署指定版本时，先将 Query 源码与 `AIO_QUERY_GATEWAY_IMAGE` 对齐，再执行 `python3 scripts/update-query-stack.py`。健康检查通过后仍需用有效凭据验证实际业务查询。
+首次交接端口可能短暂中断。初始化成功应显示 `backend-blue query-blue`。验证首页、登录、Query 目录、明细和汇总。首次迁移失败时可修复后重试 `init`，或先用新编排停止网关及应用，再恢复旧文件、环境和备份镜像启动原服务。确认新部署稳定后再清理旧容器。
+
+### 蓝绿发布与回退
+
+```bash
+./run.sh                   # 只显示状态和帮助
+./run.sh status            # 查看在线路由、容器状态和回滚记录
+./run.sh help              # 查看命令用法
+./run.sh logs backend      # 当前在线后端的最近 100 行日志
+./run.sh logs query -f     # 持续跟踪执行命令时所在的 Query 实例
+./run.sh logs frontend     # Web 日志
+./run.sh logs nginx        # 网关日志
+
+./run.sh update            # 拉取镜像，依次更新有变化的后端、Query、Web
+./run.sh update backend    # 只检查并更新后端
+./run.sh update query      # 只检查并更新 Query
+./run.sh update frontend   # 只检查并更新 Web
+./run.sh restart           # 使用各自当前在线镜像，依次重启三个业务服务
+./run.sh restart backend   # 不拉取镜像，重新加载后端配置
+./run.sh restart query     # 不拉取镜像，重新加载 Query 配置
+./run.sh restart frontend  # 使用当前镜像重建单实例 Web
+./run.sh rollback backend  # 切回上一个后端镜像
+./run.sh rollback query    # 独立切回上一个 Query 镜像
+./run.sh reload nginx      # 检查配置、平滑重载并验证代理
+./run.sh drain             # 确认在线路由后，等待并停止残留的备用实例
+```
+
+- `update` 和 `restart` 省略服务名等同于指定 `all`。两者都先固定所有目标镜像，再逐个操作。即使指定单个服务，`update` 也会跳过相同镜像。只改了 `.env` 或 Compose 时用 `restart`，按在线容器的镜像 ID 重建，不拉取镜像，不覆盖上一个不同版本的回滚记录。Web 重建可能短暂影响页面访问。
+- 写操作共用 `.env.update.lock` 发布锁。状态、帮助和日志不占用发布锁。后端和 Query 的更新、重启及回滚均使用蓝绿切换。后端最多等待 180 秒，Query 最多等待 90 秒。后端探测 `/api/auth/legal` 的数值成功码，Query 匿名访问目录必须返回 HTTP 401 和 `AUTH_REQUIRED`。随后执行 `nginx -t`、平滑重载、确认在线版本并复验代理入口。匿名检查不能代替用有效账号验收业务查询。
+- 后端和 Query 分别回退。切换前失败保留原路由，切换或代理验证失败时脚本尝试切回该服务的旧实例并返回非零状态。例如后端已成功、Query 切换失败时，后端继续运行新版。Web 更新失败时尝试恢复原前端镜像和运行状态。脚本结束后出现的故障需要人工判断和回退。
+- 脚本等待旧 Nginx 工作进程退出。等待超时或无法确认回切时保留两个实例，停止后续发布。先检查 `./run.sh status` 和 `./run.sh logs nginx`。确认路由正确且当前实例健康后，可运行 `./run.sh drain`。若磁盘和在线路由不一致，先核实健康实例、恢复一致的路由配置，避免盲目重启网关。
+- 保留部署目录中的 `.env.gateway/`，其中 `active.conf` 保存两条路由，`backend.previous` 和 `query.previous` 记录上个不同版本的本地镜像 ID。手动回退要求该镜像仍在本机，沿用当前配置，不回退数据库或密钥。Query 可设置 `AIO_QUERY_IMAGE_TAG=sha-<完整提交号>` 固定版本。不要直接全量 `up` 或对在线实例执行强制重建。
+- 网关本身不随日常发布重建。单独修改 Nginx 配置后执行 `./run.sh reload nginx`，脚本先校验配置，再确认新工作进程、在线路由、后端、Query 和前端入口。更换网关镜像或端口需另行安排维护窗口。
 
 ### SkyWalking（Compose 默认启用）
 
-后端两条镜像构建路径均内置固定版本的 Java Agent，构建时裁剪后端未使用的插件。[docker-compose.yml](docker-compose.yml) 已包含 Agent 启用参数和网络配置，部署只使用这一份文件。先启动 SkyWalking，确保其 Docker 网络和 OAP 已就绪，再发布并拉取包含 Agent 的后端镜像：
+后端镜像已包含裁剪后的 Agent。蓝绿实例同时加入 `aio-life` 和外部 `skywalking_default` 网络，默认向 `skywalking-oap:11800` 上报，控制台服务名为 `aio-life-server`。可在 `.env` 覆盖 `SKYWALKING_NETWORK`、`SW_AGENT_COLLECTOR_BACKEND_SERVICES`、`SW_AGENT_NAME`。先启动 SkyWalking 并确认 OAP 可用。
 
-```bash
-docker compose pull backend
-docker compose up -d --no-deps backend
-```
-
-这会重建后端容器，Web 容器无需重建；整套服务也可直接执行 `docker compose up -d`。后端同时加入原 `aio-life` 网络和已有的 `skywalking_default` 网络，默认向 `skywalking-oap:11800` 上报，控制台服务名为 `aio-life-server`。可在 `.env` 覆盖 `SKYWALKING_NETWORK`、`SW_AGENT_COLLECTOR_BACKEND_SERVICES`、`SW_AGENT_NAME`。外部网络必须已存在，否则 Compose 启动会失败；容器内的 `127.0.0.1` 不能用来连接另一个容器中的 OAP。
-
-Compose 会将已有的 `JAVA_TOOL_OPTIONS` 与 Agent 参数合并，不要在 `.env` 中重复填写同一个 `-javaagent`。`SW_AGENT_SAMPLE=-1` 表示不限制每三秒采样数量；OAP 也须设置为 100% 采样，7 天保留期在存储端设置。Agent 已在镜像内，无需宿主机目录挂载，Agent 日志通过 `docker logs aio-life-server` 查看。镜像单独运行时仍需手动启用 Agent；使用本仓库 Compose 时自动启用。日志关联及验证方法见[后端部署说明](aio-life-server/README.md#skywalking-java-agent)。
+Compose 会将已有的 `JAVA_TOOL_OPTIONS` 与 Agent 参数合并，不要在 `.env` 中重复填写同一个 `-javaagent`。`SW_AGENT_SAMPLE=-1` 表示不限制每三秒采样数量；OAP 也须设置为 100% 采样，7 天保留期在存储端设置。Agent 已在镜像内，无需宿主机目录挂载，Agent 日志通过 `docker compose --profile '*' logs backend-blue backend-green` 查看。镜像单独运行时仍需手动启用 Agent；使用本仓库 Compose 时自动启用。日志关联及验证方法见[后端部署说明](aio-life-server/README.md#skywalking-java-agent)。
 
 Java Agent 9.8.0 追踪 Lettuce 响应式命令时可能反复抛出[空指针异常](https://github.com/apache/skywalking/issues/14178)。Compose 默认通过 `SW_EXCLUDE_PLUGINS` 禁用 Lettuce 追踪，Redis 访问、健康检查及其他插件保持启用。若在 `.env` 中自行设置该变量，需保留 `lettuce-common,lettuce-5.x-6.4.x,lettuce-6.5.x`。升级到包含修复的 Agent 后，可显式设为空值并重建后端容器，验证健康检查和 Redis 链路后再移除默认排除项。
 

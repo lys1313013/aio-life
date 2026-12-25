@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# 真实 Nginx 与 Compose，Node 代替业务镜像。独立项目和随机端口，不访问业务网络或仓库。
+set -euo pipefail
+cd "$(dirname "$0")/.."
+work=$(mktemp -d)
+cp -R run.sh docker-compose.yml nginx "$work/"
+cd "$work"
+export COMPOSE_PROJECT_NAME="gateway-test-$$"
+REAL_DOCKER=$(command -v docker)
+export REAL_DOCKER
+dc() { "$REAL_DOCKER" compose --profile '*' "$@"; }
+cleanup() {
+    if [[ -e ready ]]; then
+        dc down -v --timeout 2 >/dev/null
+        "$REAL_DOCKER" image rm "$COMPOSE_PROJECT_NAME:new" >/dev/null 2>&1 || true
+    fi
+    rm -rf "$work"
+}
+trap cleanup EXIT
+cat > .env <<'ENV'
+AIO_QUERY_DATABASE_URL=postgresql://fixture
+AIO_QUERY_SERVICE_KEY=fixture
+AIO_LIFE_REDIS_HOST=fixture
+ENV
+env -i PATH="$PATH" HOME="$HOME" COMPOSE_PROJECT_NAME="$COMPOSE_PROJECT_NAME" \
+    docker compose --profile '*' config --format json | jq '
+    del(.services[].container_name) |
+    .networks |= with_entries(.value = {}) |
+    .volumes.audit = {} |
+    .services.gateway.ports = [{"target":8080,"host_ip":"127.0.0.1"}] |
+    .services |= with_entries(if .key == "gateway" then . else
+      .key as $name |
+      .value |= {
+        image: "node:22-alpine", networks, profiles: (.profiles // []), restart: "no",
+        environment: {ROLE:$name, CONFIG_MARKER:"${CONFIG_MARKER:-old}"},
+        volumes: ["./fixture.js:/fixture.js:ro"],
+        entrypoint: ["node","/fixture.js"],
+        healthcheck:{test:["CMD","wget","-qO-","http://127.0.0.1:45679/actuator/health"],interval:"1s"}
+      } end)
+' > test.json
+mv test.json docker-compose.yml
+touch ready
+cat > fixture.js <<'JS'
+const http = require("http");
+const role = process.env.ROLE;
+console.log('fixture online ' + role);
+const reply = (req, res) => {
+  if (req.url.endsWith("/slow")) {
+    res.write(role);
+    return setTimeout(() => res.end("-done"), 12000);
+  }
+  const bad = process.env.BAD === "always" || (process.env.BAD === "proxy" && req.headers["x-real-ip"]);
+  if (req.url === "/api/v1/datasets") {
+    res.statusCode = bad ? 200 : 401;
+    return res.end(JSON.stringify({rscode:"AUTH_REQUIRED"}));
+  }
+  if (req.url === "/api/auth/legal") {
+    return res.end(JSON.stringify({code: bad ? 1 : 0, data:{version:role}}));
+  }
+  res.end(role + req.url);
+};
+for (const port of [45678,45679,45680,8080]) http.createServer(reply).listen(port);
+JS
+# 仅替换远程拉取。macOS 没有 flock 时不模拟并发，锁另由脚本测试覆盖。
+mkdir bin
+cat > bin/docker <<'SH'
+#!/usr/bin/env bash
+if [[ $* == *' pull --policy always '* ]]; then
+    [[ ${NO_PULL:-0} != 1 ]] || exit 1
+    exit 0
+fi
+exec "$REAL_DOCKER" "$@"
+SH
+if ! command -v flock >/dev/null; then printf '#!/bin/sh\nexit 0\n' > bin/flock; fi
+chmod +x bin/*
+export PATH="$work/bin:$PATH"
+./run.sh init
+url=http://$(dc port gateway 8080)
+get() { curl -fsS --max-time 20 "$url$1"; }
+assert_equal() {
+    if [[ $1 != "$2" ]]; then
+        echo "预期 $2，实际 $1" >&2
+        exit 1
+    fi
+}
+running() { dc ps --services --status running | sort | paste -sd ' ' -; }
+check_api() {
+    if [[ ${3:-} == without-web ]]; then
+        assert_equal "$(running)" "$1 gateway $2"
+    else
+        assert_equal "$(running)" "$1 frontend gateway $2"
+    fi
+    assert_equal "$(get /api/id)" "$1/api/id"
+    assert_equal "$(get '/query-api/api/v1/test?a=1')" "$2/api/v1/test?a=1"
+    assert_equal "$(dc exec -T "$2" wget -qO- http://backend:45678/api/internal/query/access/check-token)" "$1/api/internal/query/access/check-token"
+    for path in graphql mcp; do
+        assert_equal "$(dc exec -T "$1" wget -qO- "http://aio-life-query:45680/$path")" "$2/$path"
+    done
+    assert_equal "$(dc exec -T gateway curl -fsS http://127.0.0.1:45679/actuator/health)" "$1/actuator/health"
+}
+check_api backend-blue query-blue
+assert_equal "$(get /)" frontend/
+for path in /api/internal/query/access/check-token /query-api/graphql; do
+    assert_equal "$(curl -s -o /dev/null -w '%{http_code}' "$url$path")" 404
+done
+assert_equal "$(dc exec -T gateway curl -s -o /dev/null -w '%{http_code}' http://aio-life-query:45680/actuator/health)" 404
+instances() { dc ps -q | sort; }
+old_ids=$(instances)
+NO_PULL=1 ./run.sh > summary
+grep -q 'backend-blue query-blue' summary
+grep -q '运行容器  4' summary
+grep -q '用法' summary
+./run.sh logs query | grep 'fixture online query-blue'
+printf 'invalid_directive_for_fixture;\n' > nginx/bad.conf
+if ./run.sh reload nginx; then exit 1; fi
+rm nginx/bad.conf
+./run.sh reload nginx
+./run.sh update
+./run.sh update query
+assert_equal "$(instances)" "$old_ids"
+dc stop frontend
+check_api backend-blue query-blue without-web
+dc start --wait frontend
+# 只改变测试镜像元数据，避免依赖额外构建工具。
+docker commit -c 'LABEL version=green' "$(dc ps -q backend-blue)" "$COMPOSE_PROJECT_NAME:new" >/dev/null
+candidate() {
+    jq --arg image "$COMPOSE_PROJECT_NAME:new" --arg name "$1-green" --arg bad "$2" '
+        .services[$name] |= (.image=$image | .environment.BAD=$bad)
+    ' docker-compose.yml > temp.json
+    mv temp.json docker-compose.yml
+}
+for name in backend query; do
+    for bad in always proxy; do
+        candidate "$name" "$bad"
+        if ./run.sh update "$name" >failure.log 2>&1; then exit 1; fi
+        cat failure.log
+        if [[ $bad == always ]]; then grep -q '预检失败' failure.log; else grep -q '已切回' failure.log; fi
+        check_api backend-blue query-blue
+        assert_equal "$(dc ps -q "$name-green")" ""
+    done
+    candidate "$name" ''
+done
+get /api/slow > slow &
+slow=$!
+./run.sh update > update.log 2>&1 &
+release=$!
+count=0
+query_slow=''
+backend_overlap=false
+query_overlap=false
+while kill -0 "$release" 2>/dev/null; do
+    back=$(get /api/id)
+    query=$(get /query-api/api/v1/id)
+    case $back in backend-blue/api/id|backend-green/api/id) ;; *) exit 1 ;; esac
+    case $query in query-blue/api/v1/id|query-green/api/v1/id) ;; *) exit 1 ;; esac
+    if [[ $back == backend-green/api/id && -z $query_slow ]]; then
+        get /query-api/api/v1/slow > query-slow &
+        query_slow=$!
+    fi
+    if (( count % 10 == 0 )); then
+        case $(running) in
+            'backend-blue backend-green frontend gateway query-blue') backend_overlap=true ;;
+            'backend-green frontend gateway query-blue query-green') query_overlap=true ;;
+            'backend-blue frontend gateway query-blue'|'backend-green frontend gateway query-blue'|'backend-green frontend gateway query-green') ;;
+            *) echo "发布期间运行的服务组合异常" >&2; exit 1 ;;
+        esac
+    fi
+    count=$((count + 1))
+    sleep 0.05
+done
+cat update.log
+wait "$release"
+wait "$slow"
+wait "$query_slow"
+assert_equal "$backend_overlap $query_overlap" 'true true'
+assert_equal "$(<slow)" backend-blue-done
+assert_equal "$(<query-slow)" query-blue-done
+check_api backend-green query-green
+assert_equal "$(dc ps -q backend-blue query-blue)" ""
+./run.sh status > summary
+grep -q 'backend-green query-green' summary
+assert_equal "$(grep -c '可回滚到' summary)" '2'
+./run.sh logs backend | grep 'fixture online backend-green'
+if ./run.sh init; then exit 1; fi
+dc restart gateway
+dc up --no-recreate -d --wait gateway
+url=http://$(dc port gateway 8080)
+check_api backend-green query-green
+./run.sh rollback query
+check_api backend-green query-blue
+./run.sh rollback backend
+check_api backend-blue query-blue
+# 绿槽已配置为不同镜像，重启仍须固定当前蓝槽镜像并加载新配置，不覆盖回滚记录。
+for name in backend query; do
+    cp ".env.gateway/$name.previous" "$name.previous"
+    docker inspect -f '{{.Image}}' "$(dc ps -q "$name-blue")" > "$name.image"
+    [[ $(<"$name.image") != "$(cat "$name.previous")" ]]
+done
+web=$(dc ps -q frontend)
+gw=$(dc ps -q gateway)
+echo 'CONFIG_MARKER=updated' >> .env
+NO_PULL=1 ./run.sh restart
+check_api backend-green query-green
+assert_equal "$(dc ps -q gateway)" "$gw"
+[[ $(dc ps -q frontend) != "$web" ]]
+for name in backend query; do
+    cmp ".env.gateway/$name.previous" "$name.previous"
+    assert_equal "$(docker inspect -f '{{.Image}}' "$(dc ps -q "$name-green")")" "$(<"$name.image")"
+done
+for name in backend-green query-green frontend; do
+    assert_equal "$(dc exec -T "$name" printenv CONFIG_MARKER)" updated
+done
+echo "网关验证通过，切换期间后端、Query 各 $count 次连续请求成功，两个旧请求完成，独立回退和原镜像重启成功。"

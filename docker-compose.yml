@@ -1,48 +1,133 @@
-# 后端镜像已内置经过插件裁剪的 SkyWalking Agent，本文件默认加载 Agent。
-# 先启动 SkyWalking，确保外部网络 skywalking_default 和 OAP 已就绪。
-# 常规部署使用 docker compose pull && docker compose up -d，无需叠加配置文件。
+# 首次部署 ./run.sh init，日常更新 ./run.sh update。不要对在线实例执行 up --force-recreate。
+x-query-key: &query-key ${AIO_LIFE_QUERY_ACCESS_SERVICE_KEY:-${AIO_QUERY_SERVICE_KEY:?Set a shared Query service key}}
+x-server: &server
+  image: crpi-yvha9coypdedaafa.cn-beijing.personal.cr.aliyuncs.com/lys1313013/aio-life-server:latest
+  restart: unless-stopped
+  stop_grace_period: 120s
+  # 让 Java 直接接收 SIGTERM，保留镜像和 .env 的 JVM 参数。
+  entrypoint: ["sh", "-c", "exec java $$JAVA_OPTS -jar app.jar"]
+  env_file:
+    - .env
+  environment:
+    SERVER_SHUTDOWN: graceful
+    SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 60s
+    # 未启用关系图谱时，Boot 的自动探针仍会尝试连接 localhost:7687。
+    AIO_LIFE_NEO4J_ENABLED: "${AIO_LIFE_NEO4J_ENABLED:-false}"
+    MANAGEMENT_HEALTH_NEO4J_ENABLED: "${AIO_LIFE_NEO4J_ENABLED:-false}"
+    AIO_LIFE_QUERY_ACCESS_ENABLED: "${AIO_LIFE_QUERY_ACCESS_ENABLED:-true}"
+    AIO_LIFE_QUERY_ACCESS_SERVICE_KEY: *query-key
+    AIO_LIFE_GOAL_QUERY_URL: ${AIO_LIFE_GOAL_QUERY_URL:-http://aio-life-query:45680/graphql}
+    # 保留 .env 中已有的 JVM 附加参数；不要在 JAVA_TOOL_OPTIONS 中重复添加此 Agent。
+    JAVA_TOOL_OPTIONS: "${JAVA_TOOL_OPTIONS:-} -javaagent:/opt/skywalking-agent/skywalking-agent.jar"
+    # SkyWalking 控制台显示的服务名。
+    SW_AGENT_NAME: "${SW_AGENT_NAME:-aio-life-server}"
+    # 使用 Docker 网络中的 OAP 地址；容器内 127.0.0.1 指向后端自身。
+    SW_AGENT_COLLECTOR_BACKEND_SERVICES: "${SW_AGENT_COLLECTOR_BACKEND_SERVICES:-skywalking-oap:11800}"
+    # -1 不限制每三秒采样数量，即 100% 采样；7 天保留期在 OAP/BanyanDB 配置。
+    SW_AGENT_SAMPLE: "-1"
+    # Agent 9.8.0 追踪 Lettuce 响应式命令时会抛空指针，见 apache/skywalking#14178。
+    SW_EXCLUDE_PLUGINS: "${SW_EXCLUDE_PLUGINS-lettuce-common,lettuce-5.x-6.4.x,lettuce-6.5.x}"
+    # Agent 日志输出到 docker logs，不写入镜像内的 Agent 目录。
+    SW_LOGGING_OUTPUT: CONSOLE
+  networks:
+    - aio-life
+    - skywalking
+
+x-query: &query
+  image: crpi-yvha9coypdedaafa.cn-beijing.personal.cr.aliyuncs.com/lys1313013/aio-life-query:${AIO_QUERY_IMAGE_TAG:-latest}
+  platform: linux/amd64
+  restart: unless-stopped
+  stop_grace_period: 60s
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-T", "3", "-t", "1", "-O", "/dev/null", "http://127.0.0.1:45681/actuator/health"]
+    start_period: 45s
+    start_interval: 2s
+    interval: 20s
+    timeout: 5s
+    retries: 3
+  environment: &query-env
+    AIO_QUERY_ACCESS_URL: ${AIO_QUERY_ACCESS_URL:-http://backend:45678/api/internal/query/access/check-token}
+    AIO_QUERY_MCP_ALLOWED_ORIGINS: ${AIO_QUERY_MCP_ALLOWED_ORIGINS:-}
+    AIO_QUERY_DATABASE_URL: ${AIO_QUERY_DATABASE_URL:?Set a PostgreSQL URI with a dedicated readonly account}
+    AIO_QUERY_SERVICE_KEY: *query-key
+    # 默认复用后端 Redis，可单独覆盖容器可达的连接地址。
+    AIO_QUERY_REDIS_HOST: ${AIO_QUERY_REDIS_HOST:-${AIO_LIFE_REDIS_HOST:?Set an existing Redis host reachable from aio-life-query}}
+    AIO_QUERY_REDIS_PORT: ${AIO_QUERY_REDIS_PORT:-${AIO_LIFE_REDIS_PORT:-6379}}
+    AIO_QUERY_REDIS_PASSWORD: ${AIO_QUERY_REDIS_PASSWORD:-${AIO_LIFE_REDIS_PASSWORD:-}}
+  volumes:
+    - audit:/app/audit
+  networks:
+    aio-life: {}
+    # 沿用已获 PostgreSQL 访问授权的出口，避免共享网络成为默认路由。
+    database-outbound:
+      gw_priority: 1
+
 services:
-  backend:
-    image: crpi-yvha9coypdedaafa.cn-beijing.personal.cr.aliyuncs.com/lys1313013/aio-life-server:latest
-    container_name: aio-life-server
+  backend-blue:
+    <<: *server
+    profiles: [blue]
+  backend-green:
+    <<: *server
+    profiles: [green]
+
+  # 两个版本可能同时处理请求，避免跨 JVM 追加同一个审计文件。
+  query-blue:
+    <<: *query
+    profiles: [blue]
+    environment:
+      <<: *query-env
+      AIO_QUERY_AUDIT_DIRECTORY: /app/audit/blue
+  query-green:
+    <<: *query
+    profiles: [green]
+    environment:
+      <<: *query-env
+      AIO_QUERY_AUDIT_DIRECTORY: /app/audit/green
+
+  gateway:
+    image: nginx:1.30.6-alpine3.24
     restart: unless-stopped
     ports:
-      - "45678:45678"
-      - "45679:45679"
-    env_file:
-      - .env
-    environment:
-      # 保留 .env 中已有的 JVM 附加参数；不要在 JAVA_TOOL_OPTIONS 中重复添加此 Agent。
-      JAVA_TOOL_OPTIONS: "${JAVA_TOOL_OPTIONS:-} -javaagent:/opt/skywalking-agent/skywalking-agent.jar"
-      # SkyWalking 控制台显示的服务名。
-      SW_AGENT_NAME: "${SW_AGENT_NAME:-aio-life-server}"
-      # 使用 Docker 网络中的 OAP 地址；容器内 127.0.0.1 指向后端自身。
-      SW_AGENT_COLLECTOR_BACKEND_SERVICES: "${SW_AGENT_COLLECTOR_BACKEND_SERVICES:-skywalking-oap:11800}"
-      # -1 不限制每三秒采样数量，即 100% 采样；7 天保留期在 OAP/BanyanDB 配置。
-      SW_AGENT_SAMPLE: "-1"
-      # Agent 9.8.0 追踪 Lettuce 响应式命令时会抛空指针，见 apache/skywalking#14178。
-      SW_EXCLUDE_PLUGINS: "${SW_EXCLUDE_PLUGINS-lettuce-common,lettuce-5.x-6.4.x,lettuce-6.5.x}"
-      # Agent 日志输出到 docker logs，不写入镜像内的 Agent 目录。
-      SW_LOGGING_OUTPUT: CONSOLE
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:45678:45678"
+      - "127.0.0.1:45679:45679"
+      - "127.0.0.1:45680:45680"
+    volumes:
+      - ./nginx:/etc/nginx/conf.d:ro
+      # 挂目录，确保原子替换文件后容器能读取新配置。
+      - ./.env.gateway:/etc/nginx/route:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "3", "http://127.0.0.1:8090/active"]
+      interval: 10s
+      start_interval: 1s
+      start_period: 10s
+      timeout: 4s
+      retries: 3
     networks:
-      - aio-life
-      - skywalking
+      aio-life:
+        aliases: [backend, aio-life-query]
 
   frontend:
     image: crpi-yvha9coypdedaafa.cn-beijing.personal.cr.aliyuncs.com/lys1313013/aio-life-front:latest
     container_name: aio-life-front
     restart: unless-stopped
     depends_on:
-      - backend
-    ports:
-      - "8080:8080"
+      - gateway
     networks:
       - aio-life
 
 networks:
+  database-outbound:
+    external: true
+    name: aio-life-query_database-outbound
   aio-life:
     name: aio-life
   # 复用 SkyWalking 部署创建的网络，不由 AIO Life 创建或删除。
   skywalking:
     external: true
     name: "${SKYWALKING_NETWORK:-skywalking_default}"
+
+volumes:
+  audit:
+    external: true
+    name: aio-life-query_audit
