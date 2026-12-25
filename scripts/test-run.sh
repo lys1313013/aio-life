@@ -86,6 +86,13 @@ case "$*" in
         action "stop-$service"
         if [[ -f $service ]]; then read -r image running < "$service"; echo "$image false" > "$service"; fi ;;
     'rm -sf frontend') action remove ;;
+    'exec -T backend-'*' wget '*)
+        action "drain-$3"
+        [[ $* == *" -T 3 -Y off -O - --header Content-Type: application/json --post-data={} http://127.0.0.1:45679/actuator/mcpdrain" &&
+           -f verified && $(<verified) == "$(<live)" && $(<live) != "$3 "* ]] || { action unsafe; exit 1; }
+        : > signaled
+        if [[ $scenario == old-image || $scenario == stuck ]]; then exit 1; fi
+        if [[ $scenario == bad-result ]]; then echo '<html>'; else echo 3; fi ;;
     'exec -T gateway curl '*)
         case "$service" in
             */active) echo "$(<live)" ;;
@@ -93,9 +100,13 @@ case "$*" in
             */api/auth/legal)
                 if [[ ( $scenario == bad-code || $scenario == restart-bad ) && $service == *backend-green* ]]; then
                     echo '{"code":"0","data":{"version":"1"}}'
-                elif [[ $scenario == late && -e observed && $(<live) == backend-green* ]]; then
+                elif [[ $scenario == drain-unhealthy || $(<live) == backend-green* &&
+                    ( $scenario == late && -e observed || $scenario == after-drain && -e signaled ) ]]; then
                     echo '{"code":1}'
-                else echo '{"code":0,"data":{"version":"1"}}'; fi ;;
+                else
+                    if [[ $service == *backend:45678/* ]]; then echo "$(<live)" > verified; fi
+                    echo '{"code":0,"data":{"version":"1"}}'
+                fi ;;
             */api/v1/datasets)
                 if [[ $scenario == bad-query && $service == *query-green* ]] ||
                    [[ $scenario == query-proxy && $service == *query-api/* && $(<live) == *query-green ]]; then
@@ -120,9 +131,14 @@ case "$*" in
         if [[ -f reloaded ]]; then echo '42 nginx: worker process'; else echo '32 nginx: worker process'; fi ;;
     'exec -T gateway ps -o args')
         if [[ $scenario == unknown-workers ]]; then exit 1; fi
-        if [[ $scenario == late && $(<live) == backend-green* ]]; then
-            : > observed
+        if [[ $scenario == changed-route ]]; then echo 'backend-blue query-blue' > live; fi
+        if [[ $scenario == stuck ]]; then
             echo 'nginx: worker process is shutting down'
+        elif [[ $scenario == late || $scenario == after-drain || $scenario == retry-drain || $scenario == old-image ]]; then
+            if [[ ! -e observed ]]; then
+                echo 'nginx: worker process is shutting down'
+            fi
+            : > observed
         fi
         echo 'nginx: worker process' ;;
     *) echo "Unexpected compose $*" >&2; exit 2 ;;
@@ -136,7 +152,7 @@ check() {
     count=$((count + 1))
     rm -rf .env.gateway
     mkdir .env.gateway
-    rm -f backend-green query-green frontend backend-blue observed reloaded .env.update.lock
+    rm -f backend-green query-green frontend backend-blue observed reloaded verified signaled .env.update.lock
     echo 'backend-blue query-blue' > live
     printf 'map $host $backend { default backend-blue; }\nmap $host $query { default query-blue; }\n' > .env.gateway/active.conf
     echo 'sha256:old-query true' > query-blue
@@ -146,6 +162,7 @@ check() {
         absent) rm backend-blue ;;
         first-frontend) rm frontend ;;
         busy) echo 'sha256:old-query true' > query-green ;;
+        busy-backend|drain-unhealthy) echo 'sha256:old-backend true' > backend-green ;;
         mismatch) echo 'backend-green query-blue' > live ;;
         gone) printf 'sha256:%064d\n' 1 > .env.gateway/backend.previous ;;
         broken) echo bad-id > .env.gateway/query.previous ;;
@@ -160,7 +177,7 @@ check() {
         exit 1
     fi
 }
-backend='up-backend-green test reload stop-backend-blue'
+backend='up-backend-green test reload drain-backend-blue stop-backend-blue'
 query='up-query-green test reload stop-query-blue'
 all='backend query frontend'
 PATH="$work" changes="$all" scenario=locked ./run.sh help > log
@@ -217,12 +234,27 @@ test "$(<live)" = 'backend-blue query-green'
 test "$(<.env.gateway/query.previous)" = 'sha256:old-query'
 check frontend ok 0 'pull up-frontend'
 check backend ok 0 "pull $backend"
+grep -q '已结束 3 个 MCP SSE 监听' log
+check backend old-image 0 "pull $backend"
+grep -q '继续等待旧请求结束' log
+check backend bad-result 0 "pull $backend"
+grep -q '未能确认' log
+check backend stuck 1 'pull up-backend-green test reload drain-backend-blue'
+grep -q '保留两个实例' log
+test "$(<backend-blue)" = 'sha256:old-backend true'
+test "$(<backend-green)" = 'sha256:new-backend true'
+check backend retry-drain 0 'pull up-backend-green test reload drain-backend-blue drain-backend-blue stop-backend-blue'
+check backend changed-route 1 'pull up-backend-green test reload'
+test "$(<backend-blue)" = 'sha256:old-backend true'
+test "$(<backend-green)" = 'sha256:new-backend true'
 check query ok 0 "pull $query"
 check "$all" ok 0 "pull $backend $query up-frontend"
 check "$all" locked 1 ''
 check "$all" mismatch 1 ''
 check "$all" busy 1 ''
 check "$all" busy 0 'stop-query-green' true drain
+check "$all" busy-backend 0 'drain-backend-green stop-backend-green' true drain
+check "$all" drain-unhealthy 1 '' true drain
 check "$all" pull 1 'pull'
 check "$all" missing-image 1 'pull'
 check "$all" absent 1 'pull'
@@ -243,10 +275,11 @@ check "$all" term 1 'pull up-backend-green stop-backend-green'
 check query term 1 'pull up-query-green stop-query-green'
 check "$all" bad-code 1 'pull up-backend-green stop-backend-green'
 check query bad-query 1 'pull up-query-green stop-query-green'
-check backend invalid 1 'pull up-backend-green test test reload stop-backend-green'
-check backend stale 1 'pull up-backend-green test reload test reload stop-backend-green'
-check backend interrupted 1 'pull up-backend-green test reload test reload stop-backend-green'
-check backend late 1 'pull up-backend-green test reload test reload stop-backend-green'
+check backend invalid 1 'pull up-backend-green test test reload drain-backend-green stop-backend-green'
+check backend stale 1 'pull up-backend-green test reload test reload drain-backend-green stop-backend-green'
+check backend interrupted 1 'pull up-backend-green test reload test reload drain-backend-green stop-backend-green'
+check backend late 1 'pull up-backend-green test reload test reload drain-backend-green stop-backend-green'
+check backend after-drain 1 'pull up-backend-green test reload drain-backend-blue test reload drain-backend-green stop-backend-green'
 test "$(<live)" = 'backend-blue query-blue'
 test ! -e .env.gateway/backend.previous
 check backend reload-failed 1 'pull up-backend-green test reload test reload'

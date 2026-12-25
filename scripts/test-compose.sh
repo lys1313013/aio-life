@@ -19,6 +19,8 @@ for tag in '' sha-0123456789012345678901234567890123456789; do
             .services as $s | $s["query-blue"] as $q | $s["query-green"] as $g |
             ($s | keys) == ["backend-blue","backend-green","frontend","gateway","query-blue","query-green"] and
             $s["backend-blue"].image == $s["backend-green"].image and
+            ([$s["backend-blue"],$s["backend-green"]] | all(.environment.MANAGEMENT_ENDPOINT_MCPDRAIN_ACCESS == "unrestricted")) and
+            ([$q,$g,$s.gateway,$s.frontend] | all(.environment.MANAGEMENT_ENDPOINT_MCPDRAIN_ACCESS == null)) and
             $s["backend-blue"].environment.MANAGEMENT_HEALTH_NEO4J_ENABLED == "false" and
             $s["backend-blue"].environment.AIO_LIFE_QUERY_ACCESS_SERVICE_KEY == "fixture" and
             $s["backend-green"].environment.AIO_LIFE_GOAL_QUERY_URL == "http://aio-life-query:45680/graphql" and

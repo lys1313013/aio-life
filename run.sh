@@ -204,26 +204,44 @@ switch_routes() {
     return 1
 }
 
+# 直接进入退役实例，避免通过网关误关新实例的监听。旧镜像无此端点时沿用原等待流程。
+drain_mcp() {
+    local closed
+    if closed=$(compose exec -T "$1" wget -q -T 3 -Y off -O - --header 'Content-Type: application/json' \
+            --post-data='{}' http://127.0.0.1:45679/actuator/mcpdrain) && [[ $closed =~ ^[0-9]+$ ]]; then
+        if [[ $closed != 0 ]]; then echo "[$1] 已结束 $closed 个 MCP SSE 监听"; fi
+        return 0
+    fi
+    echo "[$1] 未能确认 MCP SSE 清理结果，旧镜像可能不支持，继续等待旧请求结束。" >&2
+    return 1
+}
+
 # 等待旧 worker 退出。1 表示新版本探测失败，2 表示无法安全停旧实例。
 wait_workers() {
-    local workers attempt
+    local expected=$1 retiring=$2 workers attempt drain=false
+    if [[ $family == backend ]]; then
+        case "${expected% *} $retiring" in
+            'backend-blue backend-green'|'backend-green backend-blue') drain=true ;;
+            *) return 2 ;;
+        esac
+    fi
     for attempt in {1..120}; do
         workers=$(gateway ps -o args) || return 2
         [[ $workers == *'nginx: worker process'* ]] || return 2
-        if [[ $workers != *'worker process is shutting down'* ]]; then
-            [[ $(live_routes) == "$1" ]] || return 2
+        if (( attempt == 1 || attempt % 5 == 0 )) || [[ $workers != *'worker process is shutting down'* ]]; then
+            [[ $(live_routes) == "$expected" ]] || return 2
             probe_gateway "$family" || return 1
-            return 0
+            # 即使 worker 已退出，后端也可能仍持有超时断开的 GET。等待时兼顾刚完成鉴权的监听。
+            if [[ $drain == true ]]; then drain_mcp "$retiring" || drain=false; fi
         fi
-        # 长请求期间持续验证新实例，旧实例仍可接管。
-        if (( attempt % 5 == 0 )); then probe_gateway "$family" || return 1; fi
+        if [[ $workers != *'worker process is shutting down'* ]]; then return 0; fi
         sleep 1
     done
     return 2
 }
 
 retire() {
-    wait_workers "$routes" || fail '[gateway] 无法确认路由、健康或旧请求状态，保留两个实例。'
+    wait_workers "$routes" "$1" || fail '[gateway] 无法确认路由、健康或旧请求状态，保留两个实例。'
     compose stop "$1"
 }
 
@@ -270,7 +288,7 @@ update_pair() {
     switching=true
     switch_routes "$next" || fail '[gateway] 切换或代理验证失败。'
     echo "[gateway] $active → ${candidate}，等待旧请求结束"
-    wait_workers "$next" || drain_status=$?
+    wait_workers "$next" "$active" || drain_status=$?
     [[ $drain_status != 1 ]] || fail "[$candidate] 等待旧请求期间探测失败。"
     verify "$candidate" "$2" || fail "[$candidate] 切换后健康检查失败。"
     if [[ ${state% *} != "$2" ]]; then

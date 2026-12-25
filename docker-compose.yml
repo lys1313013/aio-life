@@ -11,6 +11,8 @@ x-server: &server
   environment:
     SERVER_SHUTDOWN: graceful
     SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 60s
+    # 仅供 run.sh 在退役后端容器内结束 MCP GET 监听。
+    MANAGEMENT_ENDPOINT_MCPDRAIN_ACCESS: unrestricted
     # 未启用关系图谱时，Boot 的自动探针仍会尝试连接 localhost:7687。
     AIO_LIFE_NEO4J_ENABLED: "${AIO_LIFE_NEO4J_ENABLED:-false}"
     MANAGEMENT_HEALTH_NEO4J_ENABLED: "${AIO_LIFE_NEO4J_ENABLED:-false}"

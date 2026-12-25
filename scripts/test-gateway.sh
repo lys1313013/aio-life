@@ -43,8 +43,25 @@ touch ready
 cat > fixture.js <<'JS'
 const http = require("http");
 const role = process.env.ROLE;
+const listeners = new Set();
 console.log('fixture online ' + role);
 const reply = (req, res) => {
+  if (req.url === "/api/mcp" && req.method === "GET") {
+    res.writeHead(200, {"Content-Type":"text/event-stream"});
+    res.write("data: " + role + "\n\n");
+    listeners.add(res);
+    res.on("close", () => listeners.delete(res));
+    return;
+  }
+  if (req.url === "/actuator/mcpdrain") {
+    if (req.method !== "POST" || req.socket.localPort !== 45679 || !req.socket.remoteAddress.endsWith("127.0.0.1")) {
+      res.statusCode = 403;
+      return res.end();
+    }
+    const count = listeners.size;
+    for (const listener of listeners) listener.end("data: closed\n\n");
+    return res.end(String(count));
+  }
   if (req.url.endsWith("/slow")) {
     res.write(role);
     return setTimeout(() => res.end("-done"), 12000);
@@ -84,6 +101,20 @@ assert_equal() {
     fi
 }
 running() { dc ps --services --status running | sort | paste -sd ' ' -; }
+listen_mcp() {
+    curl -fsS --no-buffer --max-time 30 -H 'Accept: text/event-stream' "$url/api/mcp" > stream &
+    stream_pid=$!
+    for attempt in {1..50}; do
+        if grep -qx "data: $1" stream; then return; fi
+        sleep 0.1
+    done
+    echo "未收到 $1 的 MCP 监听响应" >&2
+    exit 1
+}
+check_closed() {
+    wait "$stream_pid"
+    assert_equal "$(<stream)" "$(printf 'data: %s\n\ndata: closed' "$1")"
+}
 check_api() {
     if [[ ${3:-} == without-web ]]; then
         assert_equal "$(running)" "$1 gateway $2"
@@ -104,6 +135,7 @@ for path in /api/internal/query/access/check-token /query-api/graphql; do
     assert_equal "$(curl -s -o /dev/null -w '%{http_code}' "$url$path")" 404
 done
 assert_equal "$(dc exec -T gateway curl -s -o /dev/null -w '%{http_code}' http://aio-life-query:45680/actuator/health)" 404
+assert_equal "$(dc exec -T gateway curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:45679/actuator/mcpdrain)" 404
 instances() { dc ps -q | sort; }
 old_ids=$(instances)
 NO_PULL=1 ./run.sh > summary
@@ -140,6 +172,7 @@ for name in backend query; do
     done
     candidate "$name" ''
 done
+listen_mcp backend-blue
 get /api/slow > slow &
 slow=$!
 ./run.sh update > update.log 2>&1 &
@@ -170,6 +203,8 @@ while kill -0 "$release" 2>/dev/null; do
 done
 cat update.log
 wait "$release"
+check_closed backend-blue
+grep -q 'backend-blue.*已结束 1 个 MCP SSE 监听' update.log
 wait "$slow"
 wait "$query_slow"
 assert_equal "$backend_overlap $query_overlap" 'true true'
@@ -188,7 +223,9 @@ url=http://$(dc port gateway 8080)
 check_api backend-green query-green
 ./run.sh rollback query
 check_api backend-green query-blue
+listen_mcp backend-green
 ./run.sh rollback backend
+check_closed backend-green
 check_api backend-blue query-blue
 # 绿槽已配置为不同镜像，重启仍须固定当前蓝槽镜像并加载新配置，不覆盖回滚记录。
 for name in backend query; do
@@ -210,4 +247,4 @@ done
 for name in backend-green query-green frontend; do
     assert_equal "$(dc exec -T "$name" printenv CONFIG_MARKER)" updated
 done
-echo "网关验证通过，切换期间后端、Query 各 $count 次连续请求成功，两个旧请求完成，独立回退和原镜像重启成功。"
+echo "网关验证通过，切换期间后端、Query 各 $count 次连续请求成功，两个旧请求完成，更新和回退都已结束旧 MCP 监听，原镜像重启成功。"
