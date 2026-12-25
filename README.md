@@ -160,6 +160,7 @@ docker compose exec -T gateway curl -fsS http://127.0.0.1:8090/active
 
 - `update` 和 `restart` 省略服务名等同于指定 `all`。两者都先固定所有目标镜像，再逐个操作。即使指定单个服务，`update` 也会跳过相同镜像。只改了 `.env` 或 Compose 时用 `restart`，按在线容器的镜像 ID 重建，不拉取镜像，不覆盖上一个不同版本的回滚记录。Web 重建可能短暂影响页面访问。
 - 写操作共用 `.env.update.lock` 发布锁。状态、帮助和日志不占用发布锁。后端和 Query 的更新、重启及回滚均使用蓝绿切换。后端最多等待 180 秒，Query 最多等待 90 秒。后端探测 `/api/auth/legal` 的数值成功码，Query 匿名访问目录必须返回 HTTP 401 和 `AUTH_REQUIRED`。随后执行 `nginx -t`、平滑重载、确认在线版本并复验代理入口。匿名检查不能代替用有效账号验收业务查询。
+- 后端镜像的 Docker 探针使用 `/actuator/health/container`，保留数据库、Redis 等检查，仅排除邮件连接。监控邮件服务可单独检查 `/actuator/health/smtp`。完整检查 `/actuator/health` 仍包含邮件，SMTP 故障时即使容器健康，发送验证码等功能也可能受影响。
 - 后端和 Query 分别回退。切换前失败保留原路由，切换或代理验证失败时脚本尝试切回该服务的旧实例并返回非零状态。例如后端已成功、Query 切换失败时，后端继续运行新版。Web 更新失败时尝试恢复原前端镜像和运行状态。脚本结束后出现的故障需要人工判断和回退。
 - 脚本等待旧 Nginx 工作进程退出。等待超时或无法确认回切时保留两个实例，停止后续发布。先检查 `./run.sh status` 和 `./run.sh logs nginx`。确认路由正确且当前实例健康后，可运行 `./run.sh drain`。若磁盘和在线路由不一致，先核实健康实例、恢复一致的路由配置，避免盲目重启网关。
 - 保留部署目录中的 `.env.gateway/`，其中 `active.conf` 保存两条路由，`backend.previous` 和 `query.previous` 记录上个不同版本的本地镜像 ID。手动回退要求该镜像仍在本机，沿用当前配置，不回退数据库或密钥。Query 可设置 `AIO_QUERY_IMAGE_TAG=sha-<完整提交号>` 固定版本。不要直接全量 `up` 或对在线实例执行强制重建。
