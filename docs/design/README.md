@@ -4,6 +4,7 @@
 
 | 资料 | 适用范围 |
 | --- | --- |
+| [GitHub 组织迁移方案](github-organization-migration.md) | 2026-12-27 草案，七仓转移、发布凭据和跨仓验收，尚未执行 |
 | [操作日志数据库设计](operation-log/database-design.md) | 正式 SQL 由后端仓库维护 |
 | [作品、外部资源与榜单设计](ranking-list-database-design.md) | 观影与阅读共享作品库、封面本地读取及两份豆瓣 Top 250 的维护方式 |
 
