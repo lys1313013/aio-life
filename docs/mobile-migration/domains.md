@@ -94,7 +94,7 @@
 
 - [x] 共用 `services/native-files.ts`：`chooseDocument({extensions?,maxBytes?}) -> {name,path,size,temporary?}`；`readDocument(file,binary=true)`；`releaseDocument(file)`。账单已接，Douban由records接，共用AttachmentField开放App“添加文件”；不新增UTS插件。
 - [x] H5 uni.chooseFile + fetch，MP保持wx.chooseMessageFile + fs.readFile；App uni.chooseFile(type:all)返回后校验扩展名，再异步copyFile到CACHE_PATH。Android content://不假造物理路径；finally清理自有缓存。上传保持二级解锁重试与Token校验，选择完成后再次校验Token。
-- [x] 16MiB仅用于账单/Douban整文件导入内存保护，通用附件选择不新增限制；后端application.yml当前multipart单文件/请求10MB，部署配置可能不同，交给服务器返回实际错误。
+- [x] 16MiB仅用于账单/Douban整文件导入内存保护，通用附件选择不新增限制；后端application.yml当前multipart单文件10 MiB、请求11 MiB，部署配置可能不同，交给服务器返回实际错误。
 - [x] Markdown表格安全分块，纯view列宽160px可横向滚动，标题与单元格复用转义/inline格式；围栏内不误识别表格。新增解析/路径大小/模拟App复制读取清理测试。
 - [ ] App匹配工具链原生编译与真机验收：本机HBuilderX **5.26.2026091802**；仓库CLI **3.0.0-alpha-5030120260930001** 不匹配，未宣称实际运行通过。
 

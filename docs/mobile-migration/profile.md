@@ -16,7 +16,7 @@
 
 ## 兼容性及安全状态
 
-- 密码库与 Web 共用 Argon2id 和 AES-256-GCM。账号、标题和网站可以在锁定时搜索。密钥封装、字段认证及备份规则见[密码库备份与恢复](../密码库备份与恢复.md)。
+- 密码库与 Web 共用 Argon2id 和 AES-256-GCM。账号、标题和网站可以在锁定时搜索。密钥封装与字段认证见[密码库](../密码库.md)。
 - Web Crypto和微信安全随机数用于新salt和密码生成；缺少安全随机数的平台明确拒绝生成，不降级为Math.random。已补Android SecureRandom与iOS SecRandomCopyBytes的UTS桥接源码；仍须匹配HBuilderX验证App联编和真机。
 - 菜单锁只在服务端返回2001、且账号未切换时恢复同一请求；普通网络失败不会自动重发写操作。
 - 附件使用Authorization header，保留已绑定ID；Web/微信分别选择文档，App文档选择器尚未接入。图片选择各端使用uni.chooseImage。选择器返回前切换账号会拒绝上传。
