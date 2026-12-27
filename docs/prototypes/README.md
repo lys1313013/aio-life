@@ -19,7 +19,7 @@
 ## 已采纳方案与评审资料
 
 - [任务看板系统主题版（2026-12-19）](task-redesign/system.html)保留 Web 与移动端的布局、筛选和排期示例，便于设计对照。它只使用内存数据和少量示例封面。正式版的步骤、版本冲突、删除规则与封面目录见[设计与实现说明](task-redesign/design-review.md)。
-- [目标第五版（2026-12-19）](goal-progress/v5.html)是[当次评审](../reviews/2026-12-19-goal-progress-v5/README.md)的复现对象。可查看[坚持阅读](goal-progress/v5.html#reading)、[单次俯卧撑](goal-progress/v5.html#pushups)和[单月收入](goal-progress/v5.html#income)等用例。记录只保存在本机浏览器，未接入账号和正式数据源。计算偏差见评审记录，开发使用上方正式契约。
+- [目标第五版（2026-12-19）](goal-progress/v5.html)保留[原型边界和计算用例](../reviews/2026-12-19-goal-progress-v5/README.md)。可查看[坚持阅读](goal-progress/v5.html#reading)、[单次俯卧撑](goal-progress/v5.html#pushups)和[单月收入](goal-progress/v5.html#income)等用例。记录只保存在本机浏览器，未接入账号和正式数据源。开发使用上方正式契约。
 - [移动端运动双行日历](../../aio-life-mobile/docs/exercise-calendar-two-rows.html)和[运动记录卡片的方案 E](../../aio-life-mobile/docs/exercise-records.html)保留 2026-12-25 的离线排版示例。实现见[月历](../../aio-life-mobile/src/pages/records/components/ExerciseCalendar.uvue)与[卡片](../../aio-life-mobile/src/pages/records/components/ExerciseRecordCard.uvue)，分类与计量以[当前业务规则](../需求/运动类型与时迹时长联动.md)为准。
 
 ## 待评审原型
