@@ -131,6 +131,11 @@ check_api() {
 }
 check_api backend-blue query-blue
 assert_equal "$(get /)" frontend/
+# 含表单边界的 10 MiB 文件应抵达后端，超过 11 MiB 的请求由网关直接拒绝。
+dd if=/dev/zero of=upload.bin bs=1048576 count=10 2>/dev/null
+assert_equal "$(curl -fsS --max-time 20 -F file=@upload.bin "$url/api/file/upload")" backend-blue/api/file/upload
+dd if=/dev/zero of=upload.bin bs=1048576 count=11 2>/dev/null
+assert_equal "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' -F file=@upload.bin "$url/api/file/upload")" 413
 for path in /api/internal/query/access/check-token /query-api/graphql; do
     assert_equal "$(curl -s -o /dev/null -w '%{http_code}' "$url$path")" 404
 done
