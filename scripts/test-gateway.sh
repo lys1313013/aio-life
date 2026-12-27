@@ -7,7 +7,8 @@ cp -R run.sh docker-compose.yml nginx "$work/"
 cd "$work"
 export COMPOSE_PROJECT_NAME="gateway-test-$$"
 REAL_DOCKER=$(command -v docker)
-export REAL_DOCKER
+REAL_CURL=$(command -v curl)
+export REAL_DOCKER REAL_CURL
 dc() { "$REAL_DOCKER" compose --profile '*' "$@"; }
 cleanup() {
     if [[ -e ready ]]; then
@@ -46,6 +47,9 @@ const role = process.env.ROLE;
 const listeners = new Set();
 console.log('fixture online ' + role);
 const reply = (req, res) => {
+  if (role === "mobile" && req.url === "/") {
+    return res.end('<meta name="application-name" content="AIO Life Mobile">');
+  }
   if (req.url === "/api/mcp" && req.method === "GET") {
     res.writeHead(200, {"Content-Type":"text/event-stream"});
     res.write("data: " + role + "\n\n");
@@ -78,7 +82,7 @@ const reply = (req, res) => {
 };
 for (const port of [45678,45679,45680,8080]) http.createServer(reply).listen(port);
 JS
-# 仅替换远程拉取。macOS 没有 flock 时不模拟并发，锁另由脚本测试覆盖。
+# 只替换远程拉取和公网域名检查。macOS 没有 flock 时不模拟并发，锁另由脚本测试覆盖。
 mkdir bin
 cat > bin/docker <<'SH'
 #!/usr/bin/env bash
@@ -88,11 +92,18 @@ if [[ $* == *' pull --policy always '* ]]; then
 fi
 exec "$REAL_DOCKER" "$@"
 SH
+cat > bin/curl <<'SH'
+#!/usr/bin/env bash
+if [[ ${!#} == https://mobile.aiolife.top/ ]]; then
+    exec "$REAL_CURL" -fsS --max-time 10 -H 'Host: mobile.aiolife.top' "$url/"
+fi
+exec "$REAL_CURL" "$@"
+SH
 if ! command -v flock >/dev/null; then printf '#!/bin/sh\nexit 0\n' > bin/flock; fi
 chmod +x bin/*
 export PATH="$work/bin:$PATH"
 ./run.sh init
-url=http://$(dc port gateway 8080)
+export url=http://$(dc port gateway 8080)
 get() { curl -fsS --max-time 20 "$url$1"; }
 assert_equal() {
     if [[ $1 != "$2" ]]; then
@@ -117,9 +128,9 @@ check_closed() {
 }
 check_api() {
     if [[ ${3:-} == without-web ]]; then
-        assert_equal "$(running)" "$1 gateway $2"
+        assert_equal "$(running)" "$1 gateway mobile $2"
     else
-        assert_equal "$(running)" "$1 frontend gateway $2"
+        assert_equal "$(running)" "$1 frontend gateway mobile $2"
     fi
     assert_equal "$(get /api/id)" "$1/api/id"
     assert_equal "$(get '/query-api/api/v1/test?a=1')" "$2/api/v1/test?a=1"
@@ -131,6 +142,34 @@ check_api() {
 }
 check_api backend-blue query-blue
 assert_equal "$(get /)" frontend/
+main() { curl -fsS --max-time 10 -H 'Host: aiolife.top' -A 'iPhone' "$@"; }
+h5() { curl -fsS --max-time 10 -H 'Host: mobile.aiolife.top' "$@"; }
+assert_equal "$(main "$url/")" frontend/
+assert_equal "$(h5 "$url/assets/sample.js")" mobile/assets/sample.js
+./run.sh mobile-redirect on
+for device in iPhone iPad 'Linux Android' 'HarmonyOS' 'Windows Phone'; do
+    assert_equal "$(main -A "$device" -D headers -o /dev/null -w '%{http_code} %{redirect_url}' "$url/?a=1&b=x%20y")" \
+        '302 https://mobile.aiolife.top/?a=1&b=x%20y'
+    grep -iq '^Vary: User-Agent' headers
+    grep -iq '^Cache-Control: no-store' headers
+done
+assert_equal "$(main -I -o /dev/null -w '%{http_code}' "$url/index.html")" 302
+assert_equal "$(main -A 'Mozilla/5.0 (X11; Linux x86_64)' "$url/")" frontend/
+assert_equal "$(main "$url/?desktop=1")" 'frontend/?desktop=1'
+assert_equal "$(main -X POST "$url/")" frontend/
+assert_equal "$(main "$url/assets/script.js")" frontend/assets/script.js
+assert_equal "$(main "$url/api/id")" backend-blue/api/id
+assert_equal "$(main "$url/query-api/api/v1/id")" query-blue/api/v1/id
+assert_equal "$(h5 -A iPhone "$url/")" '<meta name="application-name" content="AIO Life Mobile">'
+assert_equal "$(h5 "$url/api/id")" backend-blue/api/id
+assert_equal "$(h5 "$url/query-api/api/v1/id?a=2")" 'query-blue/api/v1/id?a=2'
+for path in /api/internal/query/access/check-token /query-api/graphql; do
+    assert_equal "$(curl -sS -H 'Host: mobile.aiolife.top' -o /dev/null -w '%{http_code}' "$url$path")" 404
+done
+assert_equal "$(curl -fsS -H 'Host: unrelated.test' -A Android "$url/")" frontend/
+./run.sh mobile-redirect off
+assert_equal "$(main "$url/")" frontend/
+./run.sh mobile-redirect on
 # 含表单边界的 10 MiB 文件应抵达后端，超过 11 MiB 的请求由网关直接拒绝。
 dd if=/dev/zero of=upload.bin bs=1048576 count=10 2>/dev/null
 assert_equal "$(curl -fsS --max-time 20 -F file=@upload.bin "$url/api/file/upload")" backend-blue/api/file/upload
@@ -145,7 +184,7 @@ instances() { dc ps -q | sort; }
 old_ids=$(instances)
 NO_PULL=1 ./run.sh > summary
 grep -q 'backend-blue query-blue' summary
-grep -q '运行容器  4' summary
+grep -q '运行容器  5' summary
 grep -q '用法' summary
 ./run.sh logs query | grep 'fixture online query-blue'
 printf 'invalid_directive_for_fixture;\n' > nginx/bad.conf
@@ -197,9 +236,9 @@ while kill -0 "$release" 2>/dev/null; do
     fi
     if (( count % 10 == 0 )); then
         case $(running) in
-            'backend-blue backend-green frontend gateway query-blue') backend_overlap=true ;;
-            'backend-green frontend gateway query-blue query-green') query_overlap=true ;;
-            'backend-blue frontend gateway query-blue'|'backend-green frontend gateway query-blue'|'backend-green frontend gateway query-green') ;;
+            'backend-blue backend-green frontend gateway mobile query-blue') backend_overlap=true ;;
+            'backend-green frontend gateway mobile query-blue query-green') query_overlap=true ;;
+            'backend-blue frontend gateway mobile query-blue'|'backend-green frontend gateway mobile query-blue'|'backend-green frontend gateway mobile query-green') ;;
             *) echo "发布期间运行的服务组合异常" >&2; exit 1 ;;
         esac
     fi
@@ -216,6 +255,9 @@ assert_equal "$backend_overlap $query_overlap" 'true true'
 assert_equal "$(<slow)" backend-blue-done
 assert_equal "$(<query-slow)" query-blue-done
 check_api backend-green query-green
+assert_equal "$(main -o /dev/null -w '%{http_code}' "$url/")" 302
+assert_equal "$(h5 "$url/api/id")" backend-green/api/id
+assert_equal "$(h5 "$url/query-api/api/v1/id")" query-green/api/v1/id
 assert_equal "$(dc ps -q backend-blue query-blue)" ""
 ./run.sh status > summary
 grep -q 'backend-green query-green' summary
@@ -224,7 +266,7 @@ assert_equal "$(grep -c '可回滚到' summary)" '2'
 if ./run.sh init; then exit 1; fi
 dc restart gateway
 dc up --no-recreate -d --wait gateway
-url=http://$(dc port gateway 8080)
+export url=http://$(dc port gateway 8080)
 check_api backend-green query-green
 ./run.sh rollback query
 check_api backend-green query-blue
@@ -239,17 +281,19 @@ for name in backend query; do
     [[ $(<"$name.image") != "$(cat "$name.previous")" ]]
 done
 web=$(dc ps -q frontend)
+mobile=$(dc ps -q mobile)
 gw=$(dc ps -q gateway)
 echo 'CONFIG_MARKER=updated' >> .env
 NO_PULL=1 ./run.sh restart
 check_api backend-green query-green
 assert_equal "$(dc ps -q gateway)" "$gw"
 [[ $(dc ps -q frontend) != "$web" ]]
+[[ $(dc ps -q mobile) != "$mobile" ]]
 for name in backend query; do
     cmp ".env.gateway/$name.previous" "$name.previous"
     assert_equal "$(docker inspect -f '{{.Image}}' "$(dc ps -q "$name-green")")" "$(<"$name.image")"
 done
-for name in backend-green query-green frontend; do
+for name in backend-green query-green frontend mobile; do
     assert_equal "$(dc exec -T "$name" printenv CONFIG_MARKER)" updated
 done
 echo "网关验证通过，切换期间后端、Query 各 $count 次连续请求成功，两个旧请求完成，更新和回退都已结束旧 MCP 监听，原镜像重启成功。"

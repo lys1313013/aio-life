@@ -15,9 +15,11 @@ config() {
 repo=crpi-yvha9coypdedaafa.cn-beijing.personal.cr.aliyuncs.com/lys1313013/aio-life-query
 for tag in '' sha-0123456789012345678901234567890123456789; do
     config AIO_LIFE_QUERY_ACCESS_SERVICE_KEY=fixture AIO_QUERY_IMAGE_TAG="$tag" |
-        jq -e --arg image "$repo:${tag:-latest}" '
+        jq -e --arg image "$repo:${tag:-latest}" --arg mobile "${repo%-query}-mobile:latest" '
             .services as $s | $s["query-blue"] as $q | $s["query-green"] as $g |
-            ($s | keys) == ["backend-blue","backend-green","frontend","gateway","query-blue","query-green"] and
+            ($s | keys) == ["backend-blue","backend-green","frontend","gateway","mobile","query-blue","query-green"] and
+            $s.mobile.image == $mobile and $s.mobile.networks == $s.frontend.networks and
+            $s.mobile.depends_on == $s.frontend.depends_on and $s.mobile.environment == null and
             $s["backend-blue"].image == $s["backend-green"].image and
             ([$s["backend-blue"],$s["backend-green"]] | all(.environment.MANAGEMENT_ENDPOINT_MCPDRAIN_ACCESS == "unrestricted")) and
             ([$q,$g,$s.gateway,$s.frontend] | all(.environment.MANAGEMENT_ENDPOINT_MCPDRAIN_ACCESS == null)) and
@@ -25,7 +27,7 @@ for tag in '' sha-0123456789012345678901234567890123456789; do
             $s["backend-blue"].environment.AIO_LIFE_QUERY_ACCESS_SERVICE_KEY == "fixture" and
             $s["backend-green"].environment.AIO_LIFE_GOAL_QUERY_URL == "http://aio-life-query:45680/graphql" and
             $s["backend-green"].environment.AIO_LIFE_QUERY_ACCESS_ENABLED == "true" and
-            ([$s["backend-blue"],$s["backend-green"],$q,$g,$s.frontend] | all(.ports == null)) and
+            ([$s["backend-blue"],$s["backend-green"],$q,$g,$s.frontend,$s.mobile] | all(.ports == null)) and
             $s.gateway.networks["aio-life"].aliases == ["backend","aio-life-query"] and
             ($s.gateway.ports | map(.target) | sort) == [8080,45678,45679,45680] and
             ($s.gateway.ports | all(.host_ip == "127.0.0.1")) and

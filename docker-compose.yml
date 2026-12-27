@@ -118,6 +118,14 @@ services:
     networks:
       - aio-life
 
+  mobile:
+    image: crpi-yvha9coypdedaafa.cn-beijing.personal.cr.aliyuncs.com/lys1313013/aio-life-mobile:latest
+    restart: unless-stopped
+    depends_on:
+      - gateway
+    networks:
+      - aio-life
+
 networks:
   database-outbound:
     external: true

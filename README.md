@@ -91,24 +91,63 @@ ln -s "$(pwd)/aio-life-server/src/main/resources/skills/aio-life-api" "${CODEX_H
 
 ## 镜像编排
 
-[统一 Compose](docker-compose.yml) 定义六个服务。平时运行网关、Web、一个后端和一个 Query。发布时先切后端，旧后端退出后再切 Query，最多同时运行五个应用容器。Web 单实例更新期间，API 和 Query 仍由[网关 Nginx](nginx/gateway.conf)直接转发。
+[统一 Compose](docker-compose.yml) 定义七个服务。平时运行网关、Web、移动端 H5、一个后端和一个 Query。发布时先切后端，旧后端退出后再切 Query，最多同时运行六个容器。Web 和 H5 分别更新，API 和 Query 始终由[网关 Nginx](nginx/gateway.conf)直接转发。
 
 | 入口 | 去向 |
 | --- | --- |
-| 宝塔原有的 `localhost:8080/` | 网关 → `frontend:8080` |
+| `aiolife.top` | 网关 → `frontend:8080`，可开启移动设备跳转 |
+| `mobile.aiolife.top` | 网关 → `mobile:8080`，电脑直接访问也显示 H5 |
 | `8080/api/` | 在线后端，拦截内部路径 `/api/internal/` |
 | `8080/query-api/api/v1/` | 在线 Query 的 `/api/v1/`，保留查询参数 |
 | `backend:45678`、`backend:45679` | 网关 → 在线后端的 API（含 Query 鉴权）和监控 |
 | `aio-life-query:45680` | 网关 → 在线 Query 的 `/api/v1/`、`/graphql`、`/mcp` |
 
-四个宿主机端口只绑定 `127.0.0.1`。宝塔保持原配置。迁移前检查是否还有其他机器直连原端口，特别是监控采集。后端信任代理的配置须与新的网关地址匹配。
+四个宿主机端口只绑定 `127.0.0.1`。两站共用宝塔到网关的 `127.0.0.1:8080` 入口，按原始 Host 分流。迁移前检查是否还有其他机器直连原端口，特别是监控采集。后端信任代理的配置须与新的网关地址匹配。
 
 ### 部署准备
 
-- 服务器统一使用 [run.sh](run.sh) 运维，本地开发仍用 [start.sh](start.sh)。服务器同时保留 [docker-compose.yml](docker-compose.yml)、[nginx/gateway.conf](nginx/gateway.conf)、本机 `.env`、初始化生成的 `.env.gateway/` 和已有备份。需要 Bash、`flock`、`jq`、`awk`、支持 [gw_priority](https://docs.docker.com/reference/compose-file/services/#gw_priority) 和 `--wait` 的 Docker Compose、ACR 拉取权限及下方 SkyWalking 网络。预留一个额外 JVM、数据库连接和 Redis 连接的容量。
+- 服务器统一使用 [run.sh](run.sh) 运维，本地开发仍用 [start.sh](start.sh)。服务器同时保留 [docker-compose.yml](docker-compose.yml)、[nginx/gateway.conf](nginx/gateway.conf)、本机 `.env`、初始化生成的 `.env.gateway/` 和已有备份。需要 Bash、`flock`、`jq`、`awk`、`curl`、支持 [gw_priority](https://docs.docker.com/reference/compose-file/services/#gw_priority) 和 `--wait` 的 Docker Compose、ACR 拉取权限及下方 SkyWalking 网络。预留一个额外 JVM、数据库连接和 Redis 连接的容量。
 - 按 [.env.example](.env.example) 配置 PostgreSQL 18+、Redis、MinIO 和认证密钥等。依赖地址必须从容器可达。Compose 插值优先读取当前 Shell 同名变量，部署前排除其他环境的覆盖。数据库升级独立执行，发布窗口内两个版本都须能读写当前结构。定时任务也有短暂重叠，新任务需支持多实例互斥或幂等。
 - 设置 `AIO_LIFE_QUERY_ACCESS_SERVICE_KEY`（可用 `openssl rand -hex 32` 生成）和 `AIO_QUERY_DATABASE_URL`。两端自动使用同一服务密钥。Query 使用[专用列级只读账号](aio-life-query/deploy/readonly-account.sql.example)，核对默认只读、5 秒查询时限和来源网段。默认复用后端 Redis，可用 `AIO_QUERY_REDIS_HOST/PORT/PASSWORD` 覆盖。保留默认内部鉴权和 GraphQL 地址，避免指向某个颜色的容器。
 - 复用外部审计卷 `aio-life-query_audit` 和已获数据库访问授权的出口网络 `aio-life-query_database-outbound`。已有部署先核实实际名称，禁止删除重建。仅在全新环境首次创建时运行 `docker volume create aio-life-query_audit` 和 `docker network create aio-life-query_database-outbound` 并核对数据库授权。旧审计文件留在卷根目录，新记录按 `blue/`、`green/` 分开写入，归档时覆盖三个位置。
+
+### 接入移动端 H5
+
+1. 按 [Mobile 镜像发布说明](https://github.com/lys1313013/aio-life-mobile#h5-镜像发布)配置 ACR。Mobile 直接发布 `aio-life-mobile:latest`，通过 GitHub Actions 的 `H5 runtime image` 任务摘要核对提交号和镜像摘要。浏览器回归并行报告。镜像未就绪时，`init` 和全量 `update` 无法完成。
+2. 已使用蓝绿网关的服务器先备份并同步 `docker-compose.yml`、`run.sh` 和 `nginx/gateway.conf`，保留 `.env` 和 `.env.gateway/`。执行下列命令，只新增 H5 并平滑重载网关。全新环境改用下节的 `init`，再继续第 3 步。
+
+   ```bash
+   ./run.sh update mobile
+   ./run.sh reload nginx
+   curl -fsS -H 'Host: mobile.aiolife.top' http://127.0.0.1:8080/ | grep 'AIO Life Mobile'
+   ```
+
+3. 在 DNS、ESA 和宝塔核对 `mobile.aiolife.top` 的精确域名、HTTPS 证书和回源站点，避免通配符落到其他应用。两站均保留原始 Host、User-Agent 和查询参数。宝塔 HTTPS 站点可沿用下列代理规则，保留已有的证书、真实 IP 和超时配置。不要让其他静态文件规则截走 H5 资源。边缘缓存按域名隔离，入口页、302、`/api/` 和 `/query-api/` 不缓存。
+
+   ```nginx
+   location ^~ / {
+       client_max_body_size 11m;
+       proxy_pass http://127.0.0.1:8080;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+       proxy_buffering off;
+       proxy_read_timeout 300s;
+   }
+   ```
+
+4. 确认公网 H5 显示正确、静态文件可用、同源 API 返回业务成功码后再开跳转。默认关闭，开关保存在 `.env.gateway/mobile-redirect.conf`，不随蓝绿切换丢失。开启时脚本检查本机和公网 H5 首页标识，再重载并验证网关。关闭时不依赖 H5 在线。
+
+   ```bash
+   curl -fsS https://mobile.aiolife.top/api/auth/legal | jq -e '.code == 0'
+   ./run.sh mobile-redirect on
+   curl -sSI -A 'iPhone' https://aiolife.top/    # 302 到 https://mobile.aiolife.top/
+   curl -sSI https://aiolife.top/                # 桌面端 200
+   # 如需立即停止自动跳转，执行 ./run.sh mobile-redirect off
+   ```
+
+只对 `aiolife.top` 的 `GET/HEAD /` 和 `/index.html` 按 User-Agent 分流，保留查询参数。手机可用 `https://aiolife.top/?desktop=1` 留在 Web。采用桌面标识的设备可直接打开移动域名。两站登录态独立，首次访问 H5 需登录。已有 H5 会话时，Web 菜单链接按移动端映射打开，未映射的链接返回桌面版。API、上传、静态资源及小程序和 App 的后端地址不变。
 
 ### 首次部署与旧环境迁移
 
@@ -142,31 +181,34 @@ docker compose exec -T gateway curl -fsS http://127.0.0.1:8090/active
 ./run.sh logs backend      # 当前在线后端的最近 100 行日志
 ./run.sh logs query -f     # 持续跟踪执行命令时所在的 Query 实例
 ./run.sh logs frontend     # Web 日志
+./run.sh logs mobile       # H5 日志
 ./run.sh logs nginx        # 网关日志
 
-./run.sh update            # 拉取镜像，依次更新有变化的后端、Query、Web
+./run.sh update            # 拉取镜像，依次更新有变化的后端、Query、Web、H5
 ./run.sh update backend    # 只检查并更新后端
 ./run.sh update query      # 只检查并更新 Query
 ./run.sh update frontend   # 只检查并更新 Web
-./run.sh restart           # 使用各自当前在线镜像，依次重启三个业务服务
+./run.sh update mobile     # 只检查并更新 H5
+./run.sh restart           # 使用各自当前在线镜像，依次重启四个业务服务
 ./run.sh restart backend   # 不拉取镜像，重新加载后端配置
 ./run.sh restart query     # 不拉取镜像，重新加载 Query 配置
 ./run.sh restart frontend  # 使用当前镜像重建单实例 Web
+./run.sh restart mobile    # 使用当前镜像重建单实例 H5
 ./run.sh rollback backend  # 切回上一个后端镜像
 ./run.sh rollback query    # 独立切回上一个 Query 镜像
 ./run.sh reload nginx      # 检查配置、平滑重载并验证代理
 ./run.sh drain             # 确认在线路由后，等待并停止残留的备用实例
 ```
 
-- `update` 和 `restart` 省略服务名等同于指定 `all`。两者都先固定所有目标镜像，再逐个操作。即使指定单个服务，`update` 也会跳过相同镜像。只改了 `.env` 或 Compose 时用 `restart`，按在线容器的镜像 ID 重建，不拉取镜像，不覆盖上一个不同版本的回滚记录。Web 重建可能短暂影响页面访问。
+- `update` 和 `restart` 省略服务名等同于指定 `all`。两者都先固定所有目标镜像，再逐个操作。即使指定单个服务，`update` 也会跳过相同镜像。只改了 `.env` 或 Compose 时用 `restart`，按在线容器的镜像 ID 重建，不拉取镜像，不覆盖上一个不同版本的回滚记录。Web 和 H5 重建期间各自的页面可能短暂不可用。
 - 写操作共用 `.env.update.lock` 发布锁。状态、帮助和日志不占用发布锁。后端和 Query 的更新、重启及回滚均使用蓝绿切换。后端最多等待 180 秒，Query 最多等待 90 秒。后端探测 `/api/auth/legal` 的数值成功码，Query 匿名访问目录必须返回 HTTP 401 和 `AUTH_REQUIRED`。随后执行 `nginx -t`、平滑重载、确认在线版本并复验代理入口。匿名检查不能代替用有效账号验收业务查询。
 - 后端镜像的 Docker 探针使用 `/actuator/health/container`，保留数据库、Redis 等检查，仅排除邮件连接。监控邮件服务可单独检查 `/actuator/health/smtp`。完整检查 `/actuator/health` 仍包含邮件，SMTP 故障时即使容器健康，发送验证码等功能也可能受影响。
-- 后端和 Query 分别回退。切换前失败保留原路由，切换或代理验证失败时脚本尝试切回该服务的旧实例并返回非零状态。例如后端已成功、Query 切换失败时，后端继续运行新版。Web 更新失败时尝试恢复原前端镜像和运行状态。脚本结束后出现的故障需要人工判断和回退。
+- 后端和 Query 分别回退。切换前失败保留原路由，切换或代理验证失败时脚本尝试切回该服务的旧实例并返回非零状态。例如后端已成功、Query 切换失败时，后端继续运行新版。Web 或 H5 更新失败时只恢复该服务原来的镜像和运行状态。脚本结束后出现的故障需要人工判断和回退。
 - 后端切换并通过代理探测后，脚本在旧容器内调用 `POST http://127.0.0.1:45679/actuator/mcpdrain`，主动结束该实例的 `GET /api/mcp` SSE 监听。回退和 `drain` 也只清理退役后端。正在执行的工具调用和普通请求继续完成。管理操作由 Compose 单独开启，网关不转发。后端收到停机信号时还会清理残留监听，优雅停机超时仍为 60 秒。
 - 首次启用需同步 `run.sh`、`docker-compose.yml` 和 `nginx/gateway.conf`，在新镜像可用后执行 `./run.sh update backend`。首次退役的旧镜像可能没有清理接口，脚本会提示并沿用原有等待流程。新版本下次退役时才会生效。
 - 脚本等待旧 Nginx 工作进程退出。等待超时或无法确认回切时保留两个实例，停止后续发布。先检查 `./run.sh status` 和 `./run.sh logs nginx`。确认路由正确且当前实例健康后，可运行 `./run.sh drain`。若磁盘和在线路由不一致，先核实健康实例、恢复一致的路由配置，避免盲目重启网关。
 - 保留部署目录中的 `.env.gateway/`，其中 `active.conf` 保存两条路由，`backend.previous` 和 `query.previous` 记录上个不同版本的本地镜像 ID。手动回退要求该镜像仍在本机，沿用当前配置，不回退数据库或密钥。Query 可设置 `AIO_QUERY_IMAGE_TAG=sha-<完整提交号>` 固定版本。不要直接全量 `up` 或对在线实例执行强制重建。
-- 网关本身不随日常发布重建。单独修改 Nginx 配置后执行 `./run.sh reload nginx`，脚本先校验配置，再确认新工作进程、在线路由、后端、Query 和前端入口。更换网关镜像或端口需另行安排维护窗口。
+- 网关本身不随日常发布重建。单独修改 Nginx 配置后执行 `./run.sh reload nginx`，脚本先校验配置，再确认新工作进程、在线路由、后端、Query、Web 和 H5 入口。更换网关镜像或端口需另行安排维护窗口。
 
 ### SkyWalking（Compose 默认启用）
 

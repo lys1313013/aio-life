@@ -11,17 +11,18 @@ usage() {
 用法  ./run.sh <命令> [服务]
 
   status                               查看在线路由、容器状态和回滚记录
-  logs <backend|query|frontend|nginx> [-f]  查看最近 100 行日志，-f 持续跟踪
-  update  [all|backend|query|frontend]  拉取镜像，只发布镜像有变化的服务
-  restart [all|backend|query|frontend]  使用在线镜像重新加载配置，不拉取镜像
+  logs <backend|query|frontend|mobile|nginx> [-f]  查看最近 100 行日志，-f 持续跟踪
+  update  [all|backend|query|frontend|mobile]  拉取镜像，只发布镜像有变化的服务
+  restart [all|backend|query|frontend|mobile]  使用在线镜像重新加载配置，不拉取镜像
   rollback <backend|query>              切回上个不同版本的本地镜像
   reload nginx                         校验并平滑重载网关配置
+  mobile-redirect <on|off>             开关主站移动设备跳转，开启前检查公网 H5
   drain                                等待旧请求结束并停止残留备用实例
-  init                                 首次启动蓝实例、网关和前端
+  init                                 首次启动蓝实例、网关、Web 和移动端 H5
   help                                 查看帮助
 
-不带参数只显示状态和帮助。update 和 restart 省略服务时按后端、Query、前端顺序执行。
-后端和 Query 使用蓝绿切换。前端为单实例，重建时页面可能短暂不可用。网关不参与重建。
+不带参数只显示状态和帮助。update 和 restart 省略服务时按后端、Query、Web、移动端 H5 顺序执行。
+后端和 Query 使用蓝绿切换。Web 和移动端 H5 各为单实例，重建时页面可能短暂不可用。网关不参与重建。
 HELP
 }
 
@@ -58,40 +59,42 @@ deploy() {
     fi
 }
 
-# Web 仍为单实例，失败时只恢复前端镜像和运行状态。
+# Web 和 H5 各自独立。EXIT 回调在函数退出后仍需读取目标和原状态。
 restore_frontend() {
     trap - EXIT
     trap '' HUP INT TERM
     if [[ $previous == absent ]]; then
-        compose rm -sf frontend
-    elif deploy frontend "$previous" "$running"; then
-        echo "[frontend] 已恢复旧镜像和运行状态。" >&2
+        compose rm -sf "$client"
+    elif deploy "$client" "$previous" "$running"; then
+        echo "[$client] 已恢复旧镜像和运行状态。" >&2
     else
-        echo "[frontend] 回滚失败，请检查容器日志。" >&2
+        echo "[$client] 回滚失败，请检查容器日志。" >&2
     fi
     exit 1
 }
 
 update_frontend() {
     local state
-    state=$(snapshot frontend)
+    client=$1
+    state=$(snapshot "$client")
     previous=${state% *}
     running=${state##* }
-    if [[ $action == restart && $state != "$1 true" ]]; then
-        fail '[frontend] 在线镜像或运行状态已变化，停止重启。'
+    if [[ $action == restart && $state != "$2 true" ]]; then
+        fail "[$client] 在线镜像或运行状态已变化，停止重启。"
     fi
-    if [[ $previous == "$1" && $action == update ]]; then
-        verify frontend "$1" || fail "[frontend] 镜像未变化，但服务未就绪。"
-        echo "[frontend] 镜像未变化，跳过"
+    if [[ $previous == "$2" && $action == update ]]; then
+        verify "$client" "$2" || fail "[$client] 镜像未变化，但服务未就绪。"
+        echo "[$client] 镜像未变化，跳过"
         return
     fi
     trap restore_frontend EXIT
-    deploy frontend "$1" || fail "[frontend] 更新失败，尝试恢复原状态。"
+    deploy "$client" "$2" || fail "[$client] 更新失败，尝试恢复原状态。"
     trap - EXIT
-    echo "[frontend] 更新成功"
+    echo "[$client] 更新成功"
 }
 
 route_dir=.env.gateway
+redirect_file="$route_dir/mobile-redirect.conf"
 initial='backend-blue query-blue'
 
 # 一个文件同时保存两条路由。只接受已知的两组服务名。
@@ -128,6 +131,7 @@ show_status() {
     fi
     if read_routes; then
         printf '在线路由  %s\n' "$routes"
+        if [[ -f $redirect_file ]]; then echo '移动端跳转配置  on'; else echo '移动端跳转配置  off'; fi
         if ! routes_match; then
             echo '警告：磁盘路由与在线路由不一致。' >&2
             result=1
@@ -138,7 +142,7 @@ show_status() {
     fi
     # Compose 版本可能返回 JSON 数组或逐行对象。忽略迁移前保留的旧项目容器。
     compose ps -a --format json | jq -rs '
-        flatten | map(select(.Service | test("^(gateway|frontend|(backend|query)-(blue|green))$"))) |
+        flatten | map(select(.Service | test("^(gateway|frontend|mobile|(backend|query)-(blue|green))$"))) |
         "运行容器  \(map(select(.State=="running")) | length)",
         (sort_by(.Service)[] | "  \((.Service + "                  ")[:18])\(.Status // .State)")
     ' || return 1
@@ -187,6 +191,13 @@ probe_gateway() {
     else
         probe_query 127.0.0.1:8080/query-api && probe_query aio-life-query:45680
     fi
+}
+
+# 检查真实 H5 首页，避免把其他站点或桌面版的 HTTP 200 当成接入成功。
+probe_mobile() {
+    local html
+    html=$(gateway curl -fsS --max-time 10 -H 'Host: mobile.aiolife.top' http://127.0.0.1:8080/) &&
+        [[ $html == *'name="application-name" content="AIO Life Mobile"'* ]]
 }
 
 switch_routes() {
@@ -316,7 +327,8 @@ initialize() {
     [[ $(live_routes) == "$initial" ]] || fail '网关未加载初始路由。'
     probe_gateway backend || fail '后端代理验证失败。'
     probe_gateway query || fail 'Query 代理验证失败。'
-    compose up -d --no-deps --wait --wait-timeout 180 frontend
+    compose up -d --no-deps --wait --wait-timeout 180 frontend mobile
+    probe_mobile || fail '[gateway] H5 入口验证失败。'
     echo "初始化完成，当前为 $initial"
 }
 
@@ -338,11 +350,44 @@ reload_nginx() {
             probe_gateway query || fail '[gateway] 重载后 Query 代理验证失败。'
             gateway curl -fsS --max-time 10 http://127.0.0.1:8080/index.html >/dev/null ||
                 fail '[gateway] 重载后前端代理验证失败。'
+            if [[ $action != mobile-redirect || $scope != off ]]; then
+                probe_mobile || fail '[gateway] 重载后 H5 入口验证失败。'
+            fi
             echo "[gateway] 重载成功，当前为 $routes"
             return
         fi
     done
     fail '[gateway] 重载后未确认新工作进程或在线路由，请检查网关日志。'
+}
+
+disable_failed_redirect() {
+    trap - EXIT
+    rm -f "$redirect_file"
+    echo '[gateway] 启用失败，撤销跳转配置。' >&2
+    gateway nginx -t && gateway nginx -s reload || echo '[gateway] 请检查网关是否已关闭跳转。' >&2
+    exit 1
+}
+
+set_mobile_redirect() {
+    local html result expected=200
+    if [[ $1 == on ]]; then
+        probe_mobile || fail '[gateway] 本机 H5 入口未就绪，请先更新 mobile 并重载网关。'
+        html=$(curl -fsS --max-time 10 https://mobile.aiolife.top/) &&
+            [[ $html == *'name="application-name" content="AIO Life Mobile"'* ]] ||
+            fail '[gateway] 公网 mobile.aiolife.top 尚未返回 H5 首页，请检查域名、证书和回源。'
+        trap disable_failed_redirect EXIT
+        printf 'aiolife.top 1;\n' > "$redirect_file.tmp"
+        mv "$redirect_file.tmp" "$redirect_file"
+        expected='302https://mobile.aiolife.top/'
+    else
+        rm -f "$redirect_file"
+    fi
+    reload_nginx
+    result=$(gateway curl -sS --max-time 10 -o /dev/null -w '%{http_code}%{redirect_url}' \
+        -H 'Host: aiolife.top' -A 'iPhone' http://127.0.0.1:8080/)
+    [[ $result == "$expected" ]] || fail '[gateway] 手机访问主站的结果与预期不符。'
+    trap - EXIT
+    echo "[gateway] 移动端跳转 $1"
 }
 
 # 无参数及只读命令不获取发布锁。所有参数都在执行 Docker 操作前校验。
@@ -359,15 +404,16 @@ case "$action" in
     status) (( $# == 1 )) || invalid_args; show_status; exit 0 ;;
     logs)
         (( $# == 2 || $# == 3 )) || invalid_args
-        case "$scope" in backend|query|frontend|nginx|gateway) ;; *) invalid_args ;; esac
+        case "$scope" in backend|query|frontend|mobile|nginx|gateway) ;; *) invalid_args ;; esac
         if (( $# == 3 )); then [[ $3 == -f || $3 == --follow ]] || invalid_args; fi
         shift
         show_logs "$@"
         exit 0 ;;
     update|restart)
         (( $# <= 2 )) || invalid_args
-        case "$scope" in all|backend|query|frontend) ;; *) invalid_args ;; esac ;;
+        case "$scope" in all|backend|query|frontend|mobile) ;; *) invalid_args ;; esac ;;
     rollback) [[ $# == 2 && ( $scope == backend || $scope == query ) ]] || invalid_args ;;
+    mobile-redirect) [[ $# == 2 && ( $scope == on || $scope == off ) ]] || invalid_args ;;
     reload) [[ $# == 2 && $scope == nginx ]] || invalid_args ;;
     init|drain) (( $# == 1 )) || invalid_args ;;
     *) invalid_args ;;
@@ -381,8 +427,9 @@ if [[ $action == init ]]; then initialize; exit 0; fi
 read_routes || fail '无法识别网关路由。'
 routes_match || fail '路由文件与在线配置不一致，请核实。'
 if [[ $action == reload ]]; then reload_nginx; exit 0; fi
+if [[ $action == mobile-redirect ]]; then set_mobile_redirect "$scope"; exit 0; fi
 
-# 发布按后端、Query、Web 串行进行。上次残留双实例时不能再启动另一对。
+# 发布按后端、Query、Web、H5 串行进行。上次残留双实例时不能再启动另一对。
 services=()
 for name in backend query; do
     select_pair "$name"
@@ -399,7 +446,9 @@ if [[ $action == rollback ]]; then
     update_pair "$scope" "$image"
     exit 0
 fi
-if [[ $scope == all || $scope == frontend ]]; then services+=(frontend); fi
+for name in frontend mobile; do
+    if [[ $scope == all || $scope == "$name" ]]; then services+=("$name"); fi
+done
 
 # 先固定全部目标镜像，再开始第一项操作。重启只读取当前容器的镜像 ID。
 if [[ $action == update ]]; then
@@ -409,7 +458,7 @@ fi
 targets=()
 for name in "${services[@]}"; do
     if [[ $action == restart ]]; then
-        if [[ $name == frontend ]]; then active=frontend; else select_pair "${name%-*}"; fi
+        if [[ $name == frontend || $name == mobile ]]; then active=$name; else select_pair "${name%-*}"; fi
         state=$(snapshot "$active")
         [[ $state == *' true' ]] || fail "[$active] 没有运行中的实例，未执行重启。"
         image=${state% *}
@@ -422,8 +471,8 @@ for name in "${services[@]}"; do
 done
 for i in "${!services[@]}"; do
     name=${services[i]}
-    if [[ $name == frontend ]]; then
-        update_frontend "${targets[i]}"
+    if [[ $name == frontend || $name == mobile ]]; then
+        update_frontend "$name" "${targets[i]}"
     else
         update_pair "${name%-*}" "${targets[i]}"
     fi

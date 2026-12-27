@@ -6,7 +6,12 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cp run.sh "$work/"
 touch "$work/.env"
-for tool in bash dirname jq mv cat awk; do ln -s "$(command -v "$tool")" "$work/$tool"; done
+for tool in bash dirname jq mv cat awk rm; do ln -s "$(command -v "$tool")" "$work/$tool"; done
+cat > "$work/curl" <<'SH'
+#!/bin/bash
+[[ ${!#} == https://mobile.aiolife.top/ ]] || exit 2
+if [[ $scenario == wrong-site ]]; then echo 'other site'; else echo 'name="application-name" content="AIO Life Mobile"'; fi
+SH
 cat > "$work/flock" <<'SH'
 #!/bin/bash
 echo "$PPID" > pid
@@ -51,6 +56,7 @@ case "$*" in
     'ps -a --format json')
         echo '{"Service":"backend-blue","State":"running","Status":"Up (healthy)"}'
         echo '{"Service":"query-blue","State":"running","Status":"Up (healthy)"}'
+        echo '{"Service":"mobile","State":"running","Status":"Up (healthy)"}'
         echo '{"Service":"backend","State":"exited","Status":"old project"}' ;;
     'logs --tail 100 '*) action "$*" ;;
     'ps -aq '*|'ps -q '*)
@@ -59,17 +65,19 @@ case "$*" in
         action pull
         if [[ $scenario == query-only ]]; then
             [[ $* == 'pull --policy always query-green' ]] || exit 2
+        elif [[ $scenario == mobile-only ]]; then
+            [[ $* == 'pull --policy always mobile' ]] || exit 2
         fi
         [[ $scenario != pull ]] || exit 1 ;;
     'config --no-env-resolution --format json')
-        echo '{"services":{"backend-green":{"image":"backend:latest"},"query-green":{"image":"query:latest"},"frontend":{"image":"frontend:latest"}}}' ;;
+        echo '{"services":{"backend-green":{"image":"backend:latest"},"query-green":{"image":"query:latest"},"frontend":{"image":"frontend:latest"},"mobile":{"image":"mobile:latest"}}}' ;;
     '-f - up --no-deps --no-build --pull never --force-recreate '*)
         read -r override
         running=true
         image=$(target "${service%-*}")
         if [[ $scenario == restart* ]]; then image="sha256:old-${service%-*}"; fi
-        if [[ $override == 'services: {frontend: {image: "sha256:old-frontend"}}' && $scenario != restart* ]]; then
-            image=sha256:old-frontend
+        if [[ ( $service == frontend || $service == mobile ) && $override == "services: {$service: {image: \"sha256:old-$service\"}}" && $scenario != restart* ]]; then
+            image=sha256:old-$service
             if [[ $* == *'--no-start'* ]]; then running=false; fi
             action "restore-$running"
             [[ $scenario != restore-failed ]] || exit 1
@@ -85,7 +93,7 @@ case "$*" in
     'stop '*)
         action "stop-$service"
         if [[ -f $service ]]; then read -r image running < "$service"; echo "$image false" > "$service"; fi ;;
-    'rm -sf frontend') action remove ;;
+    'rm -sf frontend'|'rm -sf mobile') action "remove-$service" ;;
     'exec -T backend-'*' wget '*)
         action "drain-$3"
         [[ $* == *" -T 3 -Y off -O - --header Content-Type: application/json --post-data={} http://127.0.0.1:45679/actuator/mcpdrain" &&
@@ -97,6 +105,15 @@ case "$*" in
         case "$service" in
             */active) echo "$(<live)" ;;
             */index.html) [[ $scenario != web-failed ]] ;;
+            */)
+                if [[ $* == *'Host: mobile.aiolife.top'* ]]; then
+                    [[ $scenario != mobile-down ]] || exit 1
+                    echo 'name="application-name" content="AIO Life Mobile"'
+                elif [[ $* == *'Host: aiolife.top'* ]]; then
+                    if [[ -e .env.gateway/mobile-redirect.conf && $scenario != missing-redirect ]]; then
+                        echo '302https://mobile.aiolife.top/'
+                    else echo 200; fi
+                else exit 2; fi ;;
             */api/auth/legal)
                 if [[ ( $scenario == bad-code || $scenario == restart-bad ) && $service == *backend-green* ]]; then
                     echo '{"code":"0","data":{"version":"1"}}'
@@ -144,7 +161,7 @@ case "$*" in
     *) echo "Unexpected compose $*" >&2; exit 2 ;;
 esac
 SH
-chmod +x "$work/docker" "$work/flock" "$work/sleep"
+chmod +x "$work/docker" "$work/flock" "$work/sleep" "$work/curl"
 cd "$work"
 count=0
 check() {
@@ -158,9 +175,12 @@ check() {
     echo 'sha256:old-query true' > query-blue
     echo 'sha256:old-backend true' > backend-blue
     echo "sha256:old-frontend ${5:-true}" > frontend
+    echo "sha256:old-mobile ${5:-true}" > mobile
     case "$2" in
         absent) rm backend-blue ;;
         first-frontend) rm frontend ;;
+        first-mobile) rm mobile ;;
+        mobile-down) echo 'aiolife.top 1;' > .env.gateway/mobile-redirect.conf ;;
         busy) echo 'sha256:old-query true' > query-green ;;
         busy-backend|drain-unhealthy) echo 'sha256:old-backend true' > backend-green ;;
         mismatch) echo 'backend-green query-blue' > live ;;
@@ -179,12 +199,13 @@ check() {
 }
 backend='up-backend-green test reload drain-backend-blue stop-backend-blue'
 query='up-query-green test reload stop-query-blue'
-all='backend query frontend'
+all='backend query frontend mobile'
 PATH="$work" changes="$all" scenario=locked ./run.sh help > log
 grep -q '用法' log
 [[ ! -e .env.update.lock ]]
 for invalid in 'backend' 'update wrong' 'update query more' 'restart gateway' 'restart all extra' \
     'rollback' 'rollback frontend' 'rollback query extra' 'logs' 'logs --help' 'logs query -x' \
+    'mobile-redirect' 'mobile-redirect yes' 'mobile-redirect on extra' 'rollback mobile' \
     'reload' 'reload backend' 'drain all' 'init backend' 'status query' 'help restart'; do
     # 这些固定字符串模拟用户传入的多个独立参数。
     read -r -a args <<< "$invalid"
@@ -192,7 +213,8 @@ for invalid in 'backend' 'update wrong' 'update query more' 'restart gateway' 'r
     test ! -e .env.update.lock
 done
 check none locked 0 '' true status
-grep -q '运行容器  2' log
+grep -q '运行容器  3' log
+grep -q 'mobile .*healthy' log
 if grep -q 'old project' log; then exit 1; fi
 test ! -e .env.update.lock
 PATH="$work" changes="$all" scenario=locked ./run.sh > log
@@ -203,6 +225,16 @@ check none locked 0 'logs --tail 100 backend-blue' true logs backend
 check none locked 0 'logs --tail 100 -f query-blue' true logs query -f
 check none locked 0 'logs --tail 100 gateway' true logs nginx
 check none locked 0 'logs --tail 100 frontend' true logs frontend
+check none locked 0 'logs --tail 100 -f mobile' true logs mobile -f
+check none wrong-site 1 '' true mobile-redirect on
+test ! -e .env.gateway/mobile-redirect.conf
+check none missing-redirect 1 'test reload test reload' true mobile-redirect on
+test ! -e .env.gateway/mobile-redirect.conf
+check none ok 0 'test reload' true mobile-redirect on
+grep -qx 'aiolife.top 1;' .env.gateway/mobile-redirect.conf
+check none mobile-down 0 'test reload' true mobile-redirect off
+test ! -e .env.gateway/mobile-redirect.conf
+check none mobile-down 1 'test reload' true reload nginx
 check none nginx-bad 1 'test' true reload nginx
 check none stale 1 'test reload' true reload nginx
 check none web-failed 1 'test reload' true reload nginx
@@ -214,14 +246,17 @@ check none broken 1 '' true rollback query
 check none gone 1 '' true rollback backend
 check "$all" local-missing 1 '' true restart
 check "$all" absent 1 '' true restart
-check "$all" restart 0 "$backend $query up-frontend" true restart all
+check "$all" restart 0 "$backend $query up-frontend up-mobile" true restart all
 test "$(<backend-green)" = 'sha256:old-backend true'
 test "$(<query-green)" = 'sha256:old-query true'
 test "$(<frontend)" = 'sha256:old-frontend true'
+test "$(<mobile)" = 'sha256:old-mobile true'
 test ! -e .env.gateway/backend.previous && test ! -e .env.gateway/query.previous
 check "$all" restart 0 "$query" true restart query
 check "$all" restart 0 "$backend" true restart backend
 check "$all" restart 0 'up-frontend' true restart frontend
+check "$all" restart 0 'up-mobile' true restart mobile
+check mobile first-mobile 1 '' true restart mobile
 check "$all" restart-bad 1 'up-backend-green stop-backend-green' true restart
 test "$(<live)" = 'backend-blue query-blue'
 check none ok 0 'pull'
@@ -229,6 +264,13 @@ check none query-only 0 'pull' true update query
 test "$(<live)" = 'backend-blue query-blue'
 check none ok 0 'pull' true update backend
 check none ok 0 'pull' true update frontend
+check none mobile-only 0 'pull' true update mobile
+check mobile mobile-only 0 'pull up-mobile' true update mobile
+check mobile first-mobile 0 'pull up-mobile' true update mobile
+check mobile fail-mobile 1 'pull up-mobile restore-false' false update mobile
+check mobile unhealthy 1 'pull up-mobile restore-true' true update mobile
+test "$(<mobile)" = 'sha256:old-mobile true'
+test "$(<frontend)" = 'sha256:old-frontend true'
 check query query-only 0 "pull $query" true update query
 test "$(<live)" = 'backend-blue query-green'
 test "$(<.env.gateway/query.previous)" = 'sha256:old-query'
@@ -248,7 +290,10 @@ check backend changed-route 1 'pull up-backend-green test reload'
 test "$(<backend-blue)" = 'sha256:old-backend true'
 test "$(<backend-green)" = 'sha256:new-backend true'
 check query ok 0 "pull $query"
-check "$all" ok 0 "pull $backend $query up-frontend"
+check "$all" ok 0 "pull $backend $query up-frontend up-mobile"
+check "$all" fail-mobile 1 "pull $backend $query up-frontend up-mobile restore-true"
+test "$(<frontend)" = 'sha256:new-frontend true'
+test "$(<mobile)" = 'sha256:old-mobile true'
 check "$all" locked 1 ''
 check "$all" mismatch 1 ''
 check "$all" busy 1 ''
