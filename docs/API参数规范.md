@@ -14,6 +14,8 @@
 
 ## 图片加载
 
+- 默认部署允许单文件最大 10 MiB。应用和网关的 multipart 请求总上限为 11 MiB，包含表单字段与边界。外层代理也需允许该请求大小。
+- 编辑多图记录时以附件 ID 列表为准。预览未完成或失败时保留原附件，只有用户明确移除时才从提交列表中删除对应 ID。
 - 私有附件、共享作品封面和管理员存储预览统一由客户端内部图片加载入口读取。只向当前配置的 AIO Life API 下相应接口发送 `Authorization: Bearer` 请求头。服务端直接返回图片内容，Web 和移动 H5 的鉴权传输拒绝重定向。附件缺失（无 ID 或接口返回 `404`）时可读取已提供的共享封面，鉴权失败按原错误处理。
 - 已发布的内部公共图片与第三方图片统一走公共图片入口，第三方地址使用 HTTPS，读取时不附加 AIO Life Bearer Token，浏览器不发送 Referrer。文件选择器、二维码和 Canvas 在本地生成的图片直接使用本地临时源。
 - Web 公共入口使用 `PublicImage` / `getPublicImageUrl`，鉴权入口使用 `AuthImage` / `useAuthImageUrl`。移动端使用 `publicImageUrl` / `useImageSource`，需要直接取得临时文件时使用 `authFileUrl`。
@@ -72,6 +74,8 @@ Web 和移动端消息中心先读取会话摘要，选中后再读取消息。�
 
 ## 必填、可空与校验
 
+- `/api-key` 下的列表、生成、修改备注和删除均要求本人账号登录会话。API Key 和切换身份的会话不能管理密钥。生成时仅返回一次完整密钥，列表只返回掩码。
+- 收入、支出的私人分类及公共基础分类必须有名称。个人覆盖公共分类时可用 `null` 继承公共名称。历史记录缺少有效分类名称时，年、月汇总以「未命名分类」展示并保留金额。
 - 创建 DTO 对实际业务必填字段执行非空、非空白校验；更新 DTO 保留局部修改语义，不因复用创建模型而要求重传全部字段。
 - `undefined` 或字段缺失表示未提交，显式 `null` 仅在接口支持清空时使用，空数组表示明确提交空集合。前后端都不能将三者混为一谈。
 - 层级父字段的根节点统一使用显式 `null`，不使用 `0`、`'0'` 等哨兵值；需要同时表达“根”和“继承”时，用独立布尔字段，不能复用父字段的 `null`。
@@ -109,20 +113,30 @@ Web 和移动端消息中心先读取会话摘要，选中后再读取消息。�
 - 快捷导航、隐藏菜单、菜单锁与通知偏好必须提交对应数组。前三者传 `[]` 清空对应配置，通知偏好传 `[]` 恢复默认，非空仅修改列出的业务和渠道。系统配置必须提供 `configValue`，普通值允许 `null`，专用配置按各自完整 JSON 规则校验。
 - 字典个人覆盖项的可继承字段清空后恢复公共值。时迹分类的父级使用 `parentId: null` 表示根节点，恢复继承使用 `inheritParent`。关联设备的绑定与解绑、第三方账号的解绑走各自专用操作。
 
+- [周期目标预览](周期目标与统计视图.md)使用完整草稿。新建调用 `POST /goals/period/preview`，编辑调用 `POST /goals/{id}/period/preview` 以带入原目标的历史，两者都不保存。
+- [个人运动分类排序](需求/运动类型与时迹时长联动.md)调用 `POST /userDictData/reSort`，一次提交同级移动的来源、目标及方向。
+
 ### 局部更新与游标示例
 
 - 人物关系更新和删除均通过 `/relationships/{id}` 定位单条关系，`id` 为详情中的关系 elementId。省略字段保留原值，描述和标签可以用 `null` 清空，关系类型和方向不接受 `null`。
 - 设备更新省略 `fileId` 保留图片，传 `null` 解除关联。`purchaseDate`、`endDate` 和 `purchasePrice` 均可传 `null` 清空，日期先合并再校验。设备名称、购买价格与购买／结束日期的约束适用于独立创建、随支出新建及后续编辑。
-- 更新阅读和观影记录时，只改状态应省略 `fileId` 和 `coverImgUrl`，保留现有封面。显式传 `fileId: null` 解除自定义封面关联，传上传返回的 UUIDv4 替换。插件采集上传的 `bizType` 分别为 `read_cover`、`movie_cover`、`device_cover` 和 `wardrobe_item_cover`。
+- 更新阅读和观影记录时，只改状态应省略 `fileId` 和 `coverImgUrl`，保留现有封面。显式传 `fileId: null` 解除自定义封面关联，传上传返回的 UUIDv4 替换。[插件采集](../aio-life-server/docs/浏览器采集接口.md)上传的 `bizType` 包括 `read_cover`、`movie_cover`、`device_cover`、`wardrobe_item_cover` 和 `household_item_cover`。
 - `PUT /expense`、`PUT /income/{incomeId}` 和 `PUT /device/{id}` 保存成功返回 `code=0, data=true`，未更新到本人有效记录时返回非零业务码，客户端保留编辑内容。
+- 管理员通过 `PUT /user-center` 更新用户时只提交 `id` 及变更字段。仅改昵称时省略角色、登录名和邮箱。登录密码与二级密码分别通过专用动作校验并更新各自字段。
+- `PUT /password/{id}` 仅提交变更字段。修改密码时同时提交 `salt`、`previousPassword` 和 `password`，修改或清空备注时同时提交 `salt`、`previousRemark` 和 `remark`。原备注为空时显式提交 `previousRemark: null`。各字段使用详情的原密文校验，见[密码库编辑规则](密码库.md#编辑记录)。
 - 时迹新增、更新的 `exercises` 每项必须为非空对象且包含正数 ID 字符串 `exerciseTypeId`，无效明细整笔拒绝。更新时省略列表保留原明细，改期时已有明细跟随移动。传数组时完整替换并保留已有项 ID，显式 `[]` 或 `null` 清空。明细行省略次数按 0 保存，次数不接受 `null`。
+- `GET /timeRecord/{id}` 返回 `exerciseVersion`，即使明细为空也会返回。通过 `PUT /timeRecord/{id}` 提交 `exercises`（含清空）须原样带回本次编辑打开时读取的版本。版本过期返回 HTTP 409，整笔拒绝，保留草稿并提示重新核对。禁止自动换成新版本重放旧列表。新增时迹或省略明细时不提交版本。
 - 闪念新增和编辑均支持多行备注 `remark`。新增时默认空字符串，编辑时省略该字段保留原备注，传 `""` 或 `null` 清空。列表和首页查询都返回 `remark`。
 - 订阅计费周期 `billingCycle` 默认为 `month`。周（`week`）、两周（`two_weeks`）分别按 7、14 天计费，以每月 30 天折算。月（`month`）、两月（`two_months`）、季（`quarter`）、半年（`half_year`）、年（`year`）、两年（`two_years`）、三年（`three_years`）、五年（`five_years`）分别按 1、2、3、6、12、24、36、60 个月平摊，月均四舍五入到分。
 - 更新订阅只需提交 `id` 与变更字段。仅修改备注保留现有日期和费用；修改价格或周期且未指定月均金额时，按更新后的价格及周期重新计算。
+- 收入金额 `grossAmount`、税额 `taxAmount`、支出交易金额 `transactionAmount`、记账金额 `bookkeepingAmount` 和退款金额 `refundAmount` 以元为单位，整数部分最多 8 位，小数部分最多 2 位。新增、批量导入和更新时均拒绝超精度值，不自动舍入。
 - 新增收入必须提交 `grossAmount/incomeDate/incomeTypeId`；新增支出和批量导入的每笔记录必须提交 `bookkeepingAmount/expenseTime/expenseTypeId/payTypeId`。未记录的原始交易金额 `transactionAmount` 保持为空，更新时显式传 `null` 可清除。
 - `payTypeId` 使用正整数字符串。新增、批量导入及改选只接受本人可用的 `pay_type` 基础项 ID，公共预设按本人的覆盖状态判断，不能传覆盖记录 ID。更新省略保留，禁止显式传 `null`。停用后原支出可保留该方式，不能新选。已有支出引用（含软删除）时禁止删除支付方式或将其改成其他字典类型。个人隐藏公共方式只影响本人，不删除公共项。
 - 支出新增、批量新增、更新和查询使用可选的 `refundAmount` 记录原交易累计退款（人民币元，非负，最多两位小数）。正数需提供或已有足额的 `transactionAmount`。更新时省略保留，传 `null` 清空，`0` 代表未退款。表单默认按交易金额减退款填写记账金额，允许手动调整。统计仅使用 `bookkeepingAmount`，跨账单单列的负支出不再重复抵扣。
-- 每日运动汇总 `GET /exerciseRecord/dashboardSummary` 使用返回的 `lastDate` 作为下一页游标，`pageSize` 默认 7，范围 1–30。
+- 支付宝手机账单导入 `POST /expense/saveBatch` 时，将已折叠进原交易的完整退款单号传入 `alipayRefundIds`，例如原交易 `T001` 对应 `["T001_A","T001_B"]`。独立负支出只传本行完整单号，例如 `transactionId: "T001_A"` 对应 `["T001_A"]`。每个单号最长 100 字符，无批次明细时省略此字段。新增时按同一用户有效支出核对，重复或同一原单已有无法核对批次的累计退款时整批拒绝，保留预览供核对。不同批次可分别入账。后续局部编辑不改写批次。
+- [运动分类](需求/运动类型与时迹时长联动.md)以 `exercise_type` 的 `maxLevel=2` 为准。录入和历史回显用 `GET /exerciseRecord/types` 一次获取当前用户目录。一级无 `parentId`，二级的 `parentId` 指向分组。返回值含停用项，`isEnabled` 已计入父级状态。可选的 `recentRank/frequentRank` 为从 1 开始的数字。分类管理沿用字典分页接口，不传 `parentId` 查一级，传入时查该组子项。
+- 独立运动新增、改选和时迹新增明细只能提交有效的二级 `exerciseTypeId`。查询 `/exerciseRecord/query`、`/exerciseRecord/statistics`、`/exerciseRecord/statistics/light` 和 `/exerciseRecord/statistics/summary` 时，`exerciseTypeId` 可传一级 ID 筛选整组，传二级 ID 则精确匹配。
+- 每日运动汇总 `GET /exerciseRecord/dashboardSummary` 使用返回的 `lastDate` 作为下一页游标，`pageSize` 默认 7，范围 1–30。当日仅一个运动项目时，`totalCount` 为该项目的合计数量；多个项目时返回 `null`，逐项读取 `items[].count`。
 
 ## 菜单账号绑定条件
 

@@ -4,7 +4,7 @@
 
 复用现有 `sys_activity_log`，为操作日志增加 HTTP 请求元数据和脱敏参数。同时记录 `ACCESS` 访问日志，不另建 `oper_log` 或重复存储操作日志。
 
-本目录 SQL 为结构摘录，不直接执行。初始化使用[后端 Flyway 迁移入口](../../../aio-life-server/docs/数据库初始化与验证.md)；完整结构以[后端数据库表结构](../../../aio-life-server/docs/数据库表结构.md)和后端 SQL 为准。
+初始化使用[后端 Flyway 迁移入口](../../../aio-life-server/docs/数据库初始化与验证.md)；完整结构以[后端数据库表结构](../../../aio-life-server/docs/数据库表结构.md)和后端 SQL 为准。
 
 ## 一 字段设计
 

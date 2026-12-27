@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `aio_life_skill` | 获取 AIO Life API Skill 原文 | 无参数，供只支持工具的客户端按需调用 |
 | `api_search` | 查看模块或搜索操作摘要 | 空参数列模块，`keyword/module/page/pageSize` 分页搜索 |
-| `api_describe` | 查看单个接口契约和执行限制 | `operationId` 从搜索结果选择 |
+| `api_describe` | 查看单个可用接口的契约和执行工具 | `operationId` 从搜索结果选择 |
 | `api_query` | 执行允许的 GET | `operationId` 及契约要求的 `path/query` |
 | `api_write` | 执行允许的 POST、PUT、DELETE | 按契约传 `operationId/path/query/body/file`，写入前核对目标与授权 |
 | `time_record_queryByDateRange` | 读取日期范围时迹，含分类、描述（`description`）和精简运动明细 | `startDate`、`endDate`，日期字符串 |
@@ -27,7 +27,7 @@
 | `read_record_query` | 分页阅读记录 | `title/status/page/pageSize` |
 | `movie_query` | 分页观影记录 | `title/status/page/pageSize` |
 | `goal_query` | 分页目标、进度及子目标统计 | `type/status/keyword/year/month/page/pageSize` |
-| `goal_progress_update` | 修改目标值或状态 | `goalId`，`currentValue/status` 至少一项 |
+| `goal_progress_update` | 修改手动、一次性目标的当前值或状态 | `goalId`，`currentValue/status` 至少一项 |
 | `anniversary_query` | 纪念日／倒数日 | `type/withinDays` |
 | `b_video_query` | 分页 B 站学习视频 | `title/status/page/pageSize` |
 | `b_video_statistics` | B 站学习时长与状态统计 | 无参数 |
@@ -35,7 +35,9 @@
 
 ## 通用工具的执行范围
 
-通用工具复用 springdoc 和 MVC 路由。新增普通业务接口自动纳入目录，仍须核对鉴权、二级锁菜单映射、文件及敏感流程。非管理员看不到管理操作。搜索只返回摘要，详情按需加载单个接口。执行器根据 `operationId` 选择固定目标，逐次校验 MCP 入口、目标菜单及关联业务锁，复用当前身份和原 Controller。API Key 不继承登录会话解锁。凭据、密码库、个人数据导出和其他需专用授权的操作返回限制说明，禁止递归调用 MCP。具体参数、示例、限制及覆盖清单见[渐进式调用 REST](../../aio-life-server/docs/mcp/streamable-http.md#渐进式调用-rest)。
+通用工具复用 springdoc 和 MVC 路由。模块计数、搜索分页和接口详情只包含当前角色可通过 `api_query` 或 `api_write` 执行的操作。普通用户看不到管理操作。凭据、密码库、个人数据导出、递归调用 MCP 等受限操作对所有角色隐藏，直接传入标识也无法查看详情或执行。
+
+新增普通业务接口自动纳入目录，仍须核对鉴权、二级锁菜单映射、文件及敏感流程。执行器根据 `operationId` 选择固定目标，逐次校验 MCP 入口、目标菜单及关联业务锁，复用当前身份和原 Controller。API Key 不继承登录会话解锁。具体参数、示例、限制及覆盖清单见[渐进式调用 REST](../../aio-life-server/docs/mcp/streamable-http.md#渐进式调用-rest)。
 
 ## 参数与结果边界
 
@@ -48,7 +50,7 @@
 - 任务标题限 100 个字符。任务可独立存在，也可从 `task_project_list` 选取项目 ID。计划日期和截止日期可分别填写。步骤仅在任务中展示，关注和优先级均作用于任务。
 - `task_save` 与 `task_update` 返回任务及其版本。修改前从 `task_list` 或上次成功结果取得 `id` 和 `version`。只修改传入的非 `null` 字段，数字 `0` 会写入。版本冲突时重新查询并确认差异，不能直接覆盖。项目维护和步骤编辑使用业务 REST 接口。
 - 阅读、观影、目标和视频查询的状态筛选使用 `not_started/in_progress/completed/on_hold`。响应展示中文业务标签，各模块文案可不同。
-- 目标类型为 `GoalTypeEnum` 的 1–10；目标进度更新的 `status` 使用 `in_progress/completed/on_hold`，与查询使用同一状态代码。
+- 目标类型为 `GoalTypeEnum` 的 1–10。[进度更新工具](../../aio-life-server/src/main/java/top/aiolife/record/mcp/GoalMcpTools.java)仅接受手动的一次性目标，`status` 可传 `in_progress/completed/on_hold`，只能从未开始或进行中直接变更状态。[周期目标](../周期目标与统计视图.md)按日期记录，统计视图和 GraphQL 自动目标均不接受该工具覆盖。
 - 纪念日查询 `type` 当前使用“纪念日／倒数日”；纪念日距离按下一次发生日期计算，倒数日按实际目标日期计算。
 - 任务阶段 `status` 为 0 待开始、1 进行中、2 已完成。优先级 `priority` 为 0 普通、1 中、2 高。关注 `isStarred` 与步骤勾选 `isCompleted` 使用数字 0／1。新任务默认普通且未关注。
 
