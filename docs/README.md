@@ -13,8 +13,9 @@
 | 后端结构与初始化 | [后端文档目录](../aio-life-server/docs/README.md)、[SQL 规范](../aio-life-server/docs/SQL脚本规范.md)、[数据库初始化](../aio-life-server/docs/数据库初始化与验证.md) |
 | 数据库设计与字段治理 | [数据库字段规范与待确认事项](../aio-life-server/docs/数据库设计审查与字段规范.md)、[附件与来源表设计](../aio-life-server/docs/附件与来源表设计.md) |
 | Web 组件与开发说明 | [Web 文档目录](../aio-life-front/docs/README.md)、[Web 开发规范](../aio-life-front/AGENTS.md) |
-| 移动端启动、平台构建与验收 | [Mobile README](../aio-life-mobile/README.md)、[E2E 维护与故障定位](../aio-life-mobile/docs/E2E测试维护与故障定位.md)、[迁移与验收目录](mobile-migration/README.md) |
-| 只读查询服务 | [Query README](../aio-life-query/README.md)、[原始需求与现状对照](<需求/AIO Life Query 智能数据查询服务需求方案.md>) |
+| 移动端启动、平台构建与验收 | [Mobile README](../aio-life-mobile/README.md)、[桌面小组件](../aio-life-mobile/docs/桌面小组件接入方案.md)、[E2E 维护与故障定位](../aio-life-mobile/docs/E2E测试维护与故障定位.md)、[迁移与验收目录](mobile-migration/README.md) |
+| 统一部署 | [镜像编排](../README.md#镜像编排)、[蓝绿发布与回退](../README.md#蓝绿发布与回退) |
+| 只读查询服务 | [Query README](../aio-life-query/README.md)、[查询范围与调用方式](<需求/AIO Life Query 智能数据查询服务需求方案.md>)、[本地启动](../README.md#本地-query-配置) |
 | 浏览器采集 | [插件 README](../aio-life-chrome-plugin/README.md)、[后端采集契约](../aio-life-server/docs/浏览器采集接口.md) |
 | 登录与邮箱验证码 | [认证限流与可信代理](../aio-life-server/README.md#认证限流与可信代理)、[菜单二级锁](菜单锁需求方案.md) |
 
@@ -24,40 +25,44 @@
 
 | 主题 | 文档 |
 | --- | --- |
-| 时迹 | [需求方案](需求/时迹需求方案.md)、[二级分类](时迹二级分类实现.md)、[用时迹时长预填运动数量](需求/运动类型与时迹时长联动.md) |
-| 首页快捷导航 | [需求](首页快捷导航-需求方案.md)、[技术实现](首页快捷导航-技术方案.md) |
-| 生活足迹 | [需求与历次调整](需求/生活足迹需求方案.md)、[腾讯地图代理](../aio-life-server/docs/腾讯地图代理接入.md) |
-| 银行卡与公共卡面 | [银行卡模块](银行卡模块需求与实现.md)、[公共卡面清单](公共银行卡卡面开发清单.md) |
-| 密码库 | [加密备份与恢复](密码库备份与恢复.md) |
+| 时迹 | [需求方案](需求/时迹需求方案.md)、[二级分类](时迹二级分类实现.md)、[运动分类与时迹时长联动](需求/运动类型与时迹时长联动.md) |
+| 首页快捷导航 | [编辑、跨端保存与展示差异](首页快捷导航-技术方案.md) |
+| 生活足迹 | [地图、录入与统计](需求/生活足迹需求方案.md)、[腾讯地图代理](../aio-life-server/docs/腾讯地图代理接入.md) |
+| 每日状态 | [首版实现](需求/每日状态需求方案.md#首版实现) · [月历录入、历史文字复用和月度、年度统计](需求/每日状态需求方案.md#原型讨论稿)（产品需求草案，待评审） |
+| 银行卡与公共卡面 | [银行卡模块](银行卡模块需求与实现.md)、[模板选用、管理与公开访问](银行卡模块需求与实现.md#公共银行卡卡面) |
+| 密码库 | [主密码与加密规则](密码库.md) |
 | 会员、衣橱与身体数据 | [会员维护](会员维护需求方案.md)、[衣橱](衣橱需求方案.md)、[身体数据](身体档案需求.md) |
+| 任务看板 | [项目、任务、步骤与封面](prototypes/task-redesign/design-review.md)、[编辑与版本规则](API参数规范.md#分页与筛选) |
 | 周期目标 | [管理员配置统计视图、设置周期、按天考核与补录](周期目标与统计视图.md) |
 | 目标自动进度 | [自定义 GraphQL 查询、三类统计口径及接口](目标自定义查询进度.md) |
 | 成就图鉴 | [产品范围、徽章风格与解锁清单](需求/成就图鉴.md)（168 枚，含统计口径和平台历史覆盖范围） |
-| 反馈 | [用户反馈需求](用户反馈需求方案.md) |
+| 反馈 | [提交、处理与管理员通知](用户反馈需求方案.md) |
 | 菜单与二级锁 | [菜单锁](菜单锁需求方案.md)、[个人菜单显示](../aio-life-server/docs/个人菜单显示设置.md) |
 | 定时任务管理 | [服务端与发布说明](../aio-life-server/docs/定时任务管理.md) |
 | 操作与访问日志 | [需求](需求/操作日志需求方案.md)、[数据库设计](design/operation-log/database-design.md)、[服务端说明](../aio-life-server/docs/操作和访问日志.md) |
 | 个人数据导出 | [需求与实现说明](需求/个人数据导出需求与技术方案.md)（Excel、权限、额度与审计；部署和验收范围以文档记录为准） |
 | 通知渠道 | [微信订阅消息](微信小程序订阅消息接入.md)、[飞书通知](飞书通知渠道方案.md) |
 | MCP | [接口需求](需求/MCP接口需求方案.md)、[后端接入](../aio-life-server/docs/mcp/streamable-http.md) |
-| 视频封面 | [当前存储与导入](../aio-life-server/docs/附件与来源表设计.md#远程来源与视频封面)、[历史实施记录](视频封面内部存储实施清单.md) |
-| 微信读书 | [当前实现入口](prototypes/weread/开发需求.md)、[首页阅读统计卡片](首页微信读书阅读统计卡片需求.md) |
+| 视频封面 | [当前存储与导入](../aio-life-server/docs/附件与来源表设计.md#远程来源与视频封面)、[2026-10-04 迁移与验收记录](https://github.com/lys1313013/aio-life/blob/ffe4977793af9d856546fd21af0539a56639f3ee/docs/视频封面内部存储实施清单.md) |
+| 微信读书 | [账号绑定与同步](../aio-life-server/docs/update/2026-09-11_weread.md)、[首页阅读统计卡片](首页微信读书阅读统计卡片需求.md) |
 
 ## 迁移、审查与历史方案
 
+评审、迁移与验收结果仅对应各自记录的代码和环境。核对现状时应查看后续改动与验证范围。
+
+- 2026-12-26 的[全项目评审](reviews/2026-12-26-project-code-review/README.md)（[优先级清单](reviews/2026-12-26-project-code-review/priority.md)）与[前后端复审](reviews/2026-12-26-frontend-backend-review/README.md)分别记录各自工作区的发现与复验条件。
 - [2026-12-19 第五版目标页评审与后端计算方案](reviews/2026-12-19-goal-progress-v5/README.md)记录目标配置与分组明细的实际表现、八类业务记录的适用范围，以及由业务后端直接计算进度的候选方案。
-- [2026-12-12 项目代码评审](reviews/2026-12-12-project-code-review/README.md)记录六个仓库的上线风险、跨端接口和性能问题，以及本轮测试结果。
+- [2026-12-12 项目代码评审](reviews/2026-12-12-project-code-review/README.md)记录六个仓库的上线风险、跨端接口和性能问题，以及当日测试结果。
 - [2026-12-05 全项目代码评审](reviews/2026-12-05-project-code-review/README.md)记录六个仓库的 16 项发现、数据库专项验证及各端测试结果。
 - [2026-11-25 项目代码评审](reviews/2026-11-25-project-code-review/README.md)记录六个仓库的安全、架构、性能与接口发现，以及当日测试结果。
 
-- [待办总览](待办任务.md)、[Mobile 全功能迁移清单](Mobile全功能迁移任务清单.md)、[迁移与验收分类索引](mobile-migration/README.md)。
+- [Mobile 历史迁移清单](Mobile全功能迁移任务清单.md)、[迁移与验收分类索引](mobile-migration/README.md)。
 - [2026-10-03 架构与安全审查](reviews/2026-10-03-architecture-security/README.md)：原始发现、任务、修复和各阶段验证分别保留。
 - [2026-11-06 数据库审查历史证据](reviews/2026-11-06-database-design/README.md)：保留原 MySQL 环境和证据边界，已清理重复整改分析；当前规则与待确认事项见上方字段治理入口。
 - [2026-11-12 数据库复审与整改历史证据](reviews/2026-11-12-database-design/README.md)：保留隔离 PostgreSQL 18 验证和同日目标库执行记录，已清理完成项的重复分析；不代表 2026-11-13 重新验收。
 - 专题历史验收：[2026-10-25 个人数据导出](reviews/2026-10-25-personal-data-export/README.md)、[2026-11-06 首页阅读统计](reviews/2026-11-06-weread-stats/README.md)、[接口最小信息契约](reviews/2026-11-11-interface-contract-history/README.md)（原执行日期未注明，2026-11-11 仅为归档日期）。记录保留原结果和未验证项，不代表当前版本重新验收。
 - [早期安全审查](安全与架构审查报告.md)、[2026-09-12 表结构与复用评估](表结构与代码复用重构评估-2026-09-12.md)：历史快照，不能直接作为当前缺陷清单。
-- [GraphQL 早期评估](graphql-permission-design.md)：单体看板方案；当前独立只读查询服务见上方 Query 入口。
-- [技术设计目录](design/README.md)、[页面参考与原型维护](prototypes/README.md)：已清理未采纳或被实现替代的 UI 稿件，页面参考直接指向现行源码。
+- [技术设计目录](design/README.md)、[页面源码、已采纳设计与待评审原型](prototypes/README.md)。
 - [2026-10-27 京东采集截图](reviews/2026-10-27-jd-capture/README.md)：历史页面证据，不代表当前版本重新验收通过。
 
 ## 文档维护约定

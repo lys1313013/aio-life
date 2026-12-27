@@ -26,7 +26,7 @@ cd aio-life
 ./scripts/setup-repositories.sh
 ```
 
-脚本通过 SSH 克隆 Web、后端、移动端和 Query。浏览器插件按需单独克隆到同名目录。主仓库不跟踪子仓库文件或提交指针。当前 `aio-life-mac/` 仅为空目录，尚无可启动项目。
+脚本通过 SSH 克隆 Web、后端、移动端和 Query。浏览器插件按需单独克隆到同名目录。主仓库不跟踪子仓库文件或提交指针。
 
 先按后端 README 准备数据库、Redis、环境变量及业务库结构，再从主仓库安装客户端依赖。[后端 README](https://github.com/lys1313013/aio-life-server/blob/main/README.md)
 
@@ -64,17 +64,17 @@ cd aio-life
 
 ### 本地 Query 配置
 
-根目录 `./start.sh` 默认调用 [aio-life-query/start.sh](aio-life-query/start.sh)，自动启用后端 Query 鉴权、同步服务密钥并设置目标查询地址。Query 直接拉取 GitHub Actions 发布到 ACR 的 `linux/amd64` 镜像，默认使用 `latest`。启动前准备 Docker Compose、镜像拉取权限和 OpenSSL。修改 Query 源码后，需等新镜像发布才能从这个入口运行新版本。
+主仓库的 [start.sh](start.sh) 调用 [Query 启动脚本](aio-life-query/start.sh)。每次启动都用 Maven 的 `local-start` 配置编译当前工作区源码，再用本机 Java 运行 `.cache/local-build/aio-life-query.jar`。准备 Bash、JDK 21、Maven、curl 和 OpenSSL。首次构建可能需要下载依赖。本地启动无需 Docker 或镜像拉取权限，[容器部署](#镜像编排)单独使用发布镜像。
 
-在 [aio-life-query](aio-life-query/README.md) 仓库的 `.env.local` 中保存容器可达的[专用只读连接](aio-life-query/deploy/readonly-account.sql.example)。以下为 Docker Desktop 访问宿主机 PostgreSQL 的示例，凭据中的特殊字符需 URL 编码。文件已被 Git 忽略，建议将权限设为 `600`。
+在 `aio-life-query/.env.local` 配置从本机可达的 PostgreSQL 18+ [专用只读账号](aio-life-query/deploy/readonly-account.sql.example)。示例使用占位密码，凭据中的特殊字符按 URI 百分号编码。文件已被 Git 忽略，建议将权限设为 `600`。
 
 ```dotenv
-AIO_QUERY_DATABASE_URL='postgresql://aio_query_read:replace-me@host.docker.internal:5432/aio_life'
+AIO_QUERY_DATABASE_URL='postgresql://aio_query_read:replace-me@127.0.0.1:5432/aio_life'
 ```
 
-终端导出的 `AIO_QUERY_DATABASE_URL` 优先。网关通过 `host.docker.internal` 访问后端。Redis 默认复用后端的配置，回环地址自动转换为 `host.docker.internal`，可通过 `AIO_QUERY_REDIS_HOST/PORT/PASSWORD` 覆盖。
-
-Query 缺少配置、启动失败或提前退出时，终端会显示原因，后端、Web 和移动端 H5 继续运行。停止时清理本次启动的 Query 容器，保留审计卷。
+- 终端导出的同名变量优先。Redis 默认沿用 `AIO_LIFE_REDIS_HOST/PORT/PASSWORD`，可用 `AIO_QUERY_REDIS_HOST/PORT/PASSWORD` 覆盖。通过 SSH 连接数据库时，按 [Query 本地启动说明](aio-life-query/README.md#本地启动整套-query)配置主机、端口与认证。
+- 主仓库启动器为后端启用 Query 鉴权，向两端注入同一服务密钥，并将目标进度地址设为 `http://127.0.0.1:45680/graphql`。Web 开发代理也指向 45680，联调时保持此端口。已有后端时单独启动 Query，需提前启用后端鉴权并在终端导出相同的服务密钥。
+- 终端显示「Query 已就绪」后，可用有效凭据检查数据集访问。Query 缺少配置、构建失败或提前退出时，其余三个服务继续运行。停止时释放启动锁及本次创建的 SSH 隧道，默认审计目录为 `aio-life-query/artifacts/audit/`。
 
 ## AI Skill
 
@@ -184,7 +184,7 @@ Java Agent 9.8.0 追踪 Lettuce 响应式命令时可能反复抛出[空指针�
 
 此入口只更新三个业务子仓库，要求它们处于 `main` 且工作区干净，使用 `git pull --ff-only`。主仓库自身、查询服务和插件需在各自仓库更新；不要为拉取代码丢弃未提交修改。
 
-后端请求 DTO 或 GET 参数调整后，按 [API 参数规范](docs/API参数规范.md#契约生成与验证)生成并检查两端契约；不要手改生成文件。先在所属仓库审查并提交业务改动，再从主仓库使用统一交付入口：
+后端请求 DTO、GET 参数或响应 VO 调整后，按 [API 参数规范](docs/API参数规范.md#契约生成与验证)生成并检查两端契约；不要手改生成文件。获准提交后按仓库分别提交，涉及后端时先提交后端。获准跨仓库推送后，从主仓库运行统一入口。
 
 ```bash
 python3 scripts/push-repositories.py
@@ -200,11 +200,24 @@ python3 scripts/push-repositories.py
 
 ## 系统架构
 
-![系统架构：Web、Mobile、浏览器插件与 MCP 客户端连接统一业务后端、数据存储、第三方数据来源及通知渠道](docs/architecture/system-architecture.png)
+```mermaid
+flowchart TB
+    web["Web"] -->|业务 API| app["业务后端 · Spring Boot"]
+    clients["Mobile · 浏览器插件"] -->|业务 API| app
+    ai["MCP 客户端"] -->|/api/mcp| app
+    web -->|查询工作台 REST| query["独立 Query"]
+    ai -->|/mcp| query
+    app -->|目标进度 GraphQL| query
+    query -->|校验凭据和数据集权限| app
+    app -->|读写| db[("PostgreSQL 18+")]
+    query -->|只读| db
+    app -->|会话与缓存| redis[("Redis")]
+    query -->|限流与并发配额| redis
+    app --> files[("MinIO 文件存储")]
+    app -.-> graph[("Neo4j 可选图谱")]
+```
 
-> 架构图为 2026-10-22 生成版本，存储层仍标注迁移前的 MySQL；当前实现使用 PostgreSQL 18+，重新生成提示词见 [docs/architecture/prompts.json](docs/architecture/prompts.json)。
-
-查询服务目前开放时迹、运动、阅读、影视、影视榜单、视频、活动及月收入八个数据集，提供 REST、GraphQL HTTP 和 MCP，支持时迹分类、运动类型和收入类型关系。通过原后端校验 Token／API Key。具体范围及部署限制见[查询服务说明](https://github.com/lys1313013/aio-life-query/blob/main/README.md)，图示不代表目标环境已部署全部可选服务。
+[业务后端](aio-life-server/README.md)负责记录写入、统计视图、第三方数据同步与通知。[查询服务](aio-life-query/README.md#当前数据集)通过 MyBatis 读取已发布的数据集，支持 REST、GraphQL HTTP 和只读 MCP。图中为逻辑调用关系，各端口的可达范围见[镜像编排](#镜像编排)。
 
 ## 目录结构
 
