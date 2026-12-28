@@ -8,7 +8,7 @@
 | 菜单显示 | `preferences?section=menus` | 层级隐藏继承、显示开关、保存、确认恢复默认；GET/PUT/DELETE `/menu/preferences`；大整数ID始终字符串 |
 | 菜单锁 | `pages/profile/security` | 菜单树与锁、设置/修改二级密码、邮件验证码找回；`/auth/secondary-password`、`/auth/secondary-lock/menus`、`/auth/reset-secondary-password`；真实业务2001触发居中解锁，成功原请求只重试一次 |
 | API Key | `preferences?section=keys` | 列表掩码、备注、有效期生成、一次性完整密钥复制、确认删除；`/api-key/list`、`generate`、`/{id}`；离页清除生成密钥 |
-| 通知 | `pages/profile/notifications` | 业务渠道偏好、飞书配置、启停、接收人、测试与删除；`/notification/preferences`、`/notification/channels/feishu`；隐藏业务偏好随保存保留，凭证留空不覆盖 |
+| 通知 | `pages/profile-settings/notifications` | 2026-12-28 更新。通过 `/notification/preferences` 维护业务渠道偏好，通过 `/notification/channels/wechat-mini` 查询微信状态，通过 `/notification/home-cards` 管理提醒卡片。 |
 | 系统 | `preferences?section=system` | 跟随系统/浅色/深色、确认清缓存并返回首页；保留登录与主题 |
 | 密码库 | `pages/vault/index` | 列表/搜索/分类、解锁/手动锁定、详情、加密CRUD、收藏、复制/显示、密码生成器；`/password/list`、`/password/key`、`/password/categories`、`/password/{id}`；离页和切换账号清除内存明文，闲置30分钟锁定 |
 | 关于 | `pages/about/index` | 客户端名称、用途、实际包版本；无需登录 |
@@ -26,7 +26,7 @@
 ## 验证
 
 - `npm test` 中 preferences 2 项及 vault-crypto 3 项通过；密码密文的当前跨端校验见 `tests/vault-crypto.test.mjs`，UTF8中文/emoji/代理项与TextEncoder一致。
-- `tests/e2e/preferences.spec.js`：9 项已分批通过，含390/768/1440深浅主题居中弹窗、密码校验/失败保留/重试、LLM空密钥保留、菜单锁2001解锁重试、长ID保存、通知凭证保留。
+- `tests/e2e/preferences.spec.js`：9 项已分批通过，含390/768/1440深浅主题居中弹窗、密码校验/失败保留/重试、LLM空密钥保留、菜单锁2001解锁重试、长ID保存。
 - `tests/e2e/vault.spec.js`：1 项通过，使用明确模拟密文，验证解密、编辑失败恢复、密文提交、离页重新锁定。
 - 未向真实账号修改密码、生成密钥、发送通知或保存密码库记录；真实后端、微信/App设备的功能验证单独记账。
 

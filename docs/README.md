@@ -42,7 +42,7 @@
 | 定时任务管理 | [服务端与发布说明](../aio-life-server/docs/定时任务管理.md) |
 | 操作与访问日志 | [需求](需求/操作日志需求方案.md)、[数据库设计](design/operation-log/database-design.md)、[服务端说明](../aio-life-server/docs/操作和访问日志.md) |
 | 个人数据导出 | [需求与实现说明](需求/个人数据导出需求与技术方案.md)（Excel、权限、额度与审计；部署和验收范围以文档记录为准） |
-| 通知渠道 | [微信订阅消息](微信小程序订阅消息接入.md)、[飞书通知](飞书通知渠道方案.md) |
+| 通知渠道 | [微信订阅消息](微信小程序订阅消息接入.md) |
 | MCP | [接口需求](需求/MCP接口需求方案.md)、[后端接入](../aio-life-server/docs/mcp/streamable-http.md) |
 | 视频封面 | [当前存储与导入](../aio-life-server/docs/附件与来源表设计.md#远程来源与视频封面)、[2026-10-04 迁移与验收记录](https://github.com/lys1313013/aio-life/blob/ffe4977793af9d856546fd21af0539a56639f3ee/docs/视频封面内部存储实施清单.md) |
 | 微信读书 | [账号绑定与同步](../aio-life-server/docs/update/2026-09-11_weread.md)、[首页阅读统计卡片](首页微信读书阅读统计卡片需求.md) |

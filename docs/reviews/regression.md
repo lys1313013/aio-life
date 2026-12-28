@@ -7,8 +7,7 @@
 | 来源 | 触发与断言 | 回归入口 |
 | --- | --- | --- |
 | F01 | 过期时立即清空通知。换号后新请求失败、旧头像或标读回执晚到，均不显示旧正文。同一响应混有已读或他人消息也不能为其请求头像。 | [Web 通知](../../aio-life-front/apps/web-antd/src/layouts/useHeaderNotifications.test.ts) |
-| F02 | 管理员降权后仍在名单，新增、评论和重试均不给该成员投递，普通用户仍能收到自己反馈的回复。 | [反馈收件人](../../aio-life-server/src/test/java/top/aiolife/feedback/FeedbackRecipientsIntegrationTest.java) |
-| F03、R10 | 改绑或关闭渠道后旧消息不投递。同批首条发送期间下一条解绑再绑回，下一条仍取消，过期租约的回执无效。 | [重试与租约](../../aio-life-server/src/test/java/top/aiolife/feedback/FeedbackRecipientsIntegrationTest.java) |
+| F02 | 管理员降权后仍在名单，新反馈和追加评论均不给该成员发送站内信，普通用户仍能收到自己反馈的回复。 | [反馈收件人](../../aio-life-server/src/test/java/top/aiolife/feedback/FeedbackRecipientsIntegrationTest.java) |
 | F04、F05 | 委托和切换身份不能管理密钥。本人生成时仅显示一次，列表脱敏，改备注保留摘要和到期时间。随机源另查 [SecureRandom 调用](../../aio-life-server/src/main/java/top/aiolife/sso/service/impl/ApiKeyServiceImpl.java)，格式断言无法证明随机源。 | [密钥 HTTP](../../aio-life-server/src/test/java/top/aiolife/sso/api/ApiKeyHttpTest.java) |
 | R01、F06、R02 | 降权后旧窗口只改昵称不能恢复角色。两种改密各自匹配旧值，保留另一种密码和角色。 | [用户表单](../../aio-life-front/apps/web-antd/src/views/system/user/form-modal.test.ts)、[移动管理](../../aio-life-mobile/tests/admin-contract.test.mjs)、[后端回读](../../aio-life-server/src/test/java/top/aiolife/sso/service/CredentialRevocationTest.java) |
 | F09 | 记住账号后重启，普通存储不保留登录密码，旧版密码键清除。 | [移动登录](../../aio-life-mobile/tests/remembered-login.test.mjs) |

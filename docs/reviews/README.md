@@ -2,7 +2,7 @@
 
 **建议先处理三条可能丢数据的路径。** Web 只改时迹标题可能清空描述，关联运动单独改期后可能随原时迹被删，收支只改备注可能覆盖退款。使用通用 MCP、共用导出存储或停用过图谱的环境，应同时检查下表中的权限和清理风险。
 
-2026-12-27 核对六仓代码。12 月 26 日全项目评审用 F 编号，晚间复审用 R 编号。两轮 104 个编号中，36 个已转入[回归用例](regression.md)，其余 68 个按相同问题合并为 **60 项**，其中 P1 有 13 项、P2 有 45 项、P3 有 2 项。F23、F26 只保留尚未覆盖的部分。两项原 P0 的通知隔离已有修复，部署状态另查。
+2026-12-27 核对六仓代码。12 月 26 日全项目评审用 F 编号，晚间复审用 R 编号。两轮 104 个编号中，4 个随渠道移除而失效，34 个已转入[回归用例](regression.md)，其余 66 个按相同问题合并为 **58 项**，其中 P1 有 13 项、P2 有 43 项、P3 有 2 项。F23、F26 只保留尚未覆盖的部分。两项原 P0 的通知隔离已有修复，部署状态另查。
 
 下表第二列链接到负责该行为的代码，第三列是修复后的验收条件。优先级沿用原评审，合并项取较高等级。依据包括原复现记录、当前源码与专项回归，未逐项重跑旧复现，不能据此推断生产发生过事故。
 
@@ -36,7 +36,6 @@
 | R15 | [反馈发送](../../aio-life-front/apps/web-antd/src/composables/use-feedback-detail.ts)未等截图上传结束 | 个人和管理页粘贴后立即发送，未上传完不提交。失败可重试，切换工单不串图。 |
 | F48 | [撤销与管理处理](../../aio-life-server/src/main/java/top/aiolife/feedback/service/impl/FeedbackServiceImpl.java)按旧状态提交 | 用两个窗口撤销和处理同一待办，仅一个动作成功，失败方不得发出成功通知。 |
 | F49 | [反馈渠道偏好](../../aio-life-front/apps/web-antd/src/views/_core/profile/notification-setting.vue)与[实际通知](../../aio-life-server/src/main/java/top/aiolife/feedback/service/impl/FeedbackServiceImpl.java)不一致 | 逐一开关站内信和邮件，核对新反馈、追加评论与回复的实际调用，未支持渠道不展示可用开关。 |
-| R24 | [飞书令牌获取](../../aio-life-server/src/main/java/top/aiolife/record/notification/FeishuAppClient.java)把临时错误当作永久配置失败 | 模拟 429、503 进入退避重试，无效配置停止，重试前仍校验绑定。 |
 | F50 | [旧会话发信](../../aio-life-server/src/main/java/top/aiolife/sso/service/impl/MessageServiceImpl.java)未复核已注销的收件人 | 打开会话后对方注销，发送明确失败且不落无人接收的消息。 |
 | F51 | [Web 私信](../../aio-life-front/apps/web-antd/src/views/message/components/ChatWindow.vue)标读后旧摘要恢复未读，重试误翻页 | 延迟摘要后标读，未读不回升。满 30 条时标读失败，重试只补标读。 |
 | F52 | [移动会话](../../aio-life-mobile/src/pages/messages/services/use-inbox.ts)全部与未读缓存不同步 | 另一端读 A、新收 B，刷新全部再切未读只显示 B。 |
@@ -85,7 +84,6 @@
 | F68 | [衣柜分类写锁](../../aio-life-server/src/main/java/top/aiolife/wardrobe/mapper/WardrobeCategoryMapper.java)阻塞无关用户 | 两个用户同时改各自私有分类应互不阻塞，共享分类与层级约束仍有效。 |
 | R31 | [顶部通知](../../aio-life-front/apps/web-antd/src/layouts/useHeaderNotifications.ts)相同发送人并行请求头像 | 20 条同发送人消息冷启动只请求一次，失败可重试，换号清缓存。 |
 | R32 | [批量删支出](../../aio-life-server/src/main/java/top/aiolife/record/service/DeviceExpenseService.java)逐 ID 取锁 | 200 个不同 ID 用有序批量锁，验证归属、与设备绑定的锁顺序和失败回滚。 |
-| R34 | [飞书首次配置](../../aio-life-server/src/main/java/top/aiolife/record/service/impl/FeishuNotificationServiceImpl.java)串行查可见人员详情，保存后页面重查 | 模拟 100 人，比较保存和打开选择器的请求数、首屏等待及绑定结果。 |
 | R35 | [月收入查询](../../aio-life-query/src/main/resources/sql/income-month.sql)仅在聚合外层按月份过滤 | 对比原始日期范围下推前后的执行计划与结果，覆盖非月首边界、跨年和不同数据分布。 |
 
 ## P3 · 契约生成

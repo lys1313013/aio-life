@@ -31,7 +31,7 @@ npx playwright test tests/e2e/qa-platform-all-pages.spec.js --workers=1 --output
 | /pages/profile/bindings | default | 我的账号绑定；新增、平台picker、编辑、解绑确认、取消；填写说明问号展开收起（行内提示非独立层） | `390-light-bindings-picker-confirm.png`<br>`390-light-bindings-platform-picker.png`<br>`390-light-bindings-weread.png`<br>`390-light-final-binding-help-closed.png` |
 | /pages/profile/preferences | password, menus, keys, llm, system | 我的各入口；密码弹窗、恢复菜单确认、Key新增与生成结果、LLM新增编辑删除确认、清缓存确认；LLM失败保留重试 | `390-light-API Key-dialog.png`<br>`390-light-API Key-page.png`<br>`390-light-API Key-row-delete.png`<br>`390-light-deep-key-expiry-picker.png` |
 | /pages/profile/security | password, menus, recovery | 菜单锁；修改二级密码、保存菜单锁确认、忘记密码弹窗关闭 | `390-light-security-保存菜单锁.png`<br>`390-light-security-忘记密码.png`<br>`390-light-菜单锁-dialog.png`<br>`390-light-菜单锁-page.png` |
-| /pages/profile/notifications | default | 通知设置；飞书编辑、删除确认取消、测试通知toast、模拟接收人列表选择回填、配置脱敏 | `390-light-deep-notification-delete.png`<br>`390-light-deep-notification-recipients.png`<br>`390-light-deep-notification-test-toast.png`<br>`390-light-通知设置-dialog.png` |
+| /pages/profile/notifications | default | 旧渠道配置及相关弹窗于 2026-12-28 移除 | 历史截图不再适用 |
 | /pages/login/index | default | 登录表单实际填值登录；退出后返回登录；注册/找回按钮可点 | `390-light-login.png` |
 | /pages/categories/index | personal, admin=1 | 生活个人分类／我的管理目录管理分类；编辑长弹窗、图标picker、取消 | `390-light-category-admin.png`<br>`390-light-category-icon-picker-bottom.png`<br>`390-light-category-icon-picker.png`<br>`390-light-time-category-select.png` |
 | /pages/admin/index | users, menus, dict-types, dict-data, user-dict, config, feedback, operation, access | 管理目录逐kind点击；5kind新增必填校验、编辑和删除确认；反馈详情状态picker、回复失败保留和成功重试；角色/父菜单/字典/状态/只读/列表筛选picker；配置无效JSON；日志完整行；users错误重试/403/401 | `390-light-admin-401.png`<br>`390-light-admin-403.png`<br>`390-light-admin-access-row.png`<br>`390-light-admin-access.png` |
@@ -45,7 +45,6 @@ npx playwright test tests/e2e/qa-platform-all-pages.spec.js --workers=1 --output
 ## 最后深层弹层证据
 
 - 阅读、观影：选择关联记录层分别打开、关闭、再打开点记录回填、清除关联；运动：添加细项、填数量、运动类型picker打开取消、移除行。
-- 通知：删除飞书配置确认层取消；测试通知只有“测试已发送”toast，无独立弹窗；接收人以内联列表展开，模拟行点击回填OpenID。
 - 反馈：详情内状态原生picker打开取消；回复与更新状态复用详情层，没有另外的确认弹窗；模拟回复失败文字保留、成功重试清空。
 - 深层picker逐个开关：Key有效期、LLM服务商、系统主题、用户角色、菜单父菜单/启用状态、字典数据字典类型、用户字典字典类型/状态/只读；列表字典数据类型/已加载数据排序、用户字典类型/状态、反馈类型/状态。
 - 最后补齐填写说明问号（行内展开/收起，无新弹窗）；日/周/月、卡片/时间轴、统计展开收起；时迹日期、编辑器日期与开始/结束时间picker逐个打开取消，新增11截图亲看。
@@ -68,11 +67,11 @@ npx playwright test tests/e2e/qa-platform-all-pages.spec.js --workers=1 --output
 
 ## 验证边界与未覆盖项
 
-- 这是Web模拟接口UI验收，不是生产账号操作；未发送真实邮件，未修改真实密码，不接真实外部人格测试或飞书。
+- 这是Web模拟接口UI验收，不是生产账号操作；未发送真实邮件，未修改真实密码，不接真实外部人格测试。
 - 20物理页全部执行，preferences 5、admin 9、categories 2、auth 2合计34个路由/query组合；另覆盖人格内部phase与菜单锁模式。time/edit为唯一没有用户菜单入口的兼容路由。
 - 此轮未对每页逐一注入401/403、账户切换竞态、每种CRUD写成功与写失败；users已实际401/403/重试，LLM实际失败保留重试，新Key实际模拟生成；其余主要检查弹窗展示、必填校验、取消和返回。不能将这些未验行为宣称全通过。
 - 日志operation/access现有UI无详情弹窗，只有行内字段；已看实际有数据行，不虚构“详情已测”。
 - 尚未逐个点击的UI：基本设置保存／头像系统文件选择，绑定豆瓣验证，preferences菜单保存，admin日志导出。
 - pageerror自动断言覆盖我的／各设置六布局与最后390深层补漏3项及说明/时间专项1项（原生picker取消后立即关闭父层亦无pageerror）；其他组做截图／overflow与实际交互断言，本轮未统一保存全页面console日志。
-- 暂未验证头像系统文件选择、绑定每个平台、飞书收件人真实搜索、CBTI图片上传/系统预览、海报系统保存、每个日期picker触摸手势、关联记录与运动细项完整写入后端、微信模拟器/真机和App Vapor真机。
+- 暂未验证头像系统文件选择、绑定每个平台、CBTI图片上传/系统预览、海报系统保存、每个日期picker触摸手势、关联记录与运动细项完整写入后端、微信模拟器/真机和App Vapor真机。
 - 多测试进程曾清空test-results父目录；每次截图镜像/tmp/qa-platform-evidence，最终恢复到platform目录。未commit/push，保留全部原dirty。

@@ -40,7 +40,7 @@
 | 大模型配置 | 模型/掩码Key/Base URL/默认状态/相关链接；新增模型名、Key、Base URL、默认 | `profile/preferences?section=llm`已有；新增弹窗只读打开后取消。 |
 | MBTI测试 | 实验图标、名称、说明、开始测试、查看历史；历史居中弹窗 | `personality/mbti`补缺失人格测试介绍区，保留历史与外部测试流程。未开始测试。 |
 | CBTI测试 | PROGRAMMER BEHAVIOR TEST / CBTI / 介绍、开始、全部人格、历史、角色管理；实际打开全部人格弹窗 | `personality/cbti`补缺失CBTI介绍区，已有题目/历史/人格管理/海报功能保留。未提交问卷。 |
-| 通知设置 | 飞书状态/配置，类型与站内/邮件/飞书开关；配置弹窗显示凭证状态、收件人选择、启用、保存、测试、删除 | `profile/notifications`已有；真实配置弹窗只读查看后关闭，未测试发送。 |
+| 通知设置 | 站内信、邮件偏好 | 旧渠道配置弹窗已于 2026-12-28 移除，原核验记录不再适用。 |
 | 系统设置 | 清缓存说明和清除并更新 | `profile/preferences?section=system`已有；未执行清缓存。 |
 
 头像菜单另有反馈入口。Mobile此前只可从生活菜单进入反馈，本轮在“我的”增加反馈入口，指向现有`records/feedback`。`personality/external`是Mobile外部测试兼容承载页，没有Web独立侧栏菜单；不将源码审查称为该页的实际Web核验。
