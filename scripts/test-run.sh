@@ -99,7 +99,7 @@ case "$*" in
         [[ $* == *" -T 3 -Y off -O - --header Content-Type: application/json --post-data={} http://127.0.0.1:45679/actuator/mcpdrain" &&
            -f verified && $(<verified) == "$(<live)" && $(<live) != "$3 "* ]] || { action unsafe; exit 1; }
         : > signaled
-        if [[ $scenario == old-image || $scenario == stuck ]]; then exit 1; fi
+        if [[ $scenario == drain-failed || $scenario == stuck ]]; then exit 1; fi
         if [[ $scenario == bad-result ]]; then echo '<html>'; else echo 3; fi ;;
     'exec -T gateway curl '*)
         case "$service" in
@@ -151,7 +151,7 @@ case "$*" in
         if [[ $scenario == changed-route ]]; then echo 'backend-blue query-blue' > live; fi
         if [[ $scenario == stuck ]]; then
             echo 'nginx: worker process is shutting down'
-        elif [[ $scenario == late || $scenario == after-drain || $scenario == retry-drain || $scenario == old-image ]]; then
+        elif [[ $scenario == late || $scenario == after-drain || $scenario == retry-drain || $scenario == drain-failed ]]; then
             if [[ ! -e observed ]]; then
                 echo 'nginx: worker process is shutting down'
             fi
@@ -277,10 +277,10 @@ test "$(<.env.gateway/query.previous)" = 'sha256:old-query'
 check frontend ok 0 'pull up-frontend'
 check backend ok 0 "pull $backend"
 grep -q '已结束 3 个 MCP SSE 监听' log
-check backend old-image 0 "pull $backend"
-grep -q '继续等待旧请求结束' log
+check backend drain-failed 0 "pull $backend"
+grep -Fq '[backend-blue] MCP SSE 清理命令执行失败（退出码 1），继续等待旧请求结束。' log
 check backend bad-result 0 "pull $backend"
-grep -q '未能确认' log
+grep -Fq '[backend-blue] MCP SSE 清理接口未返回有效的监听数量，继续等待旧请求结束。' log
 check backend stuck 1 'pull up-backend-green test reload drain-backend-blue'
 grep -q '保留两个实例' log
 test "$(<backend-blue)" = 'sha256:old-backend true'

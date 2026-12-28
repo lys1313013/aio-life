@@ -205,7 +205,7 @@ docker compose exec -T gateway curl -fsS http://127.0.0.1:8090/active
 - 后端镜像的 Docker 探针使用 `/actuator/health/container`，保留数据库、Redis 等检查，仅排除邮件连接。监控邮件服务可单独检查 `/actuator/health/smtp`。完整检查 `/actuator/health` 仍包含邮件，SMTP 故障时即使容器健康，发送验证码等功能也可能受影响。
 - 后端和 Query 分别回退。切换前失败保留原路由，切换或代理验证失败时脚本尝试切回该服务的旧实例并返回非零状态。例如后端已成功、Query 切换失败时，后端继续运行新版。Web 或 H5 更新失败时只恢复该服务原来的镜像和运行状态。脚本结束后出现的故障需要人工判断和回退。
 - 后端切换并通过代理探测后，脚本在旧容器内调用 `POST http://127.0.0.1:45679/actuator/mcpdrain`，主动结束该实例的 `GET /api/mcp` SSE 监听。回退和 `drain` 也只清理退役后端。正在执行的工具调用和普通请求继续完成。管理操作由 Compose 单独开启，网关不转发。后端收到停机信号时还会清理残留监听，优雅停机超时仍为 60 秒。
-- 首次启用需同步 `run.sh`、`docker-compose.yml` 和 `nginx/gateway.conf`，在新镜像可用后执行 `./run.sh update backend`。首次退役的旧镜像可能没有清理接口，脚本会提示并沿用原有等待流程。新版本下次退役时才会生效。
+- 首次启用需同步 `run.sh`、`docker-compose.yml` 和 `nginx/gateway.conf`，在新镜像可用后执行 `./run.sh update backend`。如果 MCP SSE 清理命令执行失败，脚本会显示退出码。如果接口未返回有效的监听数量，脚本会提示响应异常。两种情况下都会继续等待旧请求结束。
 - 脚本等待旧 Nginx 工作进程退出。等待超时或无法确认回切时保留两个实例，停止后续发布。先检查 `./run.sh status` 和 `./run.sh logs nginx`。确认路由正确且当前实例健康后，可运行 `./run.sh drain`。若磁盘和在线路由不一致，先核实健康实例、恢复一致的路由配置，避免盲目重启网关。
 - 保留部署目录中的 `.env.gateway/`，其中 `active.conf` 保存两条路由，`backend.previous` 和 `query.previous` 记录上个不同版本的本地镜像 ID。手动回退要求该镜像仍在本机，沿用当前配置，不回退数据库或密钥。Query 可设置 `AIO_QUERY_IMAGE_TAG=sha-<完整提交号>` 固定版本。不要直接全量 `up` 或对在线实例执行强制重建。
 - 网关本身不随日常发布重建。单独修改 Nginx 配置后执行 `./run.sh reload nginx`，脚本先校验配置，再确认新工作进程、在线路由、后端、Query、Web 和 H5 入口。更换网关镜像或端口需另行安排维护窗口。

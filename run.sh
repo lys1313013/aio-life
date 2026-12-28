@@ -215,15 +215,20 @@ switch_routes() {
     return 1
 }
 
-# 直接进入退役实例，避免通过网关误关新实例的监听。旧镜像无此端点时沿用原等待流程。
+# 直接进入退役实例，避免通过网关误关新实例的监听。
 drain_mcp() {
-    local closed
+    local closed reason
     if closed=$(compose exec -T "$1" wget -q -T 3 -Y off -O - --header 'Content-Type: application/json' \
-            --post-data='{}' http://127.0.0.1:45679/actuator/mcpdrain) && [[ $closed =~ ^[0-9]+$ ]]; then
-        if [[ $closed != 0 ]]; then echo "[$1] 已结束 $closed 个 MCP SSE 监听"; fi
-        return 0
+            --post-data='{}' http://127.0.0.1:45679/actuator/mcpdrain); then
+        if [[ $closed =~ ^[0-9]+$ ]]; then
+            if [[ $closed != 0 ]]; then echo "[$1] 已结束 $closed 个 MCP SSE 监听"; fi
+            return 0
+        fi
+        reason='MCP SSE 清理接口未返回有效的监听数量'
+    else
+        reason="MCP SSE 清理命令执行失败（退出码 $?）"
     fi
-    echo "[$1] 未能确认 MCP SSE 清理结果，旧镜像可能不支持，继续等待旧请求结束。" >&2
+    echo "[$1] ${reason}，继续等待旧请求结束。" >&2
     return 1
 }
 
