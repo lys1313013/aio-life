@@ -256,7 +256,7 @@ flowchart TB
     app -->|会话与缓存| redis[("Redis")]
     query -->|限流与并发配额| redis
     app --> files[("MinIO 文件存储")]
-    app -.-> graph[("Neo4j 可选图谱")]
+    app -.-> neo4j[("Neo4j 可选图谱")]
 ```
 
 [业务后端](aio-life-server/README.md)负责记录写入、统计视图、第三方数据同步与通知。[查询服务](aio-life-query/README.md#当前数据集)通过 MyBatis 读取已发布的数据集，支持 REST、GraphQL HTTP 和只读 MCP。图中为逻辑调用关系，各端口的可达范围见[镜像编排](#镜像编排)。

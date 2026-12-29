@@ -139,6 +139,12 @@ Web 和移动端消息中心先读取会话摘要，选中后再读取消息。�
 - 独立运动新增、改选和时迹新增明细只能提交有效的二级 `exerciseTypeId`。查询 `/exerciseRecord/query`、`/exerciseRecord/statistics`、`/exerciseRecord/statistics/light` 和 `/exerciseRecord/statistics/summary` 时，`exerciseTypeId` 可传一级 ID 筛选整组，传二级 ID 则精确匹配。
 - 每日运动汇总 `GET /exerciseRecord/dashboardSummary` 使用返回的 `lastDate` 作为下一页游标，`pageSize` 默认 7，范围 1–30。当日仅一个运动项目时，`totalCount` 为该项目的合计数量；多个项目时返回 `null`，逐项读取 `items[].count`。
 
+## 菜单搜索关键词
+
+- Web 菜单管理通过 `POST /menu/admin` 和 `PUT /menu/admin/{id}` 保存菜单顶层的 `searchKeywords` 字符串数组。新建省略时默认 `[]`，更新省略保留，`[]` 清空，拒绝 `null`、空白词和空元素。每个菜单最多提交 50 个词，每词经 NFKC 规范化并去除首尾空白后长度为 1 至 64，忽略大小写去重并保留首项。
+- `GET /menu/admin/tree`、`GET /menu/all` 和 `GET /quick-nav/candidates` 返回 `searchKeywords`。打开搜索时请求 `GET /menu/search-keywords`，传 `client=web|mobile` 和可选的上次 `version`。版本基于当前端、角色和账号绑定筛选后的菜单 ID 与关键词内容计算。同版本返回 `{ version, items: null }`，有变化时 `items` 为完整的 `{ menuId, searchKeywords }` 列表，空列表表示无授权菜单。切换登录会话丢弃上次版本，校验失败保留已有配置。
+- 输入过程在本地匹配，仅搜索当前入口可见的菜单。名称全匹配、关键词全匹配、名称包含、关键词包含、上级分组依次优先，同级保留菜单顺序。空格分隔多个词时须全部命中。搜索不增加菜单权限或绕过菜单锁，点击沿用原菜单跳转。例如「记一笔」打开支出菜单。
+
 ## 菜单账号绑定条件
 
 - 菜单管理通过 `meta.requiredBindingPlatform` 配置显示条件。省略该键表示不限制，有值时只能是 `github`、`leetcode`、`csdn`、`shanbay`、`duolingo`、`douban` 或 `weread` 中的一个。子菜单继承父级条件。
