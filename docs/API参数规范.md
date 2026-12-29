@@ -33,9 +33,9 @@
 
 闪念 `GET /thought/query` 组内按更新时间、ID 倒序。只切换固定状态不改变内容更新时间。
 
-设备 `GET /device/query` 可传 `sort`（`RATING_DESC`、`RATING_ASC`、`PRICE_DESC`、`PRICE_ASC`）。同值及默认顺序按购买日期（空值最后）、ID 倒序。`GET /device/statistics` 不传排序参数。
+设备 `GET /device/query` 可传 `sort`（`RATING_DESC`、`RATING_ASC`、`PRICE_DESC`、`PRICE_ASC`）。指定排序同值时按购买日期（空值最后）、ID 倒序。不传 `sort` 时使用[个人列表顺序](#个人列表顺序)。`GET /device/statistics` 不传排序参数。
 
-衣橱 `GET /wardrobe/items` 按 `page/pageSize` 分页，默认 1/30，上限 200。可选 `categoryId`、`keyword`（名称、颜色、品牌）、重复参数 `season=春&season=秋`（匹配任一季）和 `sort`（`RATING_DESC`、`RATING_ASC`、`PRICE_DESC`、`PRICE_ASC`）。同值及默认顺序按创建时间、ID 倒序。返回 `items`、数字 `total` 和 `totalValue`，后两者统计所有匹配衣物，跨季只计一次。`seasonCount` 返回关键词和分类范围内各季件数，不受已选季节限制。第一页的 `usedCategoryIds` 为当前账号已使用且可见的分类 ID 字符串数组，不受关键词、分类、季节或分页范围影响，后续页为 `null`。
+衣橱 `GET /wardrobe/items` 按 `page/pageSize` 分页，默认 1/30，上限 200。可选 `categoryId`、`keyword`（名称、颜色、品牌）、重复参数 `season=春&season=秋`（匹配任一季）和 `sort`（`RATING_DESC`、`RATING_ASC`、`PRICE_DESC`、`PRICE_ASC`）。指定排序同值时按创建时间、ID 倒序。不传 `sort` 时使用[个人列表顺序](#个人列表顺序)。返回 `items`、数字 `total` 和 `totalValue`，后两者统计所有匹配衣物，跨季只计一次。`seasonCount` 返回关键词和分类范围内各季件数，不受已选季节限制。第一页的 `usedCategoryIds` 为当前账号已使用且可见的分类 ID 字符串数组，不受关键词、分类、季节或分页范围影响，后续页为 `null`。
 
 收支明细复用 `GET /income/query` 和 `GET /expense/query`。响应中的 `total` 为匹配笔数，`totalAmount` 为匹配明细的金额合计，以保留两位小数的十进制字符串返回。收入按税前金额 `grossAmount` 汇总，支出按记账金额 `bookkeepingAmount` 汇总。两项汇总及 `items` 共用当前用户和筛选条件。金额排序传 `sort=AMOUNT_ASC` 或 `AMOUNT_DESC`，排序后再分页。超末页保留汇总，筛选无匹配时返回 `0` 和 `"0.00"`。
 
@@ -56,6 +56,21 @@ Web 和移动端消息中心先读取会话摘要，选中后再读取消息。�
 - `POST /tasks/{id}/delete`、`POST /tasks/projects/{id}/delete` 仅提交 `version`。删除任务同时逻辑删除步骤，删除项目解除其任务归属并递增受影响任务的版本，不删除任务。
 
 独立 Query 校验 `dataset=catalog` 的凭据和账号后，从当前网关发布的 Schema 生成完整目录。升级时同批部署 Query 网关与业务后端，或先部署新版 Query 网关再部署新版业务后端。随后更新客户端。
+
+### 个人列表顺序
+
+每个用户的四个列表分别保存顺序。Web 和移动端使用同一份顺序。已固定到首页的记录始终在前，两组分别拖动。首页卡片、衣橱搭配和分类仍按各自规则展示。
+
+| 列表 | 读取 | 调整顺序 | 首次拖拽前的组内顺序 |
+| --- | --- | --- | --- |
+| 设备 | `GET /device/query` | `PUT /device/order` | 购买日期倒序，空日期最后 |
+| 衣物 | `GET /wardrobe/items` | `PUT /wardrobe/items/order` | 创建时间倒序 |
+| 订阅 | `GET /membership/list` | `PUT /membership/order` | 未过期、终生、已过期，有到期日的组内按到期日升序 |
+| 生活用品 | `GET /household/items` | `PUT /household/items/order` | ID 倒序，不分固定组 |
+
+初始顺序同值时按 ID 倒序。首次拖动后，服务端保存本人该模块全部有效记录的顺序，新增记录排在所在组最前。修改购买日、到期日或订阅过期不会重新排列已编号记录。设备和衣物可临时按价格或喜爱度查看，取消临时排序即可继续调整个人顺序。清空筛选不会清除个人顺序。
+
+四个排序操作共用 [ItemMoveReq](../aio-life-server/src/main/java/top/aiolife/core/pojo/req/ItemMoveReq.java)。请求体如 `{"id":"9007199254740993","targetId":"9007199254740994","after":false}`。三项必填，两个 ID 必须不同且都属于本人有效记录。将 `id` 插到 `targetId` 前面，`after: true` 表示插到后面。跨固定组移动会被拒绝。筛选、分页只决定可见范围，未移动的记录保持原相对顺序。成功响应的 `data` 是本人该模块全部有效记录按新顺序排列的字符串 ID 数组。客户端按 ID 同步已加载的记录，失败时回退本次移动。排序值由服务端内部维护，普通表单不读写排序值，不提供重置操作。
 
 ### 衣橱搭配
 
