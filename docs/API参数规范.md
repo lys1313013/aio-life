@@ -128,6 +128,7 @@ Web 和移动端消息中心先读取会话摘要，选中后再读取消息。�
 - `GET /timeRecord/{id}` 返回 `exerciseVersion`，即使明细为空也会返回。通过 `PUT /timeRecord/{id}` 提交 `exercises`（含清空）须原样带回本次编辑打开时读取的版本。版本过期返回 HTTP 409，整笔拒绝，保留草稿并提示重新核对。禁止自动换成新版本重放旧列表。新增时迹或省略明细时不提交版本。
 - 闪念新增和编辑均支持多行备注 `remark`。新增时默认空字符串，编辑时省略该字段保留原备注，传 `""` 或 `null` 清空。列表和首页查询都返回 `remark`。
 - 订阅计费周期 `billingCycle` 默认为 `month`。周（`week`）、两周（`two_weeks`）分别按 7、14 天计费，以每月 30 天折算。月（`month`）、两月（`two_months`）、季（`quarter`）、半年（`half_year`）、年（`year`）、两年（`two_years`）、三年（`three_years`）、五年（`five_years`）分别按 1、2、3、6、12、24、36、60 个月平摊，月均四舍五入到分。
+- 终生订阅使用 `billingCycle: "lifetime"`，保留一次性支付金额 `price`。新建或切换为终生时，服务端清空到期日 `expiryDate`，将 `monthlyAmount` 和 `autoRenew` 置为 0。响应中的 `expiryDate` 和 `remainingDays` 均为 `null`，状态为 `active`。其他周期必须有到期日，从终生切回时须一并提交。
 - 更新订阅只需提交 `id` 与变更字段。仅修改备注保留现有日期和费用；修改价格或周期且未指定月均金额时，按更新后的价格及周期重新计算。
 - 收入金额 `grossAmount`、税额 `taxAmount`、支出交易金额 `transactionAmount`、记账金额 `bookkeepingAmount` 和退款金额 `refundAmount` 以元为单位，整数部分最多 8 位，小数部分最多 2 位。新增、批量导入和更新时均拒绝超精度值，不自动舍入。
 - 新增收入必须提交 `grossAmount/incomeDate/incomeTypeId`；新增支出和批量导入的每笔记录必须提交 `bookkeepingAmount/expenseTime/expenseTypeId/payTypeId`。未记录的原始交易金额 `transactionAmount` 保持为空，更新时显式传 `null` 可清除。
