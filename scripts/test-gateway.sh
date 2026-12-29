@@ -47,6 +47,11 @@ const role = process.env.ROLE;
 const listeners = new Set();
 console.log('fixture online ' + role);
 const reply = (req, res) => {
+  if (req.url.startsWith("/api/assets/home-scenes/")) {
+    if (req.headers.cookie || req.headers.authorization) return res.writeHead(400).end();
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Cache-Control", "max-age=31536000, public, immutable");
+  }
   if (role === "mobile" && req.url === "/") {
     return res.end('<meta name="application-name" content="AIO Life Mobile">');
   }
@@ -133,6 +138,13 @@ check_api() {
         assert_equal "$(running)" "$1 frontend gateway mobile $2"
     fi
     assert_equal "$(get /api/id)" "$1/api/id"
+    local domain scene_path=/assets/home-scenes/v1/summer/evening.webp
+    for domain in aiolife.top mobile.aiolife.top; do
+        assert_equal "$(curl -fsS -D scene-headers -H "Host: $domain" -H 'Authorization: Bearer fixture' \
+            -H 'Cookie: fixture=true' "$url$scene_path")" "$1/api$scene_path"
+        grep -qi '^Cache-Control: .*immutable' scene-headers
+        if grep -qi '^Vary: .*Origin' scene-headers; then echo '首页插画不应按来源拆分缓存' >&2; exit 1; fi
+    done
     assert_equal "$(get '/query-api/api/v1/test?a=1')" "$2/api/v1/test?a=1"
     assert_equal "$(dc exec -T "$2" wget -qO- http://backend:45678/api/internal/query/access/check-token)" "$1/api/internal/query/access/check-token"
     for path in graphql mcp; do

@@ -97,6 +97,7 @@ ln -s "$(pwd)/aio-life-server/src/main/resources/skills/aio-life-api" "${CODEX_H
 | --- | --- |
 | `aiolife.top` | 网关 → `frontend:8080`，可开启移动设备跳转 |
 | `mobile.aiolife.top` | 网关 → `mobile:8080`，电脑直接访问也显示 H5 |
+| `/assets/home-scenes/` | 两个站点都经网关转到当前在线的 Java 后端，见[首页插画与 ESA 缓存](#首页插画与-esa-缓存) |
 | `8080/api/` | 在线后端，拦截内部路径 `/api/internal/` |
 | `8080/query-api/api/v1/` | 在线 Query 的 `/api/v1/`，保留查询参数 |
 | `backend:45678`、`backend:45679` | 网关 → 在线后端的 API（含 Query 鉴权）和监控 |
@@ -148,6 +149,19 @@ ln -s "$(pwd)/aio-life-server/src/main/resources/skills/aio-life-api" "${CODEX_H
    ```
 
 只对 `aiolife.top` 的 `GET/HEAD /` 和 `/index.html` 按 User-Agent 分流，保留查询参数。手机可用 `https://aiolife.top/?desktop=1` 留在 Web。采用桌面标识的设备可直接打开移动域名。两站登录态独立，首次访问 H5 需登录。已有 H5 会话时，Web 菜单链接按移动端映射打开，未映射的链接返回桌面版。API、上传、静态资源及小程序和 App 的后端地址不变。
+
+### 首页插画与 ESA 缓存
+
+正式客户端共用 `https://aiolife.top/assets/home-scenes/v1/{主题}/{时段}.webp`。ESA 未命中时，[网关](nginx/gateway.conf)把请求转给当前蓝绿槽位的 `/api/assets/home-scenes/…`，由 [Java 服务](aio-life-server/README.md#首页插画)返回内置图片。两站都支持同一条公共路径，无需读取 H5 镜像中的文件。仅这个目录的回源去掉 Cookie 和 Authorization，公共图片固定允许匿名跨域，网关不向边缘转发 Spring 生成的 CORS Vary。
+
+1. 先发布含新图片的后端并验证源站，首次接入时同步网关配置并平滑重载，再发布使用对应版本的移动端。保留旧版路径，不覆盖已缓存文件。维护见[插画导出](docs/prototypes/home-scenes/README.md#维护与导出)。
+2. ESA 只对 `/assets/home-scenes/` 的成功图片响应启用缓存，缓存键保留域名、版本、主题和时段。浏览器与边缘过期时间遵循源站 `Cache-Control`，不强制缓存错误响应。保留 `/api/`、`/query-api/` 和登录态页面原有的旁路规则。核对[默认缓存规则](https://help.aliyun.com/zh/edge-security-acceleration/esa/user-guide/default-cache-rule)和[边缘缓存过期时间](https://help.aliyun.com/zh/edge-security-acceleration/esa/user-guide/edge-cache-expiration-time)。
+3. 部署后对同一个 URL 连续发两次普通 GET，检查 `image/webp`、`public, max-age=31536000, immutable` 和 `X-Site-Cache-Status`。只有边缘实际返回 `HIT` 才能确认命中，源站 304 仅说明条件请求生效。
+
+```bash
+url=https://aiolife.top/assets/home-scenes/v1/summer/evening.webp
+for i in 1 2; do curl -fsS -D - -o /dev/null "$url"; done
+```
 
 ### 首次部署与旧环境迁移
 
