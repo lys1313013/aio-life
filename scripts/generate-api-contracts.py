@@ -215,7 +215,7 @@ def ts_type(t, known=None):
  if t in known:return t
  if t.startswith(('List<','java.util.List<')):return 'Array<'+ts_type(t[t.index('<')+1:-1],known)+'>'
  if t.startswith(('Map<','java.util.Map<')):return 'Record<string, unknown>'
- if t in ('String','LocalDate','LocalDateTime','Instant'):return 'string'
+ if t in ('String','LocalDate','LocalTime','LocalDateTime','Instant'):return 'string'
  if t in ('Long','long'):return 'string'
  if t=='BigDecimal':return 'number | string'
  if t in ('Integer','int','Double','double','Float','float'):return 'number'

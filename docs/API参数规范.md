@@ -39,6 +39,8 @@
 
 收支明细复用 `GET /income/query` 和 `GET /expense/query`。响应中的 `total` 为匹配笔数，`totalAmount` 为匹配明细的金额合计，以保留两位小数的十进制字符串返回。收入按税前金额 `grossAmount` 汇总，支出按记账金额 `bookkeepingAmount` 汇总。两项汇总及 `items` 共用当前用户和筛选条件。金额排序传 `sort=AMOUNT_ASC` 或 `AMOUNT_DESC`，排序后再分页。超末页保留汇总，筛选无匹配时返回 `0` 和 `"0.00"`。
 
+支出明细的 `startTime`（含）、`endTime`（含）、`endTimeBefore`（不含）使用本地日期时间。范围覆盖一整天时包含该日所有支出。只覆盖部分时段的日期，仅计入明确落在时段内的记录。按日期升序或降序时，同一天内有时刻的按相同方向排列，只记日期的排在当天最后，同值按 ID 倒序。
+
 Web 和移动端消息中心先读取会话摘要，选中后再读取消息。用户会话的 `peer` 为对方的字符串 ID，系统通知固定为 `system`。会话接口遵循消息中心菜单锁。
 
 - `GET /message/conversations` 按最后一条可见消息 ID 降序分页，`page` 从 1 开始，`pageSize` 默认 30、最大 50。可选 `keyword` 最多 80 个字符，按昵称、对方 ID 或「系统通知」字面匹配，昵称不区分大小写。`unreadOnly=true` 只查有未读来信的会话。筛选先于分页，`total` 为 `null`，空页或短页为末页。
@@ -84,6 +86,8 @@ Web 和移动端消息中心先读取会话摘要，选中后再读取消息。�
 
 - 日期：`2026-10-22`，格式 `yyyy-MM-dd`。
 - 本地日期时间：`2026-10-22 10:30:00`，格式 `yyyy-MM-dd HH:mm:ss`。客户端不要对本地时间自动添加时区或转成 UTC。
+- 支出的 `expenseDate` 是归账日期，格式 `yyyy-MM-dd`。当天的 `expenseTime` 选填，格式 `HH:mm:ss`。`POST /expense` 和 `POST /expense/saveBatch` 每笔均须提供日期。只记日期时省略时刻，查询结果同样省略。`00:00:00` 表示确切的零点。
+- `PUT /expense` 可单独更新日期或时刻。省略字段保留原值，`expenseTime: null` 仅清除时刻，`expenseDate: null` 拒绝。手动新增默认今天、时间留空，选定时分后秒填 `00`。连续录入沿用日期、清空时刻。账单导入保留原始时分秒，编辑其他字段不重写时刻。
 - 待办日期时间严格使用空格格式，不接收 ISO 本地时间或带时区格式。
 - 时迹的 `startMinute/endMinute` 是从当天零点起的分钟数，沿用闭区间语义，不适用日期时间字符串格式；`durationMinutes` 由服务端计算，不接受请求写入。
 
@@ -146,7 +150,7 @@ Web 和移动端消息中心先读取会话摘要，选中后再读取消息。�
 - 终生订阅使用 `billingCycle: "lifetime"`，保留一次性支付金额 `price`。新建或切换为终生时，服务端清空到期日 `expiryDate`，将 `monthlyAmount` 和 `autoRenew` 置为 0。响应中的 `expiryDate` 和 `remainingDays` 均为 `null`，状态为 `active`。其他周期必须有到期日，从终生切回时须一并提交。
 - 更新订阅只需提交 `id` 与变更字段。仅修改备注保留现有日期和费用；修改价格或周期且未指定月均金额时，按更新后的价格及周期重新计算。
 - 收入金额 `grossAmount`、税额 `taxAmount`、支出交易金额 `transactionAmount`、记账金额 `bookkeepingAmount` 和退款金额 `refundAmount` 以元为单位，整数部分最多 8 位，小数部分最多 2 位。新增、批量导入和更新时均拒绝超精度值，不自动舍入。
-- 新增收入必须提交 `grossAmount/incomeDate/incomeTypeId`；新增支出和批量导入的每笔记录必须提交 `bookkeepingAmount/expenseTime/expenseTypeId/payTypeId`。未记录的原始交易金额 `transactionAmount` 保持为空，更新时显式传 `null` 可清除。
+- 新增收入必须提交 `grossAmount/incomeDate/incomeTypeId`；新增支出和批量导入的每笔记录必须提交 `bookkeepingAmount/expenseDate/expenseTypeId/payTypeId`。未记录的原始交易金额 `transactionAmount` 保持为空，更新时显式传 `null` 可清除。
 - `payTypeId` 使用正整数字符串。新增、批量导入及改选只接受本人可用的 `pay_type` 基础项 ID，公共预设按本人的覆盖状态判断，不能传覆盖记录 ID。更新省略保留，禁止显式传 `null`。停用后原支出可保留该方式，不能新选。已有支出引用（含软删除）时禁止删除支付方式或将其改成其他字典类型。个人隐藏公共方式只影响本人，不删除公共项。
 - 支出新增、批量新增、更新和查询使用可选的 `refundAmount` 记录原交易累计退款（人民币元，非负，最多两位小数）。正数需提供或已有足额的 `transactionAmount`。更新时省略保留，传 `null` 清空，`0` 代表未退款。表单默认按交易金额减退款填写记账金额，允许手动调整。统计仅使用 `bookkeepingAmount`，跨账单单列的负支出不再重复抵扣。
 - 支付宝手机账单导入 `POST /expense/saveBatch` 时，将已折叠进原交易的完整退款单号传入 `alipayRefundIds`，例如原交易 `T001` 对应 `["T001_A","T001_B"]`。独立负支出只传本行完整单号，例如 `transactionId: "T001_A"` 对应 `["T001_A"]`。每个单号最长 100 字符，无批次明细时省略此字段。新增时按同一用户有效支出核对，重复或同一原单已有无法核对批次的累计退款时整批拒绝，保留预览供核对。不同批次可分别入账。后续局部编辑不改写批次。

@@ -40,6 +40,10 @@ public class UpdateFixture extends UpdateFields {
 
     def test_update_contract_presence_and_nullability(self):
         for name, field, required, nullable in (
+            ("ExpenseCreateReq", "expenseDate", True, False),
+            ("ExpenseCreateReq", "expenseTime", False, True),
+            ("ExpenseUpdateReq", "expenseDate", False, False),
+            ("ExpenseUpdateReq", "expenseTime", False, True),
             ("DeviceUpdateReq", "endDate", False, True),
             ("DeviceUpdateReq", "rating", False, False),
             ("UserUpdateReq", "nickname", False, False),
@@ -126,6 +130,7 @@ public class ChildFixture extends ParentFixture {
             contracts.field_rules["GoalUpdateReq"]["id"],
         )
         self.assertTrue(contracts.field_rules["HomePinReq"]["isPinned"]["required"])
+        self.assertEqual("string", contracts.ts_type(contracts.models["ExpenseCreateReq"]["expenseTime"]))
         self.assertFalse(contracts.field_rules["ExpenseCreateReq"]["newDevice"]["required"])
         self.assertTrue(contracts.field_rules["DeviceCreateReq"]["name"]["required"])
         self.assertFalse(contracts.field_rules["ThoughtSaveReq"]["remark"]["required"])
