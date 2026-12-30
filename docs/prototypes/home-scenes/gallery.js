@@ -3,7 +3,7 @@
   const $=id=>document.getElementById(id);
   const {now,resolve,eventDates,seasons,holidays,periods}=HomeCalendar;
   const dialog=$('dialog');
-  const getImage=(theme,period)=>HomeArt.render(theme.id,period.id);
+  const getImage=(theme,period)=>HomeArt.render(theme.id,period.id,true);
   const two=n=>String(n).padStart(2,'0');
   const interval=i=>two(periods[i].start)+':00–'+two(periods[i+1]?.start??24)+':00';
   const sampleDays=['04-17','07-16','10-18','12-18'];
@@ -30,6 +30,7 @@
   function scene(theme,period,day,art){
     const picture=document.createElement('span');
     picture.className='art';
+    picture.style.backgroundColor=art.background;
     const source=document.createElement('img');
     source.alt=art.title;
     source.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art.svg);
@@ -44,7 +45,7 @@
     const date=document.createElement('span');
     date.style.color=art.date;
     date.textContent=formatDay(day);
-    copy.append(title,date);
+    copy.append(date,title);
     picture.append(source,copy);
     return picture;
   }
@@ -129,8 +130,10 @@
       img.src=url;
       await img.decode();
       const canvas=document.createElement('canvas');
-      canvas.width=1600;canvas.height=416;
-      canvas.getContext('2d').drawImage(img,0,0,1600,416);
+      const {width,height}=HomeArt.frame;
+      canvas.width=img.naturalWidth;canvas.height=canvas.width*height/width;
+      // 与批量导出一样从完整画面底部取景，避免单独改变 SVG 视口造成边缘像素偏差。
+      canvas.getContext('2d',{willReadFrequently:true}).drawImage(img,0,canvas.height-img.naturalHeight);
       const result=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
       if(!result)throw new Error('PNG');
       return result;
@@ -139,8 +142,8 @@
   async function save(button){
     if(button.disabled)return;
     const {theme,period}=dialog.open?detail:current;
-    const art=getImage(theme,period);
     const ext=button.dataset.save;
+    const art=HomeArt.render(theme.id,period.id,ext==='png');
     const source=new Blob([art.svg],{type:'image/svg+xml;charset=utf-8'});
     button.disabled=true;
     try{

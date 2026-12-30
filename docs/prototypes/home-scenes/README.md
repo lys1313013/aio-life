@@ -1,13 +1,16 @@
 # AIO Life 首页插画
 
-2026-12-29 · 移动端首页插画。双击 [index.html](index.html) 离线查看，修改日期、时段或昵称，点任意插画可看全天。下载时不含文字。移动端按北京时间自动选图，加载 Java 服务提供的 900 × 234 WebP。
+2026-12-30 · 移动端首页插画 v3。双击 [index.html](index.html) 离线查看，修改日期、时段或昵称，点任意插画可看全天。下载时不含文字。移动端按北京时间自动选图，只加载当前一张。
 
 ## 内容
 
 - 四季各 8 个时段，共 32 幅日常画面。春季 3–5 月，夏季 6–8 月，秋季 9–11 月，冬季 12 月至次年 2 月。
 - 20 个节日主题各有 8 个光照和时段版本，共 160 幅。每个节日保留自己的标志性景物。
-- 素材包中 `svg/` 为矢量图，`png/` 为 1600 × 416 高清渲染图。`webp/` 为同尺寸压缩图。三种格式按同一主题和时段命名，如 `png/summer/evening.png` 是星河露营，`svg/spring-festival/evening.svg` 是春节晚景。
-- `manifest.json` 列出素材路径、中文名、时段起点、建议标题色 `ink`、日期色 `date` 和各年节日日期。示意图比例为 400 × 104，文字建议左边距 4.6%，宽度上限 40%。应用侧单独叠加问候、日期和昵称，长昵称省略。每张 SVG 可独立作为图片使用，多个 SVG 同时内联时应隔离内部渐变与图形 ID。
+- 标准画面为 416 × 124。`svg/` 为矢量图，`png/` 和 `webp/` 均为 1664 × 496。各格式按同一主题和时段命名，如 `png/summer/evening.png` 是星河露营，`svg/spring-festival/evening.svg` 是春节晚景。
+- `mobile/` 是 Java 服务使用的 1040 × 440 WebP。原画顶部多留 52 个逻辑像素的天空。首页将图片等比缩放到 296–416px 宽，贴底显示在固定 124px 高的卡片中。窄屏露出更多天空，宽屏向右延伸底色。
+- 原图只绘制天空、光影和完整景物。问候、日期、昵称及任何为文字可读性添加的遮罩、暗化或渐隐都由应用层控制。当前画廊和首页直接叠字，不加遮罩。关闭文字即可检查原画。
+- 日期在右上，距顶 14px。问候语在右下，距底 12px。两行右对齐，距右侧 5%，文字区宽 45%。卡片窄于 336px 时插画向左移 4%，文字区宽 49%，长昵称单行省略。
+- `manifest.json` 列出素材路径、中文名、时段起点、加载失败时的底色 `background`、标题色 `ink`、日期色 `date` 和各年节日日期。每张 SVG 可独立作为图片使用，多个 SVG 同时内联时应隔离内部渐变与图形 ID。
 
 ## 自动切换
 
@@ -28,16 +31,18 @@
 
 ## 维护与导出
 
-[首页抬头对比](../home-headers.html)中的插画构图保存在 `layers.js`，其余图形与场景编排见 `art.js`。预览页由本目录静态文件直接加载，不依赖导出目录。可在主仓库使用已有的移动端 Playwright 和本机 Chrome 生成包含三种格式、独立预览、清单和日期规则的离线包。
+[首页抬头对比](../home-headers.html)保留早期构图。现行插画图层见 `layers.js`，其余图形与场景编排见 `art.js`。预览页由本目录静态文件直接加载，不依赖导出目录。在主仓库使用移动端 Playwright 和 `cwebp` 生成离线包。优先使用 Playwright 安装的 Chromium，未安装时使用本机 Chrome。
 
 ```bash
 node docs/prototypes/home-scenes/export.cjs /path/to/new-output-folder
 ```
 
-导出时检查图像尺寸、右侧画面细节、PNG 重复、文字区采样对比度。归档前还需实际查看插画及窄屏展示。在主仓执行[同步脚本](../../../scripts/sync-home-scenes.mjs)时需要安装 `cwebp`。例如发布 v2 时执行以下命令。
+导出时拒绝含遮罩的 SVG，检查图像尺寸、左侧景物细节和 PNG 重复。原画与压缩后的移动端图都检查日期区、问候区的对比度（至少 4.5:1）。检查通过后才生成同步清单。归档前还需实际查看插画及窄屏展示。在主仓执行[同步脚本](../../../scripts/sync-home-scenes.mjs)，例如首次生成 v3 时执行以下命令。
 
 ```bash
-node scripts/sync-home-scenes.mjs /path/to/new-output-folder v2
+node scripts/sync-home-scenes.mjs /path/to/new-output-folder v3
 ```
 
 脚本向[后端图片目录](../../../aio-life-server/src/main/resources/home-scenes/)写入新版本，更新[移动端选图与配色数据](../../../aio-life-mobile/src/pages/home/services/home-scenes.generated.json)，拒绝覆盖已有版本。部署顺序见[首页插画与 ESA 缓存](../../../README.md#首页插画与-esa-缓存)。
+
+回退至 v2 时保留后端所有版本目录，恢复 v2 的移动端问候栏组件、首页布局和选图数据。v2 是左侧居中文字、右侧插画，画面按 400 × 104 等比显示，单独切换图片路径会让文字盖住插画。

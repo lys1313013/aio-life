@@ -1,11 +1,10 @@
-// 仅在更换插画或历表时执行，日常构建不依赖主仓或 cwebp。
-import { execFileSync } from 'node:child_process'
+// 仅同步导出时已压缩、检查过的移动端文件，保证线上与验收用图逐字节一致。
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const [, , source, version] = process.argv
-if (!source || !/^v[1-9]\d*$/.test(version)) throw Error('用法：node scripts/sync-home-scenes.mjs <解压后的插画包目录> <新版本，如 v2>')
+if (!source || !/^v[1-9]\d*$/.test(version)) throw Error('用法：node scripts/sync-home-scenes.mjs <解压后的插画包目录> <新版本，如 v3>')
 const pack = path.resolve(source)
 const root = fileURLToPath(new URL('../', import.meta.url))
 const catalog = JSON.parse(readFileSync(path.join(pack, 'manifest.json'), 'utf8'))
@@ -24,6 +23,9 @@ const read = file => {
 // 不覆盖已发布 URL。多种节日共用同一套时段配色，客户端只保留对应索引。
 if (!existsSync(directory) || !existsSync(path.dirname(config))) throw Error('请先准备后端和移动端仓库')
 if (existsSync(destination)) throw Error('该版本已存在，请使用新版本')
+if (seasons.length !== 4 || holidays.length !== 20 || periods.length !== 8 || images.length !== 192
+  || new Set([...seasons, ...holidays].map(item => item.id)).size !== 24
+  || new Set(periods.map(item => item.id)).size !== 8) throw Error('插画清单不完整')
 const folder = mkdtempSync(path.join(directory, '.building-'))
 try {
   for (const theme of [...seasons, ...holidays]) {
@@ -33,12 +35,15 @@ try {
       const key = theme.id + '/' + period.id
       const row = images.find(item => item.key === key)
       if (!row || !/^[a-z]+$/.test(period.id)) throw Error('缺少插画 ' + key)
-      const svg = readFileSync(read(row.svg), 'utf8')
-      const paper = svg.match(/<linearGradient id="wash"[^>]*>\s*<stop [^>]*stop-color="(#[0-9a-f]{6})"/i)?.[1]
-      if (!paper) throw Error('缺少底色 ' + key)
-      execFileSync('cwebp', ['-quiet', '-resize', '900', '234', '-q', '85', '-m', '5',
-        read(row.png), '-o', path.join(folder, key + '.webp')])
-      return [paper, row.ink, row.date]
+      if (![row.background, row.ink, row.date].every(c => /^#[0-9a-f]{6}$/i.test(c))) throw Error('缺少配色 ' + key)
+      if (row.mobile !== 'mobile/' + key + '.webp') throw Error('移动端插画路径错误 ' + key)
+      const image = readFileSync(read(row.mobile))
+      // export.cjs 的 cwebp 固定输出无透明通道的有损 VP8 帧，含窄屏用的顶部天空。
+      if (image.length < 30 || image.toString('ascii', 0, 4) !== 'RIFF' || image.readUInt32LE(4) + 8 !== image.length
+        || image.toString('ascii', 8, 16) !== 'WEBPVP8 ' || image.readUInt16LE(26) !== 1040
+        || image.readUInt16LE(28) !== 440) throw Error('移动端 WebP 格式或尺寸错误 ' + key)
+      writeFileSync(path.join(folder, key + '.webp'), image, { flag: 'wx' })
+      return [row.background, row.ink, row.date]
     })
     const shared = Object.keys(palettes).find(id => JSON.stringify(palettes[id]) === JSON.stringify(colors))
     if (shared) slots[theme.id] = shared
