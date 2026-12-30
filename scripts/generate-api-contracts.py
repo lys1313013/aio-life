@@ -13,8 +13,9 @@ from pathlib import Path
 import re,json
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/'aio-life-server/src/main/java'
+JAVA_COMMENTS_AND_LITERALS=re.compile(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'',re.S)
 def mask(s):
- return re.sub(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'',lambda m:re.sub(r'[^\n]',' ',m[0]),s,flags=re.S)
+ return JAVA_COMMENTS_AND_LITERALS.sub(lambda m:re.sub(r'[^\n]',' ',m[0]),s)
 def close(s,start,left,right):
  n=0
  for i in range(start,len(s)):
@@ -23,16 +24,65 @@ def close(s,start,left,right):
    n-=1
    if n==0:return i
  raise ValueError(start)
+def annotation_end(masked, pos):
+ while pos < len(masked) and masked[pos].isspace():pos += 1
+ if pos < len(masked) and masked[pos] == '(':
+  return pos, close(masked, pos, '(', ')') + 1
+ return pos, pos
+
+def annotation_values(arguments, keys, constants):
+ # Spring accepts both shorthand and named aliases. Ignore unrelated attributes,
+ # including quoted produces, consumes, params and defaultValue strings.
+ for argument in split_params(arguments):
+  arg=argument.strip()
+  if not arg:continue
+  named=re.match(r'(\w+)\s*=\s*',arg)
+  if named:
+   if named[1] not in keys:continue
+   arg=arg[named.end():].strip()
+  parts=split_params(arg[1:-1]) if arg.startswith('{') and arg.endswith('}') else [arg]
+  values=[]
+  for part in parts:
+   token=part.strip()
+   if not token:continue
+   if token in constants:values.append(constants[token])
+   elif re.fullmatch(r'"(?:\\.|[^"\\])*"',token):values.append(json.loads(token))
+   else:raise ValueError(f'Unsupported Spring mapping value: {token}')
+  return values or ['']
+ return ['']
+
+def mapping_paths(source, masked, match, constants):
+ start,end=annotation_end(masked,match.end())
+ if start==end:return ['']
+ return annotation_values(source[start+1:end-1],('value','path'),constants)
+
 def methods(s):
+ # Keep string literals intact for values and remove comments before slicing.
+ s=JAVA_COMMENTS_AND_LITERALS.sub(lambda m:' ' if m[0].startswith('/') else m[0],s)
  ms=mask(s);out=[]
- for m in re.finditer(r'public\s+(ApiResponse<[\w.<>, ?]+>|SseEmitter|void)\s+(\w+)\s*\(',ms):
-  end=close(ms,m.end()-1,'(',')');bs=ms.find('{',end);be=close(ms,bs,'{','}')
-  previous=ms.rfind('}',0,m.start())
-  ann=s[previous+1:m.start()]; mappings=list(re.finditer(r'@(Get|Post|Put|Delete|Patch)Mapping(?:\(([^\n]*)\))?',ann))
-  if not mappings:continue
-  ma=mappings[-1];path=re.search(r'"([^"]*)"',ma[2] or '')
-  out.append(dict(start=m.start(),paramsStart=m.end(),paramsEnd=end,bodyStart=bs,bodyEnd=be,name=m[2],ret=m[1],params=s[m.end():end],body=s[bs+1:be],verb=ma[1].upper(),path=path[1] if path else ''))
+ constants={m[1]:json.loads(m[2]) for m in re.finditer(
+     r'\bstatic\s+final\s+String\s+(\w+)\s*=\s*("(?:\\.|[^"\\])*")\s*;',s)}
+ declaration=re.search(r'\bclass\s+\w+',ms)
+ prefix=re.search(r'@RequestMapping\b',ms[:declaration.start()]) if declaration else None
+ prefixes=mapping_paths(s,ms,prefix,constants) if prefix else ['']
+ for mapping in re.finditer(r'@(Get|Post|Put|Delete|Patch)Mapping\b',ms):
+  _,pos=annotation_end(ms,mapping.end())
+  # Other method annotations can follow the mapping, including nested annotations.
+  while True:
+   next_token=re.compile(r'\s*@[\w.]+').match(ms,pos)
+   if not next_token:break
+   _,pos=annotation_end(ms,next_token.end())
+  m=re.compile(r'\s*public\s+(ApiResponse<[\w.<>,?\s]+>|SseEmitter|void)\s+(\w+)\s*\(').match(ms,pos)
+  if not m:continue
+  end=close(ms,m.end()-1,'(',')')
+  paths=mapping_paths(s,ms,mapping,constants)
+  for prefix in prefixes:
+   for path in paths:
+    full_path=prefix.rstrip('/')+'/'+path.lstrip('/') if path else prefix or '/'
+    out.append(dict(name=m[2],ret=re.sub(r'\s+', ' ', m[1]),params=s[m.end():end],
+                    verb=mapping[1].upper(),path=full_path))
  return out
+
 def split_params(s):
  masked=mask(s);out=[];start=0;depth=0
  for i,ch in enumerate(masked):
@@ -191,7 +241,7 @@ def response_payload(ret):
 
 routes=[];response_routes=0
 for p in sorted(base.rglob('*Controller.java')):
- s=p.read_text();pr=re.search(r'@RequestMapping\("([^"]*)"\)',s);prefix=pr[1] if pr else ''
+ s=p.read_text()
  for m in methods(s):
   q=request_body_type(m['params'])
   if q:
@@ -200,9 +250,9 @@ for p in sorted(base.rglob('*Controller.java')):
    # their own service. An empty generated DTO would silently erase that input.
    if name in ('ObjectNode', 'JsonNode'):continue
    resolved=resolve_model(name,s,p.stem)
-   if resolved is None:raise ValueError(f'Unknown request model {name}: {m["verb"]} {prefix+m["path"]}')
+   if resolved is None:raise ValueError(f'Unknown request model {name}: {m["verb"]} {m["path"]}')
    name=resolved
-   collect(name);routes.append(dict(verb=m['verb'],path=prefix+m['path'],model=name,list=bool(arr)))
+   collect(name);routes.append(dict(verb=m['verb'],path=m['path'],model=name,list=bool(arr)))
   payload=response_payload(m['ret'])
   if payload:
    model=resolve_model(payload,s,p.stem)
@@ -229,22 +279,30 @@ def names(name):
  parent=re.search(r'public class \w+(?:<[^>]+>)? extends (\w+)',s)
  inherited=names(parent[1]) if parent else []
  return inherited+[n for n in re.findall(r'\bprivate\s+[\w<>., ?]+\s+(\w+)\s*(?:=[^;]+)?;',s) if n!='condition']
+
+def query_parameters(params):
+ keys=[]
+ for param in split_params(params):
+  if any(annotation in param for annotation in ('@PathVariable', '@RequestHeader', '@CookieValue', '@RequestAttribute', '@SessionAttribute', '@CurrentUserId')):continue
+  q=re.search(r'CommonQuery<([\w.]+)>',param)
+  if q:keys+=['page','pageSize']+names(q[1].split('.')[-1]);continue
+  typed=re.search(r'(?:\b|\.)(\w+Query)\s+\w+\s*$',param)
+  if typed:keys+=names(typed[1]);continue
+  primitive=re.search(r'\b(?:(?:String|int|Integer|Long|long|Boolean|boolean|double|Double|float|Float|BigDecimal)|(?:List|Set)<\s*(?:String|Integer|Long|Boolean)\s*>)\s+(\w+)\s*$',param)
+  if primitive:
+   alias=re.search(r'@RequestParam\b',mask(param))
+   value=''
+   if alias:
+    start,end=annotation_end(mask(param),alias.end())
+    if start!=end:value=annotation_values(param[start+1:end-1],('value','name'),{})[0]
+   keys.append(value or primitive[1])
+ return sorted(set(keys))
+
 for p in sorted(base.rglob('*Controller.java')):
- s=p.read_text();pr=re.search(r'@RequestMapping\("([^"]*)"\)',s);prefix=pr[1] if pr else ''
+ s=p.read_text()
  for m in methods(s):
   if m['verb']!='GET':continue
-  keys=[]
-  for param in split_params(m['params']):
-   if any(annotation in param for annotation in ('@PathVariable', '@RequestHeader', '@CookieValue', '@RequestAttribute', '@SessionAttribute', '@CurrentUserId')):continue
-   q=re.search(r'CommonQuery<([\w.]+)>',param)
-   if q:keys+=['page','pageSize']+names(q[1].split('.')[-1]);continue
-   typed=re.search(r'(?:\b|\.)(\w+Query)\s+\w+\s*$',param)
-   if typed:keys+=names(typed[1]);continue
-   primitive=re.search(r'\b(?:(?:String|int|Integer|Long|long|Boolean|boolean|double|Double|float|Float|BigDecimal)|(?:List|Set)<\s*(?:String|Integer|Long|Boolean)\s*>)\s+(\w+)\s*$',param)
-   if primitive:
-    alias=re.search(r'@RequestParam\((?:value\s*=\s*)?"([^"]+)"',param)
-    keys.append(alias[1] if alias else primitive[1])
-  queries[prefix+m['path']]=sorted(set(keys))
+  queries[m['path']]=query_parameters(m['params'])
 request_helpers='''
 function samePath(pattern: string, path: string): boolean {
   const expected = pattern.split('/');

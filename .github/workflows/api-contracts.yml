@@ -49,6 +49,8 @@ jobs:
           ref: ${{ inputs.server_sha }}
           path: aio-life-server
           persist-credentials: false
+      - name: Test contract extraction against backend sources
+        run: python3 -m unittest discover -s scripts -p 'test_api_contracts.py'
       - uses: actions/checkout@v6
         with:
           repository: lys1313013/aio-life-front

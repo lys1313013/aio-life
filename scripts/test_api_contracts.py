@@ -13,6 +13,74 @@ SPEC.loader.exec_module(contracts)
 
 
 class ContractGenerationTest(unittest.TestCase):
+    def test_formatted_mappings_preserve_paths_and_query_aliases(self):
+        source = '''
+@RequestMapping(
+    produces = "application/json",
+    path = "/membership")
+class TestController {
+    // @GetMapping("/comment")
+    @GetMapping(
+        params = {"active", "channel=web"},
+        value = "/list-current-subscriptions",
+        produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "query (subscriptions)", responses = {@ApiResponse(responseCode = "200")})
+    public ApiResponse<PageResp<MembershipVO>> list(
+        @RequestParam(
+            required = false, defaultValue = "false", name = "includeCancelled")
+        Boolean include,
+        @CurrentUserId String userId) { return null; }
+
+    @PostMapping(
+        consumes = MediaType.APPLICATION_JSON_VALUE,
+        path = "/create-with-reminder", /* ) */
+        produces = "application/json")
+    public ApiResponse<Void> create(
+        @Valid @RequestBody MembershipCreateReq body) { return null; }
+}
+'''
+        def extract(java):
+            get, post = contracts.methods(java)
+            return (
+                get["verb"], get["path"], contracts.query_parameters(get["params"]),
+                post["verb"], post["path"], contracts.request_body_type(post["params"])[2],
+            )
+        expected = (
+            "GET", "/membership/list-current-subscriptions", ["includeCancelled"],
+            "POST", "/membership/create-with-reminder", "MembershipCreateReq",
+        )
+        self.assertEqual(expected, extract(source))
+        self.assertEqual(expected, extract(" ".join(source.replace('// @GetMapping("/comment")', '').split())))
+
+    def test_path_arrays_constants_and_explicit_failure(self):
+        source = '''
+@RequestMapping("/root/")
+class DemoController {
+    static final String PATH = "/item/{id}";
+    @GetMapping(value = {PATH, "recent"})
+    public ApiResponse<Void> item() { return null; }
+    @PostMapping
+    public ApiResponse<Void> create() { return null; }
+}
+'''
+        paths = [m["path"] for m in contracts.methods(source)]
+        self.assertEqual(["/root/item/{id}", "/root/recent", "/root/"], paths)
+        with self.assertRaisesRegex(ValueError, "Unsupported Spring mapping value"):
+            contracts.methods(source.replace("{PATH,", "{UNRESOLVED,"))
+
+    def test_real_controller_path_constants_resolve(self):
+        self.assertIn("/auth/legal", contracts.queries)
+        self.assertNotIn("", contracts.queries)
+        self.assertFalse(any(not route["path"] for route in contracts.routes))
+        for path, model in (
+            ("/internal/query/access/evaluate", "QueryAccessModels_EvaluateRequest"),
+            ("/internal/query/access/check-token", "QueryAccessModels_CheckTokenRequest"),
+        ):
+            self.assertIn(
+                {"verb": "POST", "path": path, "model": model, "list": False},
+                contracts.routes,
+            )
+
     def test_optional_non_nullable_update_fields(self):
         generated = self.collect_fixture("UpdateFixture", """
 public class UpdateFixture extends UpdateFields {

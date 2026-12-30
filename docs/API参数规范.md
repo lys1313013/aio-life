@@ -196,6 +196,8 @@ Web 和移动端消息中心先读取会话摘要，选中后再读取消息。�
 
 `scripts/generate-api-contracts.py` 从后端请求模型和 Controller 返回类型生成 Web、移动端字段白名单及 TypeScript 类型。请求侧：默认校验组中的 `@NotNull/@NotBlank/@NotEmpty` 对应必填、不可空字段；有默认值的字段可省略但不能显式置空。响应侧：按 `ApiResponse<T>` 生成 `T` 的接口，`PageResp<T>` 与 `List<T>` 只取元素类型；字段使用 `CountSerializer` 时生成数字类型。类上标注 `@JsonInclude(NON_NULL)` 时字段可省略，否则字段始终存在、非原始类型再标注 `| null`；`Void`、标量、`Map` 和 `JsonNode` 不生成模型。无条件必填与仅限特定校验组的限制不能混淆。
 
+类级和方法级映射按完整注解读取，支持多行、`value` / `path`、路径数组和同文件中直接赋字符串字面量的 `static final String` 常量。`@RequestParam` 支持 `value` / `name` 别名。新增其他路径表达式时同步扩展解析器和回归测试，避免生成空路径。联合检查先运行解析测试，再比对两端生成物。
+
 ```bash
 python3 scripts/generate-api-contracts.py
 python3 scripts/generate-api-contracts.py --check
