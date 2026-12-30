@@ -172,6 +172,9 @@ Web 和移动端消息中心先读取会话摘要，选中后再读取消息。�
 
 ## 菜单账号绑定条件
 
+- `GET /userbinds/list` 默认只返回启用的绑定。账号绑定管理传 `includeDisabled=true` 获取全部记录，按布尔字段 `enabled` 显示状态。新增和已有绑定默认启用，停用后仍占用该平台，解绑后才能重新添加。
+- `PUT /userbinds/{id}/enabled` 仅提交必填布尔字段 `enabled`。停用保留账号、凭证和同步信息，菜单和业务查询按无可用绑定处理。编辑账号不改变启用状态。
+
 - 菜单管理通过 `meta.requiredBindingPlatform` 配置显示条件。省略该键表示不限制，有值时只能是 `github`、`leetcode`、`csdn`、`shanbay`、`duolingo`、`douban` 或 `weread` 中的一个。子菜单继承父级条件。
 - `/menu/all`、`/menu/preferences`、`/quick-nav/candidates` 和 `/quick-nav/my` 按当前用户已保存的绑定和现有菜单权限筛选。GitHub 等用户名平台检查已保存的用户名，微信读书检查已保存的 API Key。解绑期间保留该菜单的个人隐藏偏好与快捷项配置。
 - `/menu/visuals` 有缺少绑定而不可进入的路径时返回 `bindingRequiredPaths`，供两端处理直达链接。只有通过角色和端展示校验的路径才进入该列表。菜单锁和业务接口沿用各自校验。
