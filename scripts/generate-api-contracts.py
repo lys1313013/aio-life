@@ -280,29 +280,53 @@ def names(name):
  inherited=names(parent[1]) if parent else []
  return inherited+[n for n in re.findall(r'\bprivate\s+[\w<>., ?]+\s+(\w+)\s*(?:=[^;]+)?;',s) if n!='condition']
 
+NON_QUERY_BINDINGS={
+ 'PathVariable', 'RequestHeader', 'CookieValue', 'RequestAttribute', 'SessionAttribute',
+ 'CurrentUserId', 'CurrentToken',
+}
 def query_parameters(params):
  keys=[]
  for param in split_params(params):
-  if any(annotation in param for annotation in ('@PathVariable', '@RequestHeader', '@CookieValue', '@RequestAttribute', '@SessionAttribute', '@CurrentUserId')):continue
-  q=re.search(r'CommonQuery<([\w.]+)>',param)
-  if q:keys+=['page','pageSize']+names(q[1].split('.')[-1]);continue
-  typed=re.search(r'(?:\b|\.)(\w+Query)\s+\w+\s*$',param)
-  if typed:keys+=names(typed[1]);continue
-  primitive=re.search(r'\b(?:(?:String|int|Integer|Long|long|Boolean|boolean|double|Double|float|Float|BigDecimal)|(?:List|Set)<\s*(?:String|Integer|Long|Boolean)\s*>)\s+(\w+)\s*$',param)
-  if primitive:
-   alias=re.search(r'@RequestParam\b',mask(param))
+  masked=mask(param)
+  annotations={m[1].split('.')[-1]:m for m in re.finditer(r'@([\w.]+)',masked)}
+  if NON_QUERY_BINDINGS.intersection(annotations):continue
+  plain=re.sub(r'^final\s+', '', without_annotations(param).strip())
+  # Explicit bindings determine the wire name even for new scalar and collection types.
+  binding=annotations.get('RequestParam')
+  if binding:
+   start,end=annotation_end(masked,binding.end())
    value=''
-   if alias:
-    start,end=annotation_end(mask(param),alias.end())
-    if start!=end:value=annotation_values(param[start+1:end-1],('value','name'),{})[0]
-   keys.append(value or primitive[1])
+   if start!=end:value=annotation_values(param[start+1:end-1],('value','name'),{})[0]
+   if not value and re.match(r'(?:[\w.]+\.)?(?:Map|MultiValueMap)\b',plain):
+    raise ValueError(f'Unnamed {plain} binds dynamic query keys; declare individual @RequestParam names')
+   name=re.search(r'\s+(\w+)(?:\s*\[\s*\])*$',plain)
+   if not name:raise ValueError(f'Cannot extract @RequestParam name from {plain}; check the parameter declaration')
+   keys.append(value or name[1])
+   continue
+  common=re.fullmatch(r'(?:[\w.]+\.)?CommonQuery\s*<\s*([\w.]+)\s*>\s+\w+',plain)
+  typed=re.fullmatch(r'([\w.]+)\s+\w+',plain)
+  explicit='QueryParams' in annotations
+  if explicit or common or (typed and typed[1].endswith('Query')):
+   model=common or typed
+   fields=names(model[1].split('.')[-1]) if model else []
+   if explicit and not fields:
+    raise ValueError(f'No query fields resolved for {plain}; check the DTO or extend names() for its declaration')
+   if common:keys+=['page','pageSize']
+   keys+=fields
+   continue
+  # Unannotated parameters may also be framework objects, so only infer known types.
+  primitive=re.search(r'\b(?:(?:String|int|Integer|Long|long|Boolean|boolean|double|Double|float|Float|BigDecimal)|(?:List|Set)<\s*(?:String|Integer|Long|Boolean)\s*>)\s+(\w+)\s*$',plain)
+  if primitive:keys.append(primitive[1])
  return sorted(set(keys))
 
 for p in sorted(base.rglob('*Controller.java')):
  s=p.read_text()
  for m in methods(s):
   if m['verb']!='GET':continue
-  queries[m['path']]=query_parameters(m['params'])
+  try:
+   queries[m['path']]=query_parameters(m['params'])
+  except ValueError as error:
+   raise ValueError(f'{p.relative_to(SRC)}#{m["name"]} GET {m["path"]}: {error}') from error
 request_helpers='''
 function samePath(pattern: string, path: string): boolean {
   const expected = pattern.split('/');

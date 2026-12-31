@@ -103,6 +103,40 @@ public class UpdateFixture extends UpdateFields {
             contracts.queries["/wardrobe/items"],
         )
 
+    def test_explicit_request_parameters_use_binding_names_independent_of_type(self):
+        self.assertEqual(["ids"], contracts.queries["/b-video/covers"])
+        self.assertEqual(["latitude", "longitude"], contracts.queries["/life-footprints/map/reverse"])
+        self.assertEqual(
+            ["date", "labels", "status"],
+            contracts.query_parameters("""
+                @RequestParam LocalDate date,
+                @RequestParam(name = "labels", required = false) List<@NotBlank String> names,
+                @RequestParam("status") final ProgressStatusEnum state,
+                @RequestHeader String grant, @CurrentUserId String userId,
+                @PathVariable Long id, @CurrentToken String token, HttpServletResponse response
+            """),
+        )
+
+    def test_query_params_binding_does_not_require_query_suffix(self):
+        self.assertEqual(
+            ["endDate", "startDate"], contracts.queries["/timeRecord/queryByDateRangeForAI"]
+        )
+        self.assertEqual(
+            ["endDate", "page", "pageSize", "startDate"],
+            contracts.query_parameters("@Valid @QueryParams CommonQuery< TimeWeekQuery > query"),
+        )
+        self.assertEqual([], contracts.query_parameters("TimeRecordDateRangeMcpReq req"))
+
+    def test_unresolved_explicit_query_bindings_fail_instead_of_dropping_filters(self):
+        for declaration in (
+            "@QueryParams UnknownFilter filter",
+            "@QueryParams CommonQuery<UnknownFilter> query",
+            "@RequestParam Map<String, String> filters",
+        ):
+            with self.subTest(declaration=declaration):
+                with self.assertRaisesRegex(ValueError, "UnknownFilter|Map"):
+                    contracts.query_parameters(declaration)
+
     def test_export_download_grant_is_never_a_query_parameter(self):
         self.assertEqual([], contracts.queries["/me/data-exports/{id}/download"])
 
