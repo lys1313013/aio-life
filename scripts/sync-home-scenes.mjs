@@ -1,5 +1,6 @@
 // 仅同步导出时已压缩、检查过的移动端文件，保证线上与验收用图逐字节一致。
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { isDeepStrictEqual } from 'node:util'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -8,7 +9,7 @@ if (!source || !/^v[1-9]\d*$/.test(version)) throw Error('用法：node scripts/
 const pack = path.resolve(source)
 const root = fileURLToPath(new URL('../', import.meta.url))
 const catalog = JSON.parse(readFileSync(path.join(pack, 'manifest.json'), 'utf8'))
-const { seasons, holidays, periods, images, calendar } = catalog
+const { appearance, seasons, holidays, periods, images, calendar } = catalog
 const directory = path.join(root, 'aio-life-server/src/main/resources/home-scenes')
 const destination = path.join(directory, version)
 const config = path.join(root, 'aio-life-mobile/src/pages/home/services/home-scenes.generated.json')
@@ -23,6 +24,8 @@ const read = file => {
 // 不覆盖已发布 URL。多种节日共用同一套时段配色，客户端只保留对应索引。
 if (!existsSync(directory) || !existsSync(path.dirname(config))) throw Error('请先准备后端和移动端仓库')
 if (existsSync(destination)) throw Error('该版本已存在，请使用新版本')
+if (!['light', 'dark'].includes(appearance)) throw Error('清单缺少有效的外观类型')
+const current = JSON.parse(readFileSync(config, 'utf8'))
 if (seasons.length !== 4 || holidays.length !== 20 || periods.length !== 8 || images.length !== 192
   || new Set([...seasons, ...holidays].map(item => item.id)).size !== 24
   || new Set(periods.map(item => item.id)).size !== 8) throw Error('插画清单不完整')
@@ -45,7 +48,13 @@ try {
       writeFileSync(path.join(folder, key + '.webp'), image, { flag: 'wx' })
       return [row.background, row.ink, row.date]
     })
-    const shared = Object.keys(palettes).find(id => JSON.stringify(palettes[id]) === JSON.stringify(colors))
+    // 深色版同主题八个时段共用文字区配色，主包只需一份。
+    if (appearance === 'dark') {
+      if (!colors.every(row => isDeepStrictEqual(row, colors[0]))) throw Error('深色文字区配色不一致 ' + theme.id)
+      palettes[theme.id] = colors[0]
+      continue
+    }
+    const shared = Object.keys(palettes).find(id => isDeepStrictEqual(palettes[id], colors))
     if (shared) slots[theme.id] = shared
     else palettes[theme.id] = colors
   }
@@ -60,11 +69,19 @@ try {
       if (fixed[day.slice(5)] !== id) dates[day] = id
     }
   }
-  const result = {
-    version, seasons: seasons.map(s => s.id),
+  const rules = {
+    seasons: seasons.map(s => s.id),
     periods: periods.map(({ id, start, greeting }) => ({ id, start, greeting })),
-    fixed, dates, greetings, slots, palettes,
+    fixed, dates, greetings,
   }
+  // 两套图片分别发布，共用同一份节日和时段规则。拒绝把不匹配的资源写入另一个版本。
+  if (!isDeepStrictEqual(current.seasons, rules.seasons)
+    || !isDeepStrictEqual(current.periods.map(p => p.id), periods.map(p => p.id))
+    || !isDeepStrictEqual(Object.keys(current.greetings).sort(), Object.keys(greetings).sort()))
+    throw Error('两套外观的主题或时段不一致')
+  const result = appearance === 'dark'
+    ? { ...current, ...rules, dark: { version, palettes } }
+    : { version, ...rules, slots, palettes, dark: current.dark }
   renameSync(folder, destination)
   writeFileSync(config, JSON.stringify(result, null, 2) + '\n')
 } finally {

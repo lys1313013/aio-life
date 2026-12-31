@@ -66,10 +66,10 @@
       path('M194 65 212 42 226 52 215 50 210 56 206 51ZM236 56 279 18 317 53 293 42 283 47 275 32 269 49 264 39ZM330 54 356 33 378 49 360 44 354 49 351 42Z',b)+
       path('M50 104 128 101 178 97 210 65 244 76 313 48 354 70 404 50V104Z',c);
   }
-  function snowfield() {
-    return path('M6 104C63 97 143 105 186 93Q227 71 287 79T400 66V104H0Z','#eefaff')+
-      path('M146 104Q210 91 268 89T400 79V104Z','#b6d5ec')+
-      path('M181 104Q285 86 400 97V104Z','#fff');
+  function snowfield([ridge,bank,front]=['#eefaff','#b6d5ec','#fff']) {
+    return path('M6 104C63 97 143 105 186 93Q227 71 287 79T400 66V104H0Z',ridge)+
+      path('M146 104Q210 91 268 89T400 79V104Z',bank)+
+      path('M181 104Q285 86 400 97V104Z',front);
   }
   function steam(x,y,light){
     return pos(x,y,1,path('M0 0C8-10-14-13 1-24Q-3-17 4-12 10-5 0 0M11-4Q16-11 12-22C21-18 19-9 11-4',light,.72));
@@ -350,27 +350,33 @@
       : use('puff',38+i*9,-29,.96,'#fffdf3',.58)+use('puff',146,-12,.6,'#fffdf5',.54);
     return upper+scene;
   }
-  function render(themeId,periodId,extended=false) {
+  function lightPicture(theme,i){
+    const [,colors,draw]=regular[theme.id]?regular[theme.id][i]:festival(theme,i);
+    const [background,top,bottom,ink,date]=colors.split(' ').map(s=>'#'+s);
+    const defs=`
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="6" y1="-25" x2="270" y2="98">
+      <stop stop-color="${top}"/><stop offset=".32" stop-color="${bottom}"/>
+      <stop offset=".66" stop-color="${blend(background,bottom,.14)}"/><stop offset="1" stop-color="${background}"/>
+    </linearGradient>`;
+    return {background,ink,date,defs,body:compose(theme.id,i,draw())};
+  }
+  function render(themeId,periodId,extended=false,appearance='light') {
     const i=cal.periods.findIndex(v=>v.id===periodId);
     const theme=[...cal.seasons,...cal.holidays].find(v=>v.id===themeId);
     if(!theme||i<0)throw new Error('未知画面 '+themeId+'/'+periodId);
-    const [title,colors,draw]=regular[themeId]?regular[themeId][i]:festival(theme,i);
-    const [left,top,bottom,ink,date]=colors.split(' ').map(s=>'#'+s);
-    const body=compose(themeId,i,draw());
+    const title=regular[themeId]?.[i][0]||theme.name;
+    const {background,ink,date,defs,body}=appearance==='dark'?darkPicture(themeId,i):lightPicture(theme,i);
     const {width,height,sky}=frame;
     const extra=extended?sky:0;
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 ${-extra} ${width} ${height+extra}" width="${width*4}" height="${(height+extra)*4}">
   <defs>
-    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="6" y1="-25" x2="270" y2="98">
-      <stop stop-color="${top}"/><stop offset=".32" stop-color="${bottom}"/>
-      <stop offset=".66" stop-color="${blend(left,bottom,.14)}"/><stop offset="1" stop-color="${left}"/>
-    </linearGradient>
+    ${defs}
     ${definitions(body)}
   </defs>
   <rect y="${-sky}" width="${width}" height="${height+sky}" fill="url(#sky)"/>
   ${body}
 </svg>`.replaceAll(' href="#',' xlink:href="#');
-    return {key:themeId+'/'+periodId,theme:theme.name,period:cal.periods[i].name,title,background:left,ink,date,svg};
+    return {key:themeId+'/'+periodId,theme:theme.name,period:cal.periods[i].name,title,background,ink,date,svg};
   }
   // 每个节日有独立的场景，晨、昼、夕、夜改变天体、亮灯、云层和环境颜色。
   const festivePalette = {
@@ -641,7 +647,7 @@
         pos(248,30,.71,bat,13)+pos(205,52,.41,bat,-17)+pos(378,17,.63,bat,9);
     },
     solstice(e) {
-      return peaks(e.far,e.light,e.mid)+pineRow(202,85,e.edge)+snowfield()+
+      return peaks(e.far,e.light,e.mid)+pineRow(202,85,e.edge)+snowfield(e.snowColors)+
         use('snow-fir',369,12,1.66,e.shadow)+use('snow-fir',391,43,1.16,e.shadow)+
         rect(191,95,209,9,e.edge)+steam(292,45,e.light)+steam(321,48,e.light)+
         line('M316 67 363 14M324 68 371 17','#a3562f',3)+
@@ -652,7 +658,7 @@
       const reindeer=oval(0,0,14,7,'#925332')+line('M9-3 17-13','#925332',6)+
         oval(19,-14,7,4.6,'#a7633d')+dot(26,-15,2.5,'#ec3930')+dot(19,-16,1,'#241b21')+
         line('M14-16 10-27M11-22l-7-3M16-17l5-11m-2 6 6-3M-10 2-18 8-22 7M-3 3l-9 10M10 2l6 7 9-1M5 3l5 8 7 1','#6d3a2e',2.4);
-      return peaks(e.far,e.light,e.mid)+pineRow(199,87,e.edge)+snowfield()+
+      return peaks(e.far,e.light,e.mid)+pineRow(199,87,e.edge)+snowfield(e.snowColors)+
         use('snow-fir',367,46,1.09,e.shadow)+use('snow-fir',389,22,1.55,e.shadow)+
         pos(266,50,1,gifts(-16,-4,.84,'#27926b','#ffd980')+
           path('M-37-9Q-30-5 2-8 20-6 25-14 23 9-4 9H-22Z','#d93438')+
@@ -668,7 +674,7 @@
         sparkle(0,-81,1,'#ffbb2a')+dot(0,-81,14,'#ffe776',.19)+
         [[-12,-55],[10,-45],[4,-61],[-14,-32],[0,-24],[23,-32],[21,-14],[-25,-16],[-8,-9]].map(([x,y],k)=>
           dot(x,y,4.2,k%3===0?'#fc4d3a':k%3===1?'#ffcf63':'#fff3df')+dot(x-1,y-1,1,'#fff')).join('');
-      return hills(e.far,e.mid,e.edge)+pineRow(192,90,e.shadow)+pineRow(337,88,e.shadow)+snowfield()+
+      return hills(e.far,e.mid,e.edge)+pineRow(192,90,e.shadow)+pineRow(337,88,e.shadow)+snowfield(e.snowColors)+
         pos(313,94,1,tree)+gifts(266,98,.88,'#dd3e3f','#fff3c4')+gifts(365,98,1.06,'#be3a29','#ffd153')+
         gifts(340,102,.63,'#fdac22','#fffac2')+snow();
     },
@@ -687,6 +693,10 @@
     return [theme.name,e.palette,()=>skyFor(theme.id,e)+festivalPaint[theme.id](e)];
   }
 
+  const darkPicture=(node?require('./dark.js'):root.HomeDarkArt)({
+    list, path, line, rect, dot, oval, group, pos, radial, use, moon, snow, fireflies, flower, hills, lake, sail,
+    pineRow, city, arch, willow, peaks, cat, roof, book, fireworks, blend, holidayMood, festivalPaint, frame
+  });
   const api={render,frame};
   if(node)module.exports=api;
   else root.HomeArt=api;

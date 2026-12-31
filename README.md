@@ -152,14 +152,14 @@ ln -s "$(pwd)/aio-life-server/src/main/resources/skills/aio-life-api" "${CODEX_H
 
 ### 首页插画与 ESA 缓存
 
-正式客户端共用 `https://aiolife.top/assets/home-scenes/{版本}/{主题}/{时段}.webp`。ESA 未命中时，[网关](nginx/gateway.conf)把请求转给当前蓝绿槽位的 `/api/assets/home-scenes/…`，由 [Java 服务](aio-life-server/README.md#首页插画)返回内置图片。两站都支持同一条公共路径，无需读取 H5 镜像中的文件。仅这个目录的回源去掉 Cookie 和 Authorization，公共图片固定允许匿名跨域，网关不向边缘转发 Spring 生成的 CORS Vary。
+正式客户端共用 `https://aiolife.top/assets/home-scenes/{版本}/{主题}/{时段}.webp`。浅色模式使用 `v3`，深色模式使用 `v4`，每次仅请求当前外观对应的图片。ESA 未命中时，[网关](nginx/gateway.conf)把请求转给当前蓝绿槽位的 `/api/assets/home-scenes/…`，由 [Java 服务](aio-life-server/README.md#首页插画)返回内置图片。两站都支持同一条公共路径，无需读取 H5 镜像中的文件。仅这个目录的回源去掉 Cookie 和 Authorization，公共图片固定允许匿名跨域，网关不向边缘转发 Spring 生成的 CORS Vary。
 
 1. 先发布含新图片的后端并验证源站，首次接入时同步网关配置并平滑重载，再发布使用对应版本的移动端。保留旧版路径，不覆盖已缓存文件。维护见[插画导出](docs/prototypes/home-scenes/README.md#维护与导出)。
 2. ESA 只对 `/assets/home-scenes/` 的成功图片响应启用缓存，缓存键保留域名、版本、主题和时段。浏览器与边缘过期时间遵循源站 `Cache-Control`，不强制缓存错误响应。保留 `/api/`、`/query-api/` 和登录态页面原有的旁路规则。核对[默认缓存规则](https://help.aliyun.com/zh/edge-security-acceleration/esa/user-guide/default-cache-rule)和[边缘缓存过期时间](https://help.aliyun.com/zh/edge-security-acceleration/esa/user-guide/edge-cache-expiration-time)。
 3. 部署后对同一个 URL 连续发两次普通 GET，检查 `image/webp`、`public, max-age=31536000, immutable` 和 `X-Site-Cache-Status`。只有边缘实际返回 `HIT` 才能确认命中，源站 304 仅说明条件请求生效。
 
 ```bash
-url=https://aiolife.top/assets/home-scenes/v3/summer/evening.webp
+url=https://aiolife.top/assets/home-scenes/v4/year-end/morning.webp
 for i in 1 2; do curl -fsS -D - -o /dev/null "$url"; done
 ```
 

@@ -6,6 +6,7 @@ const {chromium}=require('../../../aio-life-mobile/node_modules/playwright');
 const {seasons,holidays,periods,yearRange,eventDates}=require('./calendar');
 const {render,frame}=require('./art');
 const output=process.argv[2];
+const appearance=process.argv[3]||'light';
 const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
 
 function write(file,data){
@@ -45,7 +46,8 @@ async function raster({src,width,height,frame,ink,date,exportFiles}){
     }
     return min;
   }
-  const minContrast=Math.min(contrast(date,14,34),contrast(ink,frame.height-36,frame.height-12));
+  // 覆盖标题上沿（距底 16px + 行高 24px），并保留原有下沿的余量。
+  const minContrast=Math.min(contrast(date,14,34),contrast(ink,frame.height-40,frame.height-12));
   let detail=0;
   for(let y=0;y<frame.height;y++)for(let x=0;x<frame.width/2;x++){
     const p=(Math.floor((y+frame.sky)*scale)*width+Math.floor(x*scale))*4;
@@ -61,8 +63,9 @@ async function raster({src,width,height,frame,ink,date,exportFiles}){
 }
 async function main(){
   if(!output||fs.existsSync(output))throw Error('请指定一个新的输出目录。');
+  if(!['light','dark'].includes(appearance))throw Error('外观必须是 light 或 dark');
   const mobile={width:frame.width*2.5,height:(frame.height+frame.sky)*2.5};
-  const manifest={width:frame.width*4,height:frame.height*4,mobile,timeZone:'Asia/Shanghai',periods,yearRange,
+  const manifest={appearance,width:frame.width*4,height:frame.height*4,mobile,timeZone:'Asia/Shanghai',periods,yearRange,
     seasons:seasons.map(({id,name})=>({id,name})),holidays,calendar:{},images:[]};
   for(let y=yearRange[0];y<=yearRange[1];y++)manifest.calendar[y]=eventDates(y);
   const browser=await chromium.launch({channel:fs.existsSync(chromium.executablePath())?'chromium':'chrome'});
@@ -72,8 +75,8 @@ async function main(){
     const page=await browser.newPage({offline:true});
     for(const theme of [...seasons,...holidays]){
       for(const period of periods){
-        const {svg,...meta}=render(theme.id,period.id);
-        const full=render(theme.id,period.id,true).svg;
+        const {svg,...meta}=render(theme.id,period.id,false,appearance);
+        const full=render(theme.id,period.id,true,appearance).svg;
         if(/<text\b|undefined|NaN|<script\b|<image\b/i.test(full))throw Error('无效的 SVG '+meta.key);
         if(/<mask\b|\bmask(?:-image)?\s*[:=]/i.test(full))throw Error('原图不能含遮罩 '+meta.key);
         const art=await page.evaluate(raster,{...meta,frame,src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(full),
@@ -101,7 +104,8 @@ async function main(){
   }finally{await browser.close()}
   console.log(JSON.stringify({count:seen.size,lowestContrast:min.toFixed(2),minKey,warnings}));
   if(warnings.length)throw Error('请先处理构图或对比度问题，未生成同步清单');
-  const html=read('index.html').replace(/<script src="([\w.-]+)"><\/script>/g,
+  const html=read('index.html').replace('<html lang="zh-CN">','<html lang="zh-CN" data-appearance="'+appearance+'">')
+    .replace(/<script src="([\w.-]+)"><\/script>/g,
     (_,source)=>'<script>\n'+read(source)+'\n</script>');
   write('index.html',html);
   write('calendar.js',read('calendar.js'));

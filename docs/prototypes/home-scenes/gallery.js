@@ -3,7 +3,9 @@
   const $=id=>document.getElementById(id);
   const {now,resolve,eventDates,seasons,holidays,periods}=HomeCalendar;
   const dialog=$('dialog');
-  const getImage=(theme,period)=>HomeArt.render(theme.id,period.id,true);
+  const appearance=document.documentElement.dataset.appearance;
+  let dark=appearance ? appearance==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const getImage=(theme,period,extended=true)=>HomeArt.render(theme.id,period.id,extended,dark?'dark':'light');
   const two=n=>String(n).padStart(2,'0');
   const interval=i=>two(periods[i].start)+':00–'+two(periods[i+1]?.start??24)+':00';
   const sampleDays=['04-17','07-16','10-18','12-18'];
@@ -88,6 +90,8 @@
       active.scrollIntoView({block:'center'});
   }
   function show(){
+    document.documentElement.classList.toggle('dark',dark);
+    $('darkMode').setAttribute('aria-checked',String(dark));
     const {theme,period,iso}=current;
     const art=getImage(theme,period);
     $('day').value=iso;
@@ -143,13 +147,13 @@
     if(button.disabled)return;
     const {theme,period}=dialog.open?detail:current;
     const ext=button.dataset.save;
-    const art=HomeArt.render(theme.id,period.id,ext==='png');
+    const art=getImage(theme,period,ext==='png');
     const source=new Blob([art.svg],{type:'image/svg+xml;charset=utf-8'});
     button.disabled=true;
     try{
       const file=ext==='png'?await png(source):source;
       const link=document.createElement('a');
-      link.download=theme.id+'-'+period.id+'.'+ext;
+      link.download=theme.id+'-'+period.id+(dark?'-dark':'')+'.'+ext;
       link.href=URL.createObjectURL(file);
       (dialog.open?dialog:document.body).append(link);
       link.click();
@@ -187,6 +191,7 @@
     show();
   };
   $('period').onchange=()=>setManual($('period').value);
+  $('darkMode').onclick=()=>{dark=!dark;show()};
   $('now').onclick=()=>{current=now();automatic=true;show()};
   $('hero').onclick=$('showDay').onclick=()=>openDay(current.theme,current.period,current.iso);
   $('showCopy').onclick=()=>{
