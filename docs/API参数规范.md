@@ -41,7 +41,7 @@
 
 支出明细的 `startTime`（含）、`endTime`（含）、`endTimeBefore`（不含）使用本地日期时间。范围覆盖一整天时包含该日所有支出。只覆盖部分时段的日期，仅计入明确落在时段内的记录。按日期升序或降序时，同一天内有时刻的按相同方向排列，只记日期的排在当天最后，同值按 ID 倒序。
 
-Web 和移动端消息中心先读取会话摘要，选中后再读取消息。用户会话的 `peer` 为对方的字符串 ID，系统通知固定为 `system`。会话接口遵循消息中心菜单锁。
+Web 和移动端消息中心先读取会话摘要，选中后再读取消息。用户会话的 `peer` 为对方的字符串 ID，系统通知固定为 `system`。消息中心是登录后的固定入口，不设独立菜单锁。周报仍按来源业务检查权限和锁。
 
 - `GET /message/conversations` 按最后一条可见消息 ID 降序分页，`page` 从 1 开始，`pageSize` 默认 30、最大 50。可选 `keyword` 最多 80 个字符，按昵称、对方 ID 或「系统通知」字面匹配，昵称不区分大小写。`unreadOnly=true` 只查有未读来信的会话。筛选先于分页，`total` 为 `null`，空页或短页为末页。
 - 摘要包含 `userId`、`username`、`avatarUrl`、`lastMessageId`、`lastMessage`、`time`、`unreadCount`。两个 ID 为字符串，未读数为整数。周报摘要仅显示期次标题。会话未全部加载时，全局未读数通过 `GET /message/unread-count` 取得。
