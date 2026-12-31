@@ -10,6 +10,8 @@
 
 衣橱页切换到「搭配」，右下角新增进入 [编辑页](../../aio-life-mobile/src/pages/goods/wardrobe-outfit.uvue)。已有衣物的编辑页可用它搭配或按 `itemId` 查看相关搭配。两种模式、拖放、取景和场景规则见[衣橱需求](../衣橱需求方案.md)与[接口契约](../API参数规范.md#衣橱搭配)。首页和衣物分页仍只统计单件衣物。
 
+衣物和搭配分别用顶部的排序按钮调整[个人列表顺序](../API参数规范.md#个人列表顺序)。拖动右侧手柄或点名称展开上下箭头，面板滚动到底自动续页。搭配不分固定组，至少有两套匹配时可调整。选择喜爱度排序后，在筛选中选「默认」再调整。
+
 原图沿用衣物附件 `wardrobe_item_cover`。搭配编辑器只选衣橱中的衣物，保存失败保留草稿。触摸验证脚本见 [wardrobe-outfits.spec.js](../../aio-life-mobile/tests/e2e/wardrobe-outfits.spec.js)。
 
 接口以 [WardrobeOutfitController](../../aio-life-server/src/main/java/top/aiolife/wardrobe/api/WardrobeOutfitController.java) 及生成契约为准。浏览器模拟数据测试、隔离库验证和原生真机验收分别记录。

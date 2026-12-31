@@ -29,11 +29,11 @@
 - 完整列表通过逐页收集获得，不能使用负数、零或超大页大小取消分页。失败保留已加载内容和失败页的页码或游标，重试不能跳页。
 - 分页查询必须具有稳定顺序，业务排序字段相同时追加唯一 ID；偏移使用不会溢出的计算，超末页返回空列表，不构造空 `IN` 查询。
 
-设备、衣橱和闪念列表先筛选，再将已固定到首页（`isPinned=1`）的记录排在未固定记录之前，最后对排好序的完整结果分页。默认排序和指定的排序分别在两组内生效。设备和衣橱按喜爱度或价格排序时，未评分或未填价格的记录排在各自组末，零元正常排序。
+设备、衣物和闪念列表先筛选，再将已固定到首页（`isPinned=1`）的记录排在未固定记录之前，最后对排好序的完整结果分页。默认排序和指定的排序分别在两组内生效。设备和衣物按喜爱度或价格排序时，未评分或未填价格的记录排在各自组末，零元正常排序。
 
 闪念 `GET /thought/query` 组内按更新时间、ID 倒序。只切换固定状态不改变内容更新时间。
 
-设备 `GET /device/query` 可传 `sort`（`RATING_DESC`、`RATING_ASC`、`PRICE_DESC`、`PRICE_ASC`）。指定排序同值时按购买日期（空值最后）、ID 倒序。不传 `sort` 时使用[个人列表顺序](#个人列表顺序)。`GET /device/statistics` 不传排序参数。
+设备 `GET /device/query` 可传 `status` 按单个设备状态码精确筛选，不传时显示所有状态。可传 `sort`（`RATING_DESC`、`RATING_ASC`、`PRICE_DESC`、`PRICE_ASC`）。指定排序同值时按购买日期（空值最后）、ID 倒序。不传 `sort` 时使用[个人列表顺序](#个人列表顺序)。`GET /device/statistics` 不传 `status` 或 `sort`，保留当前搜索、日期和价格范围内各分类的完整统计。
 
 衣橱 `GET /wardrobe/items` 按 `page/pageSize` 分页，默认 1/30，上限 200。可选 `categoryId`、`keyword`（名称、颜色、品牌）、重复参数 `season=春&season=秋`（匹配任一季）和 `sort`（`RATING_DESC`、`RATING_ASC`、`PRICE_DESC`、`PRICE_ASC`）。指定排序同值时按创建时间、ID 倒序。不传 `sort` 时使用[个人列表顺序](#个人列表顺序)。返回 `items`、数字 `total` 和 `totalValue`，后两者统计所有匹配衣物，跨季只计一次。`seasonCount` 返回关键词和分类范围内各季件数，不受已选季节限制。第一页的 `usedCategoryIds` 为当前账号已使用且可见的分类 ID 字符串数组，不受关键词、分类、季节或分页范围影响，后续页为 `null`。
 
@@ -61,28 +61,33 @@ Web 和移动端消息中心先读取会话摘要，选中后再读取消息。�
 
 ### 个人列表顺序
 
-每个用户的四个列表分别保存顺序。Web 和移动端使用同一份顺序。设备、衣物、订阅的已固定项始终在前。拖入「已固定」会固定到首页，拖入「未固定」会取消固定。组内拖动只改变顺序。首页卡片、衣橱搭配和分类仍按各自规则展示。
+以下列表分别为每个用户保存顺序，Web 和移动端共用。设备、衣物、订阅的已固定项始终在前。拖入「已固定」会固定到首页，拖入「未固定」会取消固定。组内拖动只改变顺序。首页卡片和分类仍按各自规则展示。
 
 | 列表 | 读取 | 调整顺序 | 首次拖拽前的组内顺序 |
 | --- | --- | --- | --- |
 | 设备 | `GET /device/query` | `PUT /device/order` | 购买日期倒序，空日期最后 |
 | 衣物 | `GET /wardrobe/items` | `PUT /wardrobe/items/order` | 创建时间倒序 |
+| 搭配 | `GET /wardrobe/outfits` | `PUT /wardrobe/outfits/order` | 内容更新时间倒序，不分固定组 |
 | 订阅 | `GET /membership/list` | `PUT /membership/order` | 未过期、终生、已过期，有到期日的组内按到期日升序 |
 | 生活用品 | `GET /household/items` | `PUT /household/items/order` | ID 倒序，不分固定组 |
 
-初始顺序同值时按 ID 倒序。首次拖动后，服务端保存本人该模块全部有效记录的顺序，新增记录排在所在组最前。修改购买日、到期日或订阅过期不会重新排列已编号记录。设备和衣物可临时按价格或喜爱度查看，取消临时排序即可继续调整个人顺序。清空筛选不会清除个人顺序。
+初始顺序同值时按 ID 倒序。首次调整后，服务端保存本人该列表全部有效记录的顺序，新增记录排在所在组最前。修改购买日、到期日、搭配内容或订阅过期不会重新排列已编号记录。设备和衣物可临时按价格或喜爱度查看，搭配可临时按喜爱度查看。取消临时排序即可继续调整个人顺序。清空筛选不会清除个人顺序。
 
-四个排序操作共用 [ItemMoveReq](../aio-life-server/src/main/java/top/aiolife/core/pojo/req/ItemMoveReq.java)。必传 `id` 和 `after`，指定的记录都必须是本人有效记录。
+以上排序操作共用 [ItemMoveReq](../aio-life-server/src/main/java/top/aiolife/core/pojo/req/ItemMoveReq.java)。必传 `id` 和 `after`，指定的记录都必须是本人有效记录。
 
 - 在目标记录旁插入时传 `targetId`，不能与 `id` 相同。`after: false` 表示插到目标之前，`true` 表示插到之后。设备、衣物、订阅跟随目标的固定状态，客户端同时提交目标组的 `isPinned`（固定为 `1`，未固定为 `0`）。若目标已换组则拒绝保存。例如 `{"id":"9007199254740993","targetId":"9007199254740994","after":false,"isPinned":1}`。
 - 可见范围内目标组为空时，省略 `targetId` 并指定 `isPinned`，`after: false` 插到该组全量列表的开头，`true` 插到末尾。拖入空的「已固定」用 `{"id":"9007199254740993","isPinned":1,"after":true}`，拖入空的「未固定」用 `{"id":"9007199254740993","isPinned":0,"after":false}`。
-- 生活用品必须传 `targetId`，不传 `isPinned`。
+- 搭配、生活用品必须传 `targetId`，不传 `isPinned`。
 
 顺序和固定状态在同一事务内保存。筛选、分页只决定可见范围，未移动的记录保持原相对顺序。成功响应的 `data` 是本人该模块全部有效记录按新顺序排列的字符串 ID 数组。客户端同步已加载记录的顺序和移动项的固定状态，失败时一并回退。排序值由服务端内部维护，普通表单不读写排序值，不提供重置操作。
 
 ### 衣橱搭配
 
-`GET /wardrobe/outfits` 使用 `page/pageSize`，默认 1/20，上限 200。可选 `itemId` 反查衣物、`keyword` 搜名称、场景及所选衣物信息、重复 `scene` 精确匹配任一场景（如 `scene=通勤&scene=约会`）、重复 `season` 匹配任一季，`sort` 只支持 `RATING_DESC` 或 `RATING_ASC`。未评分排最后，同值和默认顺序按更新时间、ID 倒序。返回 `items`、数字 `total` 和 `scenes`。第一页的 `scenes` 在应用衣物、关键词、季节后，忽略当前场景和分页，将每套搭配的场景逐项展开，按最近使用去重。后续页为 `null`。同一搭配命中多个场景只计一次。客户端只展示返回的场景，无匹配场景时隐藏该行。移除失效选项，全部失效时退回全部。
+`GET /wardrobe/outfits` 使用 `page/pageSize`，默认 1/20，上限 200。可选 `itemId` 反查衣物、`keyword` 搜名称、场景及所选衣物信息、重复 `scene` 精确匹配任一场景（如 `scene=通勤&scene=约会`）、重复 `season` 匹配任一季。不传 `sort` 时使用[个人列表顺序](#个人列表顺序)。临时排序只支持 `RATING_DESC` 或 `RATING_ASC`，未评分排最后，同分按更新时间、ID 倒序。
+
+返回 `items`、数字 `total` 和 `scenes`。第一页的 `scenes` 在应用衣物、关键词、季节后，忽略当前场景和分页，将每套搭配的场景逐项展开，按最近使用去重。后续页为 `null`。同一搭配命中多个场景只计一次。客户端只展示返回的场景，无匹配场景时隐藏该行。移除失效选项，全部失效时退回全部。
+
+`PUT /wardrobe/outfits/order` 仅移动搭配在列表中的位置，不改变内容版本、更新时间、场景顺序、选品或画布。搭配响应中的只读布尔值 `hasCustomOrder` 表示该套搭配是否已有个人顺序。编辑已编号搭配后保留原位，未编号的搭配按最近更新排在已编号搭配之前。
 
 `GET /wardrobe/outfits/{id}`、`POST /wardrobe/outfits` 与 `PUT /wardrobe/outfits/{id}` 均返回完整搭配。列表和详情的每条明细包含 `item`（现有衣物 VO）、`flatLayout` 和 `wearLayout`。创建必传非空 `items`，每项只传 `itemId` 字符串和这两份布局。选品必须是本人的有效衣物，同款不同件可共存，同一 ID 不能重复。两份布局用画布百分比记录中心和宽高，取景与图层规则见[搭配明细表](../aio-life-server/docs/数据库表结构.md#wardrobe_outfit_item--搭配选品与两种画布排版)。
 
